@@ -1,0 +1,169 @@
+import type { CategorySpecs } from "./specs";
+
+export const CATEGORIES = [
+  "cpu",
+  "motherboard",
+  "ram",
+  "gpu",
+  "ssd",
+  "psu",
+  "case",
+  "cooler",
+] as const;
+
+export type Category = (typeof CATEGORIES)[number];
+
+/** Nur von diesen Kategorien passen mehrere gleiche Teile in einen Build. */
+export const MULTI_CATEGORIES: ReadonlySet<Category> = new Set(["ram", "ssd"]);
+
+export interface Dimensions {
+  lengthMm: number | null;
+  widthMm: number | null;
+  heightMm: number | null;
+}
+
+export type Part = {
+  [C in Category]: {
+    slug: string;
+    category: C;
+    manufacturer: string;
+    name: string;
+    gtin: string | null;
+    mpn: string | null;
+    specs: CategorySpecs[C];
+    dimensions: Dimensions;
+    source: string;
+    license: string | null;
+    modelUrl: string | null;
+    imageUrl: string | null;
+  };
+}[Category];
+
+export type PartOf<C extends Category> = Extract<Part, { category: C }>;
+
+export interface Shop {
+  id: string;
+  name: string;
+  country: string;
+  deliversTo: string[];
+  website: string;
+  /** `null` = unbekannt. 0 = kostenlos. */
+  shippingRappen: number | null;
+  freeShippingFromRappen: number | null;
+  dataSource: string;
+}
+
+export interface Branch {
+  id: string;
+  shopId: string;
+  name: string;
+  address: string;
+  zip: string;
+  city: string;
+  country: string;
+  lat: number;
+  lon: number;
+  pickup: boolean;
+}
+
+export interface PostalCode {
+  zip: string;
+  city: string;
+  lat: number;
+  lon: number;
+}
+
+export type Availability = "in_stock" | "orderable" | "unknown" | "unavailable";
+
+export interface Offer {
+  id: string;
+  partSlug: string;
+  shopId: string;
+  country: string;
+  currency: "CHF";
+  priceRappen: number;
+  /** Versand bei Einzelbestellung. `null` = unbekannt. */
+  shippingRappen: number | null;
+  availability: Availability;
+  deliveryDays: [number, number] | null;
+  /** `null` = Abholung nicht bestätigt. */
+  pickup: boolean | null;
+  strikePriceRappen: number | null;
+  /** Kalendertag (Europe/Zurich), `YYYY-MM-DD`. */
+  saleStartsOn: string | null;
+  url: string;
+  affiliate: boolean;
+  source: string;
+  /** ISO-Zeitstempel in UTC. */
+  observedAt: string;
+}
+
+export type PriceState = "available" | "unavailable" | "missing";
+
+export interface HistoryPoint {
+  /** Kalendertag (Europe/Zurich), `YYYY-MM-DD`. */
+  day: string;
+  priceRappen: number | null;
+  shippingRappen: number | null;
+  state: PriceState;
+}
+
+export type RatingColor = "green" | "yellow" | "red" | "gray";
+
+export interface Rating {
+  color: RatingColor;
+  provisional: boolean;
+  reason: string;
+  /** ISO-Zeitstempel des bewerteten Preises. */
+  asOf: string;
+}
+
+export interface WindowStats {
+  validDays: number;
+  average: number;
+  median: number;
+  min: number;
+  max: number;
+}
+
+export interface RatedOffer extends Offer {
+  totalRappen: number | null;
+  rating: Rating;
+}
+
+export interface CatalogEntry {
+  part: Part;
+  /** Bereits sortiert: günstigster Gesamtpreis zuerst. */
+  offers: RatedOffer[];
+  cheapestOfferId: string | null;
+}
+
+export interface Catalog {
+  entries: CatalogEntry[];
+  shops: Shop[];
+  branches: Branch[];
+}
+
+export interface PartHistory {
+  /** Günstigster lieferbarer Gesamtpreis pro Tag, ohne aufgefüllte Lücken. */
+  days: { day: string; totalRappen: number | null }[];
+  stats30: WindowStats | null;
+  stats90: WindowStats | null;
+  simulated: boolean;
+}
+
+export interface BuildItem {
+  slug: string;
+  quantity: number;
+}
+
+export type CheckStatus = "compatible" | "incompatible" | "warning" | "info" | "unknown";
+
+export interface CheckResult {
+  id: string;
+  status: CheckStatus;
+  message: string;
+  categories: Category[];
+  /** Platzprüfung in Millimetern, für die Masslinie. */
+  clearance?: { label: string; usedMm: number; availableMm: number };
+}
