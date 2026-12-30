@@ -29,8 +29,11 @@ export function variantsOf(prices: BuildPrices, shops: Shop[], favorite: Favorit
   ];
 }
 
+export const isPriced = (basket: Basket) => basket.lines.some((line) => line.offer);
+
 /** Gesamtpreis, oder der Warenwert, solange der Versand unbekannt ist. */
-export const basketAmount = (basket: Basket) => formatChf(basket.totalRappen ?? basket.itemsRappen);
+export const basketAmount = (basket: Basket) =>
+  isPriced(basket) ? formatChf(basket.totalRappen ?? basket.itemsRappen) : builder.noAmount;
 
 export function VariantList({
   variants,

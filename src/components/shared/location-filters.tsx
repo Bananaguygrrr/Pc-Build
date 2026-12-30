@@ -1,8 +1,11 @@
 "use client";
 
+import { SlidersHorizontal, X } from "lucide-react";
+import { useId } from "react";
 import { LocationForm } from "@/components/location/location-form";
 import { updateSettings, useSettings } from "@/components/settings";
 import type { OfferFilters } from "@/domain/types";
+import { common } from "@/i18n/de";
 import { part } from "@/i18n/de/part";
 
 const DISTANCES_KM = [5, 10, 25, 50];
@@ -11,12 +14,32 @@ function change(filters: Partial<OfferFilters>) {
   updateSettings((current) => ({ filters: { ...current.filters, ...filters } }));
 }
 
-/** Standort und Angebotsfilter. Gelten im Builder und auf den Teilseiten. */
+/**
+ * Standort und Angebotsfilter. Gelten im Builder und auf den Teilseiten.
+ * Auf schmalen Bildschirmen als Blatt von unten, sonst direkt in der Seite.
+ */
 export function LocationFilters() {
   const { filters, location } = useSettings();
+  const id = useId();
   return (
-    <div className="space-y-3">
-      <LocationForm />
+    <>
+      <button type="button" popoverTarget={id} className="btn w-full lg:hidden">
+        <SlidersHorizontal aria-hidden size={16} strokeWidth={1.5} />
+        {part.filtersHeading}
+      </button>
+      <div
+        id={id}
+        popover="auto"
+        aria-label={part.filtersHeading}
+        role="group"
+        className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none space-y-3 overflow-y-auto rounded-t-panel border border-line-strong bg-surface p-4 text-ink backdrop:bg-black/60 lg:static lg:block lg:max-h-none lg:w-auto lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0"
+      >
+        <div className="flex justify-end lg:hidden">
+          <button type="button" popoverTarget={id} popoverTargetAction="hide" className="btn w-11 px-0!" aria-label={common.close}>
+            <X aria-hidden size={16} strokeWidth={1.5} />
+          </button>
+        </div>
+        <LocationForm />
       <label className="block text-sm">
         <span className="text-ink-2">{part.pickupWithin}</span>
         <select
@@ -59,6 +82,7 @@ export function LocationFilters() {
           {part.filterDomestic}
         </label>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

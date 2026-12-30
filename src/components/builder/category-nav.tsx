@@ -14,7 +14,7 @@ interface Props {
 export function CategoryNav({ active, filled, broken, onSelect, className }: Props) {
   return (
     <nav aria-label={builder.categoriesLabel} className={className}>
-      <ul className="flex gap-2 overflow-x-auto p-1 lg:flex-wrap">
+      <ul className="relative flex gap-2 overflow-x-auto p-1 lg:flex-wrap">
         {CATEGORIES.map((category) => {
           const [Icon, color, state] = broken.has(category)
             ? [OctagonX, "text-high", builder.status.incompatible]

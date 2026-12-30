@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { DEFAULT_FAVORITE_SHOP, DEFAULT_FAVORITE_THRESHOLD } from "@/config/pricing";
 import type { BuildItem, FavoriteRule, OfferFilters, UserLocation } from "@/domain/types";
 
-export interface Settings {
+interface Settings {
   items: BuildItem[];
   location: UserLocation | null;
   filters: OfferFilters;

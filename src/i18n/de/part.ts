@@ -41,7 +41,7 @@ export const part = {
   replaceInBuild: (name: string) => `${name} im Build ersetzen`,
   inBuild: "Im Build",
   openBuild: "Build ansehen",
-  fitsBuild: "Passt nach den geprüften Angaben zu deinem Build.",
+  fitsBuild: "Die geprüften Angaben passen zu deinem Build.",
   filtersHeading: "Standort und Filter",
   pickupWithin: "Abholbar im Umkreis",
   anyDistance: "Beliebig",

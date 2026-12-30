@@ -13,7 +13,7 @@ const timeFormat = new Intl.DateTimeFormat("de-CH", {
 
 /** Rappen als «CHF 1’009.00». */
 export function formatChf(rappen: number): string {
-  return chf.format(rappen / 100).replace(/\s/g, " ");
+  return chf.format(rappen / 100).replace(/\s/g, " ").replace("'", "’");
 }
 
 export function formatDay(iso: string): string {

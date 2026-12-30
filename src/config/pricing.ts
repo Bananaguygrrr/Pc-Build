@@ -19,7 +19,6 @@ export const ratingThresholds = {
   fakeMinBaseDays: 7,
 } as const;
 
-export type RatingThresholds = typeof ratingThresholds;
 
 /** Zeitpunkt, auf den sich die Beispieldaten beziehen. */
 export const DEMO_NOW = new Date("2026-12-30T11:00:00Z");

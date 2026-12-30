@@ -18,7 +18,7 @@ import { CompatPanel, OverallStatus } from "./compat-panel";
 import { FavoriteForm } from "./favorite-form";
 import { putPart, removePart, setQuantity, withParts } from "./items";
 import { Picker } from "./picker";
-import { OrderList, VariantList, basketAmount, variantsOf } from "./purchase";
+import { OrderList, VariantList, basketAmount, isPriced, variantsOf } from "./purchase";
 import { ShareExport } from "./share-export";
 import { SharedNotice } from "./shared-notice";
 import { Slot } from "./slot";
@@ -181,7 +181,8 @@ export function Builder({ catalog, shared }: { catalog: Catalog; shared: BuildIt
             <h2 id="summary-title" className="text-sm text-ink-2">
               {builder.summaryHeading}
             </h2>
-            {items.length > 0 && (
+            {items.length > 0 && !isPriced(basket) && <p className="mt-2 text-sm text-fair">{builder.noOffer}</p>}
+            {isPriced(basket) && (
               <>
                 <p className="mt-2 text-sm text-ink-3">
                   {basket.totalRappen === null ? builder.itemsOnly : builder.total}
@@ -208,16 +209,15 @@ export function Builder({ catalog, shared }: { catalog: Catalog; shared: BuildIt
             <>
               <VariantList variants={variants} selected={variant.id} parts={parts} shops={shops} onSelect={setVariantId} />
               <OrderList basket={basket} shops={shops} parts={parts} />
+              <ShareExport
+                items={items}
+                basket={basket}
+                shops={shops}
+                parts={parts}
+                incompatible={incompatible.length > 0}
+              />
             </>
           )}
-
-          <ShareExport
-            items={items}
-            basket={basket}
-            shops={shops}
-            parts={parts}
-            incompatible={incompatible.length > 0}
-          />
 
           <FavoriteForm shops={shops} />
           <div className="border-t border-line pt-4">

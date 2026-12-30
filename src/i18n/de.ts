@@ -15,4 +15,5 @@ export const categoryNames: Record<Category, string> = {
 export const common = {
   demoBanner: "Beispieldaten – keine aktuellen Shoppreise",
   skipToContent: "Zum Inhalt springen",
+  close: "Schliessen",
 };

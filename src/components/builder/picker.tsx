@@ -9,7 +9,7 @@ import { keySpecs, partName } from "@/components/shared/specs";
 import { CheckMessage } from "@/components/shared/status";
 import { checkCompatibility } from "@/domain/compatibility";
 import type { BuildItem, CatalogEntry, Category, Part, Shop } from "@/domain/types";
-import { categoryNames } from "@/i18n/de";
+import { categoryNames, common } from "@/i18n/de";
 import { builder } from "@/i18n/de/builder";
 import { formatChf } from "@/i18n/format";
 import { putPart, withParts } from "./items";
@@ -74,7 +74,7 @@ export function Picker({ category, replaces, entries, items, parts, shops, onSel
           <h2 id="picker-title" className="text-lg font-medium">
             {title}
           </h2>
-          <button type="button" className="btn w-11 px-0!" aria-label={builder.close} onClick={() => dialog.current?.close()}>
+          <button type="button" className="btn w-11 px-0!" aria-label={common.close} onClick={() => dialog.current?.close()}>
             <X aria-hidden size={18} strokeWidth={1.5} />
           </button>
         </div>

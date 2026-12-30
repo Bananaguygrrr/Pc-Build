@@ -10,6 +10,7 @@ import { RatingLabel } from "@/components/shared/rating";
 import { partName, specRows } from "@/components/shared/specs";
 import { getCatalog, getPartDetail } from "@/db/queries";
 import { categoryNames } from "@/i18n/de";
+import { builder } from "@/i18n/de/builder";
 import { part as t } from "@/i18n/de/part";
 import { formatChf, formatDateTime } from "@/i18n/format";
 
@@ -49,7 +50,7 @@ export default async function PartPage({ params }: Props) {
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-ink-2">
                 {t.from} <span className="text-2xl font-medium text-ink">{formatChf(best.totalRappen)}</span>{" "}
-                {shops.find((shop) => shop.id === best.shopId)?.name}
+                {builder.at(shops.find((shop) => shop.id === best.shopId)!.name)}
               </span>
               <RatingLabel rating={best.rating} />
             </p>

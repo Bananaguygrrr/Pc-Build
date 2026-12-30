@@ -1,4 +1,3 @@
-import { isBuyable } from "./pricing";
 import type { Basket, BasketLine, BuildPrices, FavoriteRule, RatedOffer, Shop } from "./types";
 
 interface Line {
@@ -12,7 +11,7 @@ const SEARCH_LIMIT = 200_000;
 
 /** Kaufbare Angebote; solche ohne bekannten Versand nur, wenn es keine anderen gibt. */
 function candidates(offers: RatedOffer[]): RatedOffer[] {
-  const buyable = offers.filter(isBuyable);
+  const buyable = offers.filter((offer) => offer.buyable);
   const known = buyable.filter((offer) => offer.shippingRappen !== null);
   return known.length > 0 ? known : buyable;
 }

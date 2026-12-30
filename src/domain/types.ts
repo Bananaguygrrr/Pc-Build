@@ -129,6 +129,8 @@ export interface WindowStats {
 export interface RatedOffer extends Offer {
   totalRappen: number | null;
   rating: Rating;
+  /** Lieferbar, gültiger Preis, weder veraltet noch ein möglicher Preisfehler. */
+  buyable: boolean;
 }
 
 export interface CatalogEntry {

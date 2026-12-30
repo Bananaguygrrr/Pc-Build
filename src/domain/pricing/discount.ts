@@ -1,6 +1,6 @@
 import { ratingThresholds as t } from "@/config/pricing";
 import type { HistoryPoint, Offer } from "../types";
-import { addDays, dailyMinima, daysBetween, median, windowValues } from "./series";
+import { addDays, dailyMinima, dayRange, daysBetween, median, windowValues } from "./series";
 
 /**
  * Sucht in den 30 Tagen vor Aktionsbeginn eine Preiserhöhung desselben Händlers,
@@ -11,7 +11,7 @@ export function discountSuspicion(offer: Offer, history: HistoryPoint[]): "stron
   if (!start) return null;
   const prices = dailyMinima([history], start, false);
 
-  for (let day = addDays(start, -30); day < start; day = addDays(day, 1)) {
+  for (const day of dayRange(addDays(start, -30), start)) {
     const price = prices.get(day);
     const baseValues = windowValues(prices, day, 14);
     if (price === undefined || baseValues.length < t.fakeMinBaseDays) continue;

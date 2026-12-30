@@ -1,7 +1,7 @@
 import { features } from "@/config/site";
 import type { CheckResult, Part } from "@/domain/types";
 
-export interface Build3DViewProps {
+interface Build3DViewProps {
   parts: { part: Part; quantity: number }[];
   checks: CheckResult[];
 }

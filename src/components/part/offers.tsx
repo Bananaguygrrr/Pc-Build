@@ -38,12 +38,9 @@ export function Offers({ entry, name, shops, branches }: Props) {
       <h2 id="offers-title" className="text-lg font-medium">
         {t.offers}
       </h2>
-      <details className="mt-2 border-y border-line">
-        <summary className="flex min-h-11 items-center text-sm text-ink-2">{t.filtersHeading}</summary>
-        <div className="max-w-md pb-4">
-          <LocationFilters />
-        </div>
-      </details>
+      <div className="mt-3 border-b border-line pb-3 lg:max-w-md">
+        <LocationFilters />
+      </div>
       {empty && <p className="mt-4 text-sm text-ink-2">{empty}</p>}
       {!empty && !best && <p className="mt-4 text-sm text-fair">{t.noneDeliverable}</p>}
 

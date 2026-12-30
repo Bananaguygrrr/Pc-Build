@@ -65,6 +65,7 @@ const offer = (id: string, shopId: string, pickup: boolean | null): RatedOffer =
   observedAt: "2026-12-30T08:00:00Z",
   totalRappen: 10000,
   rating: { color: "gray", provisional: false, reason: "", asOf: "2026-12-30T08:00:00Z" },
+  buyable: true,
 });
 
 const offers = [

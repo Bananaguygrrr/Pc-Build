@@ -18,6 +18,11 @@ export function addDays(day: string, count: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Alle Kalendertage ab `from` bis und ohne `before`. */
+export function dayRange(from: string, before: string): string[] {
+  return Array.from({ length: Math.max(0, daysBetween(from, before)) }, (_, i) => addDays(from, i));
+}
+
 export function daysBetween(from: string, to: string): number {
   return (Date.parse(to) - Date.parse(from)) / 86_400_000;
 }

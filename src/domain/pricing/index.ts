@@ -4,7 +4,7 @@ import { ratingTexts as text } from "@/i18n/de/pricing";
 import type { NormalizedOffer } from "../price-adapter";
 import type { Offer, PartHistory, RatedOffer, Rating } from "../types";
 import { discountSuspicion } from "./discount";
-import { addDays, dailyMinima, dayOf, median, windowStats, windowValues } from "./series";
+import { addDays, dailyMinima, dayOf, dayRange, median, windowStats, windowValues } from "./series";
 
 /** Vergleiche mit Faktoren wie 1,1 dürfen nicht an Gleitkommaresten scheitern. */
 const EPSILON = 1e-6;
@@ -29,16 +29,6 @@ function totalOf(offer: Offer): number | null {
 
 function isDeliverable(offer: Offer): boolean {
   return offer.availability === "in_stock" || offer.availability === "orderable";
-}
-
-/** Lieferbar, gültiger Preis, weder veraltet noch ein möglicher Preisfehler. */
-export function isBuyable(offer: RatedOffer): boolean {
-  return (
-    isDeliverable(offer) &&
-    offer.priceRappen > 0 &&
-    !offer.rating.reason.startsWith(text.stale) &&
-    !offer.rating.reason.startsWith(text.priceError)
-  );
 }
 
 function sortGroup(offer: RatedOffer): number {
@@ -141,7 +131,15 @@ export function rateEntry(
   };
 
   const rated = offers
-    .map((entry) => ({ ...entry.offer, totalRappen: totalOf(entry.offer), rating: rate(entry) }))
+    .map((entry): RatedOffer => {
+      const { offer } = entry;
+      return {
+        ...offer,
+        totalRappen: totalOf(offer),
+        rating: rate(entry),
+        buyable: isDeliverable(offer) && offer.priceRappen > 0 && !isStale(offer) && !isPriceError(offer),
+      };
+    })
     .sort(
       (a, b) =>
         sortGroup(a) - sortGroup(b) ||
@@ -149,16 +147,13 @@ export function rateEntry(
         a.shopId.localeCompare(b.shopId),
     );
 
-  const days: PartHistory["days"] = [];
   const firstDay = [...totals.keys()].sort().find((day) => day >= addDays(today, -90));
-  for (let day = firstDay ?? today; day < today; day = addDays(day, 1)) {
-    days.push({ day, totalRappen: totals.get(day) ?? null });
-  }
+  const days = dayRange(firstDay ?? today, today).map((day) => ({ day, totalRappen: totals.get(day) ?? null }));
 
   return {
     offers: rated,
     cheapestOfferId:
-      rated.find((offer) => sortGroup(offer) === 0 && isBuyable(offer))?.id ?? null,
+      rated.find((offer) => sortGroup(offer) === 0 && offer.buyable)?.id ?? null,
     history: {
       days,
       stats30: windowStats(windowValues(totals, today, 30)),

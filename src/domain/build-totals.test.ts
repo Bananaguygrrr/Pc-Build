@@ -38,6 +38,7 @@ function offer(
     source: "seed",
     observedAt: "2026-12-30T06:00:00Z",
     rating: { color: "yellow", provisional: false, reason: "", asOf: "2026-12-30T06:00:00Z" },
+    buyable: availability === "in_stock" || availability === "orderable",
   };
 }
 

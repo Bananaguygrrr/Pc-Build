@@ -48,7 +48,6 @@ interface Props {
 
 export function ShareExport({ items, basket, shops, parts, incompatible }: Props) {
   const [shared, setShared] = useState<{ link: string; copied: boolean } | null>(null);
-  const empty = items.length === 0;
 
   async function copy() {
     const link = `${window.location.origin}/?b=${encodeBuild(items)}`;
@@ -61,7 +60,7 @@ export function ShareExport({ items, basket, shops, parts, incompatible }: Props
 
   return (
     <div className="space-y-2">
-      <button type="button" className="btn btn-primary w-full" disabled={empty} onClick={copy}>
+      <button type="button" className="btn btn-primary w-full" onClick={copy}>
         <Link2 aria-hidden size={16} strokeWidth={1.5} />
         {builder.share}
       </button>
@@ -82,7 +81,7 @@ export function ShareExport({ items, basket, shops, parts, incompatible }: Props
         <button
           type="button"
           className="btn"
-          disabled={empty}
+         
           onClick={() => download("pc-build.txt", "text/plain", buildTextExport(rows(basket, shops, parts)))}
         >
           <Download aria-hidden size={16} strokeWidth={1.5} />
@@ -91,7 +90,7 @@ export function ShareExport({ items, basket, shops, parts, incompatible }: Props
         <button
           type="button"
           className="btn"
-          disabled={empty}
+         
           onClick={() => download("pc-build.csv", "text/csv", buildCsvExport(rows(basket, shops, parts)))}
         >
           <Download aria-hidden size={16} strokeWidth={1.5} />
