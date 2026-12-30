@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  agentRules: false,
   serverExternalPackages: ["@electric-sql/pglite"],
   outputFileTracingIncludes: { "/*": ["./drizzle/**"] },
   async headers() {
