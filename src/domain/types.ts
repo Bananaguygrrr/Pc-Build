@@ -167,3 +167,46 @@ export interface CheckResult {
   /** Platzprüfung in Millimetern, für die Masslinie. */
   clearance?: { label: string; usedMm: number; availableMm: number };
 }
+
+export interface OfferFilters {
+  pickupWithinKm: number | null;
+  deliveryOnly: boolean;
+  domesticOnly: boolean;
+}
+
+export interface FavoriteRule {
+  shopId: string;
+  thresholdRappen: number;
+}
+
+export interface UserLocation {
+  zip: string;
+  city: string;
+  lat: number;
+  lon: number;
+}
+
+export interface BasketLine {
+  slug: string;
+  quantity: number;
+  /** `null`, wenn das Teil in diesem Warenkorb nicht erhältlich ist. */
+  offer: RatedOffer | null;
+}
+
+export interface Basket {
+  lines: BasketLine[];
+  itemsRappen: number;
+  /** Versand einmal pro Shop-Bestellung. `null`, wenn er für einen Shop unbekannt ist. */
+  shippingRappen: number | null;
+  totalRappen: number | null;
+  missingSlugs: string[];
+}
+
+export interface BuildPrices {
+  /** Pro Teil das günstigste Angebot, Versand pro Shop einmal. */
+  cheapestMix: Basket;
+  /** Vollständige Warenkörbe zuerst, dann nach Gesamtpreis. */
+  singleShops: (Basket & { shopId: string })[];
+  /** Mischung nach der Lieblingsshop-Regel, `null` ohne Regel. */
+  preferred: Basket | null;
+}
