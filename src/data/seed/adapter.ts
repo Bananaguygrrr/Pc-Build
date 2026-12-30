@@ -4,7 +4,7 @@ import type { Availability, HistoryPoint } from "@/domain/types";
 import prices from "./prices.json";
 
 /** Ein Preis aus der Liste, plus was für den simulierten Verlauf gebraucht wird. */
-export interface SeedRow {
+interface SeedRow {
   partSlug: string;
   shopId: string;
   priceRappen: number;
