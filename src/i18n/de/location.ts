@@ -1,0 +1,21 @@
+export const locationText = {
+  title: "Standort",
+  zipLabel: "PLZ",
+  submit: "Übernehmen",
+  useMyLocation: "Meinen Standort verwenden",
+  hint: "Freiwillig. Für die Entfernung zu Filialen. PLZ und Ort bleiben in diesem Browser.",
+  change: "Ändern",
+  remove: "Entfernen",
+  cancel: "Abbrechen",
+  chooseCity: (zip: string) => `Zur PLZ ${zip} gehören mehrere Orte. Wähle deinen Ort.`,
+  loading: "PLZ-Liste wird geladen …",
+  locating: "Standort wird bestimmt …",
+  errors: {
+    invalidZip: "Gib eine Schweizer PLZ mit vier Ziffern ein, zum Beispiel 8001.",
+    unknownZip: (zip: string) => `Die PLZ ${zip} kennen wir nicht. Prüfe die Eingabe.`,
+    loadFailed: "Die PLZ-Liste konnte nicht geladen werden. Versuche es noch einmal.",
+    denied: "Der Browser gibt den Standort nicht frei. Gib stattdessen deine PLZ ein.",
+    unavailable: "Der Standort liess sich nicht bestimmen. Gib stattdessen deine PLZ ein.",
+    abroad: "Dein Standort liegt ausserhalb der Schweiz. Gib eine Schweizer PLZ ein.",
+  },
+};
