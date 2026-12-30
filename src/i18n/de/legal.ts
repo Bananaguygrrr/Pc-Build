@@ -93,7 +93,7 @@ export const legal = {
     sorting: [
       "Der Gesamtpreis eines Angebots ist Artikelpreis plus Versand. Zuerst stehen lieferbare und bestellbare Angebote, aufsteigend nach Gesamtpreis, danach Angebote mit unbekannter Verfügbarkeit oder unbekanntem Versand, zuunterst die nicht lieferbaren.",
       "Als günstigstes wird nur ein lieferbares, aktuelles Angebot mit bekanntem Gesamtpreis markiert. Das gilt für die erfassten Shops, nicht für den ganzen Markt, und ist unabhängig von der Preisampel.",
-      "Beim ganzen PC sucht die günstigste Mischung über die Shops die tiefste Gesamtsumme. Der Versand zählt einmal pro Bestellung und entfällt ab der Freigrenze des Shops. Daneben steht der Kauf bei einem einzigen Shop, fehlende Teile werden genannt.",
+      "Beim ganzen PC sucht die günstigste Mischung über die Shops die tiefste Gesamtsumme. Der Versand zählt einmal pro Bestellung und entfällt ab der Freigrenze des Shops. Marktplatzhändler verschicken separat, ihr Versand kommt dazu. Daneben steht der Kauf bei einem einzigen Shop, fehlende Teile werden genannt.",
       `Mit der Lieblingsshop-Regel wird ein Teil bei diesem Shop gekauft, wenn es dort einzeln höchstens um den gewählten Betrag teurer ist. Voreingestellt sind Galaxus und ${formatChf(DEFAULT_FAVORITE_THRESHOLD)}.`,
     ],
     compatibilityTitle: "Kompatibilität",
@@ -111,10 +111,12 @@ export const legal = {
     power: `Die Leistungsaufnahme ist eine Schätzung. Für das Netzteil werden ${share(PSU_HEADROOM)} Reserve dazugerechnet und die Empfehlung des Grafikkartenherstellers berücksichtigt.`,
     limits:
       "Nicht abgedeckt sind zum Beispiel die installierte BIOS-Version, der Platz für Kabel, Kühlleistung, Lautstärke und Spieleleistung. Fehlt eine Angabe, lautet das Ergebnis «unbekannt», nie «kompatibel». Prüfe vor dem Kauf die Datenblätter der Hersteller.",
-    dataTitle: "Beispieldaten",
+    dataTitle: "Woher die Daten stammen",
     data: [
-      "Zurzeit sind alle Preise, Versandkosten, Verfügbarkeiten, Filialangaben und ergänzten technischen Daten Beispiele. Sie stammen nicht von den genannten Shops und dürfen nicht als deren Angebote verstanden werden.",
-      `Der Preisverlauf ist simuliert. Die Bewertungen beziehen sich auf den ${formatDay(DEMO_NOW.toISOString())} als festen Zeitpunkt, damit die Beispiele nicht veralten.`,
+      "Preise, Versandkosten, Lieferbarkeit und Produktlinks stammen aus einer einmaligen Erhebung auf den Produktseiten der Shops vom 30.12.2026. Sie werden nicht nachgeführt. Ein Preis kann inzwischen anders sein.",
+      `Der Preisverlauf ist simuliert, denn die Erhebung enthält keinen. Preisampel und Verlaufswerte zeigen deshalb nur, wie die Bewertung funktioniert. Sie beziehen sich auf den ${formatDay(DEMO_NOW.toISOString())} als festen Zeitpunkt.`,
+      "Masse und technische Daten der Teile sowie die Filialen sind ungeprüfte Beispielangaben. Ob ein Artikel in einer Filiale abholbar ist, wurde nicht erhoben.",
+      "«Pixelgipfel (Demo)» ist ein erfundener Shop. An ihm ist gezeigt, wie ein auffälliger Rabatt erkannt wird.",
     ],
     purchaseTitle: "Kauf und Affiliate-Links",
     purchase: [

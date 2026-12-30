@@ -21,7 +21,10 @@ export const ratingThresholds = {
 
 
 /** Zeitpunkt, auf den sich die Beispieldaten beziehen. */
-export const DEMO_NOW = new Date("2026-12-30T11:00:00Z");
+/** Erfundener Shop der Beispieldaten, an dem die Rabatterkennung gezeigt wird. */
+export const DEMO_SHOP = "pixelgipfel";
+
+export const DEMO_NOW = new Date("2026-12-30T22:30:00Z");
 
 export const DEFAULT_FAVORITE_SHOP = "galaxus";
 export const DEFAULT_FAVORITE_THRESHOLD = 500;

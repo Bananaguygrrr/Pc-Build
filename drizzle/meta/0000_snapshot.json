@@ -1,5 +1,5 @@
 {
-  "id": "f72c589c-c0c9-401a-9162-1d17cf5632d4",
+  "id": "ca7f6709-0cac-4195-9eb3-33edc108d276",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -111,9 +111,15 @@
           "primaryKey": false,
           "notNull": true
         },
-        "delivery_days": {
-          "name": "delivery_days",
-          "type": "jsonb",
+        "delivery_note": {
+          "name": "delivery_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "seller": {
+          "name": "seller",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

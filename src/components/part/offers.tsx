@@ -7,16 +7,19 @@ import { COUNTRY, bestOffer } from "@/components/shared/offers";
 import { RatingLabel } from "@/components/shared/rating";
 import { filterOffers, nearestBranch } from "@/domain/location";
 import type { Branch, CatalogEntry, RatedOffer, Shop, UserLocation } from "@/domain/types";
+import { DEMO_SHOP } from "@/config/pricing";
 import { part as t } from "@/i18n/de/part";
 import { formatChf, formatDateTime } from "@/i18n/format";
 
 const kilometres = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 1 });
 
 function pickupText(offer: RatedOffer, branches: Branch[], location: UserLocation | null): string {
-  if (offer.pickup === null) return t.pickupUnconfirmed;
-  if (!offer.pickup) return t.deliveryOnly;
+  if (offer.pickup === false) return t.deliveryOnly;
   const nearest = location && nearestBranch(branches.filter((b) => b.pickup), offer.shopId, location);
-  return nearest ? t.pickupAt(nearest.branch.name, kilometres.format(nearest.km)) : t.pickupPossible;
+  const confirmed = offer.pickup === true;
+  if (!nearest) return confirmed ? t.pickupPossible : t.pickupUnconfirmed;
+  const text = confirmed ? t.pickupAt : t.pickupUnconfirmedAt;
+  return text(nearest.branch.name, kilometres.format(nearest.km));
 }
 
 interface Props {
@@ -30,6 +33,9 @@ export function Offers({ entry, name, shops, branches }: Props) {
   const { filters, location } = useSettings();
   const offers = filterOffers(entry.offers, filters, { shops, branches, location, country: COUNTRY });
   const best = bestOffer(offers);
+  const notListed = shops.filter(
+    (shop) => shop.id !== DEMO_SHOP && !entry.offers.some((offer) => offer.shopId === shop.id),
+  );
   const empty =
     entry.offers.length === 0 ? t.noOffers : offers.length === 0 ? t.noFilteredOffers : null;
 
@@ -58,9 +64,11 @@ export function Offers({ entry, name, shops, branches }: Props) {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h3 className="font-medium">{shop}</h3>
+                  {offer.seller && <p className="text-sm text-ink-2">{t.seller(offer.seller)}</p>}
                   <p className="text-sm text-ink-2">
-                    {t.availability[offer.availability]}
-                    {offer.deliveryDays && `, ${t.delivery(...offer.deliveryDays)}`}
+                    {offer.availability === "unavailable"
+                      ? t.availability.unavailable
+                      : (offer.deliveryNote ?? t.availability[offer.availability])}
                   </p>
                   <p className="text-sm text-ink-3">{pickupText(offer, branches, location)}</p>
                 </div>
@@ -93,6 +101,11 @@ export function Offers({ entry, name, shops, branches }: Props) {
           );
         })}
       </ul>
+      {notListed.length > 0 && (
+        <p className="border-t border-line pt-3 text-sm text-ink-3">
+          {t.notListed(notListed.map((shop) => shop.name).join(", "))}
+        </p>
+      )}
     </section>
   );
 }

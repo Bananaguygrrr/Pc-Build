@@ -1,71 +1,86 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_NOW } from "@/config/pricing";
+import { DEMO_NOW, DEMO_SHOP } from "@/config/pricing";
 import { exampleBuild } from "@/data/example-build";
+import { checkCompatibility, overallStatus } from "@/domain/compatibility";
 import { rateEntry } from "@/domain/pricing";
 import { CATEGORIES } from "@/domain/types";
+import { seedAdapter } from "./adapter";
 import { seed } from "./index";
 
+const offers = (await seedAdapter.fetch("CH")).map(seedAdapter.normalize);
 const rated = seed.parts.flatMap((part) =>
   rateEntry(
-    seed.offers.filter((entry) => entry.offer.partSlug === part.slug),
+    offers.filter((entry) => entry.offer.partSlug === part.slug),
     DEMO_NOW,
   ).offers,
 );
 
-function ratingOf(id: string) {
-  return rated.find((offer) => offer.id === id)?.rating;
+function offerOf(id: string) {
+  return rated.find((offer) => offer.id === id);
 }
 
-describe("Beispieldaten", () => {
-  it("haben eindeutige Schlüssel und gültige Bezüge", () => {
+function build(slugs: string[]) {
+  return slugs.map((slug) => ({ part: seed.parts.find((part) => part.slug === slug)!, quantity: 1 }));
+}
+
+describe("Seed aus der Preisliste", () => {
+  it("hat eindeutige Schlüssel und gültige Bezüge", () => {
     const slugs = seed.parts.map((part) => part.slug);
     const shopIds = seed.shops.map((shop) => shop.id);
-    const offerIds = seed.offers.map((entry) => entry.offer.id);
+    const offerIds = offers.map((entry) => entry.offer.id);
 
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(new Set(offerIds).size).toBe(offerIds.length);
-    for (const { offer } of seed.offers) {
+    for (const { offer } of offers) {
       expect(slugs).toContain(offer.partSlug);
       expect(shopIds).toContain(offer.shopId);
     }
     for (const branch of seed.branches) expect(shopIds).toContain(branch.shopId);
   });
 
-  it("enthalten je Kategorie mindestens drei Teile", () => {
+  it("enthält 32 Teile, 4 je Kategorie, und jedes hat Angebote", () => {
     for (const category of CATEGORIES) {
-      expect(seed.parts.filter((part) => part.category === category).length).toBeGreaterThanOrEqual(3);
+      expect(seed.parts.filter((part) => part.category === category)).toHaveLength(4);
     }
+    for (const part of seed.parts) expect(offers.some((entry) => entry.offer.partSlug === part.slug)).toBe(true);
   });
 
-  it("liefern 90 Tage Verlauf bis zum Vortag des Demo-Datums", () => {
-    for (const { history } of seed.offers) {
-      expect(history).toHaveLength(90);
-      expect(history[0]?.day).toBe("2026-10-01");
-      expect(history.at(-1)?.day).toBe("2026-12-29");
-    }
+  it("übernimmt Preis, Versand, Lieferbarkeit und Händler", () => {
+    expect(offerOf("amd-ryzen-7-9800x3d-galaxus")).toMatchObject({ priceRappen: 39_500, availability: "in_stock" });
+    expect(offerOf("amd-ryzen-5-9600x-brack")?.availability).toBe("unavailable");
+    expect(offerOf("asus-tuf-gaming-b850-plus-wifi-galaxus")?.availability).toBe("orderable");
+    expect(offerOf("arctic-freezer-36-interdiscount")).toMatchObject({ shippingRappen: 795, totalRappen: 2_690 });
+    expect(offerOf("arctic-freezer-36-mediamarkt")?.shippingRappen).toBeNull();
+    expect(offerOf("intel-core-ultra-7-265k-galaxus")?.seller).toBe("orderflow.ch");
+    expect(offerOf("amd-ryzen-7-9800x3d-mediamarkt")?.seller).toBeNull();
+    // «unbekannt» und «nicht gelistet» ergeben kein Angebot.
+    expect(offerOf("asus-dual-geforce-rtx-5070-12gb-oc-interdiscount")).toBeUndefined();
   });
 
-  it("bilden mit dem Beispiel-Build jede Kategorie genau einmal ab", () => {
-    const categories = exampleBuild.map((item) => seed.parts.find((part) => part.slug === item.slug)?.category);
-    expect(categories.sort()).toEqual([...CATEGORIES].sort());
+  it("zeigt alle Ampelfarben", () => {
+    expect(offerOf("amd-ryzen-7-9800x3d-interdiscount")?.rating.color).toBe("green");
+    expect(offerOf("amd-ryzen-5-9600x-galaxus")?.rating.color).toBe("green");
+    expect(offerOf("amd-ryzen-7-9800x3d-galaxus")?.rating.color).toBe("red");
+    expect(offerOf("amd-ryzen-7-7800x3d-galaxus")?.rating.color).toBe("yellow");
+    expect(offerOf("amd-ryzen-5-9600x-brack")?.rating.color).toBe("gray");
+    expect(offerOf("be-quiet-pure-power-13-m-850w-brack")?.rating.color).toBe("gray");
+    expect(offerOf("be-quiet-dark-rock-pro-6-galaxus")?.rating.provisional).toBe(true);
   });
 
-  it("zeigen die vorgesehenen Ampelfarben", () => {
-    expect(ratingOf("amd-ryzen-5-7600-galaxus")?.color).toBe("green");
-    expect(ratingOf("amd-ryzen-7-9800x3d-digitec")?.color).toBe("green");
-    expect(ratingOf("samsung-990-pro-1tb-brack")?.color).toBe("green");
-    expect(ratingOf("amd-ryzen-5-7600-digitec")?.color).toBe("yellow");
-    expect(ratingOf("msi-mag-b650-tomahawk-wifi-mediamarkt")?.color).toBe("red");
-    expect(ratingOf("msi-rtx-4070-super-ventus-2x-pixelgipfel")?.color).toBe("red");
-    expect(ratingOf("asus-tuf-rtx-5080-oc-digitec")?.color).toBe("gray");
-    expect(ratingOf("nzxt-h5-flow-brack")?.color).toBe("gray");
-    expect(ratingOf("kingston-fury-beast-ddr5-5600-16gb-galaxus")?.color).toBe("gray");
-    expect(ratingOf("arctic-liquid-freezer-iii-240-galaxus")?.provisional).toBe(true);
+  it("zeigt den auffälligen Rabatt nur beim erfundenen Shop", () => {
+    expect(offerOf(`corsair-rm850x-850w-${DEMO_SHOP}`)?.rating.color).toBe("red");
+    expect(offers.filter((entry) => entry.offer.saleStartsOn).map((entry) => entry.offer.shopId)).toEqual([DEMO_SHOP]);
   });
 
-  it("enthalten Fake-Rabatte, die rot bewertet werden", () => {
-    for (const id of ["corsair-vengeance-ddr5-6000-32gb-mediamarkt", "sapphire-pulse-rx-7800-xt-brack"]) {
-      expect(ratingOf(id)).toMatchObject({ color: "red" });
-    }
+  it("hat einen kompatiblen Beispiel-Build mit jeder Kategorie", () => {
+    const chosen = build(exampleBuild.map((item) => item.slug));
+    expect(chosen.map(({ part }) => part.category).sort()).toEqual([...CATEGORIES].sort());
+    expect(overallStatus(checkCompatibility(chosen))).not.toBe("incompatible");
+    expect(overallStatus(checkCompatibility(chosen))).not.toBe("unknown");
+  });
+
+  it("erlaubt bewusst inkompatible Kombinationen", () => {
+    const checks = checkCompatibility(build(["intel-core-ultra-7-265k", "gigabyte-b650-eagle-ax"]));
+    expect(overallStatus(checks)).toBe("incompatible");
   });
 });

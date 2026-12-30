@@ -55,7 +55,8 @@ const offer = (id: string, shopId: string, pickup: boolean | null): RatedOffer =
   priceRappen: 10000,
   shippingRappen: 0,
   availability: "in_stock",
-  deliveryDays: null,
+  deliveryNote: null,
+  seller: null,
   pickup,
   strikePriceRappen: null,
   saleStartsOn: null,
@@ -71,6 +72,7 @@ const offer = (id: string, shopId: string, pickup: boolean | null): RatedOffer =
 const offers = [
   offer("a-pickup", "a", true),
   offer("a-unconfirmed", "a", null),
+  offer("a-delivery", "a", false),
   offer("b-pickup", "b", true),
   offer("c-pickup", "c", true),
 ];
@@ -126,20 +128,20 @@ describe("distances", () => {
 
 describe("filterOffers", () => {
   it("keeps all offers without filters", () => {
-    expect(ids({})).toHaveLength(4);
+    expect(ids({})).toHaveLength(5);
   });
 
-  it("requires confirmed pickup and a pickup branch in range", () => {
-    expect(ids({ pickupWithinKm: 10 })).toEqual(["a-pickup"]);
-    expect(ids({ pickupWithinKm: 100 })).toEqual(["a-pickup", "b-pickup"]);
+  it("needs a pickup branch in range and drops delivery-only offers", () => {
+    expect(ids({ pickupWithinKm: 10 })).toEqual(["a-pickup", "a-unconfirmed"]);
+    expect(ids({ pickupWithinKm: 100 })).toEqual(["a-pickup", "a-unconfirmed", "b-pickup"]);
   });
 
   it("ignores the pickup filter without a location", () => {
-    expect(ids({ pickupWithinKm: 10 }, null)).toHaveLength(4);
+    expect(ids({ pickupWithinKm: 10 }, null)).toHaveLength(5);
   });
 
   it("filters by delivery and shop country", () => {
-    expect(ids({ deliveryOnly: true })).toEqual(["a-pickup", "a-unconfirmed", "c-pickup"]);
-    expect(ids({ domesticOnly: true })).toEqual(["a-pickup", "a-unconfirmed", "b-pickup"]);
+    expect(ids({ deliveryOnly: true })).toEqual(["a-pickup", "a-unconfirmed", "a-delivery", "c-pickup"]);
+    expect(ids({ domesticOnly: true })).toEqual(["a-pickup", "a-unconfirmed", "a-delivery", "b-pickup"]);
   });
 });

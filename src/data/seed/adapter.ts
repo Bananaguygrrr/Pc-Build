@@ -1,11 +1,29 @@
+import { DEMO_SHOP } from "@/config/pricing";
 import type { NormalizedOffer, PriceAdapter } from "@/domain/price-adapter";
-import type { Availability, HistoryPoint, Shop } from "@/domain/types";
-import { seedRows, type SeedRow } from "./offers";
-import { shops } from "./shops";
+import type { Availability, HistoryPoint } from "@/domain/types";
+import prices from "./prices.json";
+
+/** Ein Preis aus der Liste, plus was für den simulierten Verlauf gebraucht wird. */
+export interface SeedRow {
+  partSlug: string;
+  shopId: string;
+  priceRappen: number;
+  shippingRappen: number | null;
+  /** Lager- oder Liefertext der Produktseite. */
+  status: string;
+  url: string;
+  seller: string | null;
+  /** Früherer Preis im Verhältnis zum heutigen. Über 1 heisst: gesunken. */
+  pastFactor?: number;
+  /** Nur so viele Tage Verlauf vorhanden. */
+  historyDays?: number;
+  /** Demo eines Rabatts nach vorheriger Preiserhöhung. */
+  fakeSale?: { startsOn: string; strikeRappen: number };
+}
 
 const HISTORY_DAYS = 90;
 const LAST_HISTORY_DAY = Date.UTC(2026, 11, 29);
-const OBSERVED_AT = "2026-12-30T05:00:00Z";
+const OBSERVED_AT = "2026-12-30T21:00:00Z";
 /** So lange vor einer Fake-Aktion liegt der angehobene Preis. */
 const RAISED_DAYS = 12;
 
@@ -13,22 +31,40 @@ const days = Array.from({ length: HISTORY_DAYS }, (_, index) =>
   new Date(LAST_HISTORY_DAY - (HISTORY_DAYS - 1 - index) * 86_400_000).toISOString().slice(0, 10),
 );
 
-/** Übliche Abweichung eines Shops vom Marktpreis. */
-const shopMarkup: Record<string, number> = {
-  galaxus: 0,
-  digitec: 0.008,
-  brack: 0.015,
-  interdiscount: 0.025,
-  mediamarkt: 0.03,
-  pixelgipfel: 0.01,
-  alternate: -0.005,
+/** Abweichungen vom ruhigen Verlauf, je `Teil@Shop`, damit alle Ampelfarben vorkommen. */
+const scenarios: Record<string, Pick<SeedRow, "pastFactor" | "historyDays">> = {
+  "amd-ryzen-7-9800x3d@interdiscount": { pastFactor: 1.15 },
+  "amd-ryzen-5-9600x@galaxus": { pastFactor: 1.1 },
+  "amd-ryzen-5-9600x@digitec": { pastFactor: 1.1 },
+  "corsair-rm850e-2025-850w@brack": { pastFactor: 1.12 },
+  "corsair-rm850e-2025-850w@galaxus": { pastFactor: 1.12 },
+  "corsair-rm850e-2025-850w@digitec": { pastFactor: 1.12 },
+  // Zu wenig Verlauf für eine Bewertung.
+  ...Object.fromEntries(
+    ["galaxus", "digitec", "brack", "interdiscount", "mediamarkt"].map((shop) => [
+      `be-quiet-pure-power-13-m-850w@${shop}`,
+      { historyDays: 10 },
+    ]),
+  ),
+  // Vorläufige Bewertung.
+  ...Object.fromEntries(
+    ["galaxus", "digitec", "brack", "interdiscount"].map((shop) => [
+      `be-quiet-dark-rock-pro-6@${shop}`,
+      { historyDays: 18 },
+    ]),
+  ),
 };
 
-const deliveryDays: Record<Availability, [number, number] | null> = {
-  in_stock: [1, 2],
-  orderable: [4, 8],
-  unknown: null,
-  unavailable: null,
+/** Teurer als die echten Angebote, damit die Demo nie als günstigstes erscheint. */
+const fakeDiscountDemo: SeedRow = {
+  partSlug: "corsair-rm850x-850w",
+  shopId: DEMO_SHOP,
+  priceRappen: 13_900,
+  shippingRappen: 900,
+  status: "Erfundenes Angebot zur Demonstration",
+  url: "https://pixelgipfel.example",
+  seller: null,
+  fakeSale: { startsOn: "2026-12-23", strikeRappen: 16_900 },
 };
 
 /** FNV-1a: gleicher Text ergibt immer die gleiche Zahl. */
@@ -38,70 +74,71 @@ function hash(text: string): number {
   return value;
 }
 
-/** Ganze Franken minus zehn Rappen. */
-const toPrice = (chf: number) => Math.round(chf) * 100 - 10;
-
-function shippingFor(shop: Shop, priceRappen: number): number | null {
-  const { shippingRappen, freeShippingFromRappen } = shop;
-  return freeShippingFromRappen !== null && priceRappen >= freeShippingFromRappen ? 0 : shippingRappen;
+function availabilityOf(status: string): Availability {
+  if (/Nicht verfügbar|nicht lieferbar|keine Lieferung|auf Anfrage/.test(status)) return "unavailable";
+  if (/bestellt;/.test(status)) return "orderable";
+  if (/an Lager|Sofort verfügbar|Online verfügbar|am (Montag|Dienstag) geliefert/.test(status)) return "in_stock";
+  return /Lieferung|geliefert/.test(status) ? "orderable" : "unknown";
 }
 
-/** Bei Interdiscount und MediaMarkt ist die Abholung nicht bestätigt. */
-function pickupFor(shopId: string, availability: Availability): boolean | null {
-  if (shopId === "interdiscount" || shopId === "mediamarkt") return null;
-  return shopId !== "alternate" && availability === "in_stock";
+/** Die Preisliste enthält keinen Verlauf. Er wird rund um den echten Preis simuliert. */
+function historyOf(row: SeedRow, availability: Availability): HistoryPoint[] {
+  const id = `${row.partSlug}@${row.shopId}`;
+  const saleIndex = row.fakeSale ? days.indexOf(row.fakeSale.startsOn) : HISTORY_DAYS;
+
+  return days.map((day, index) => {
+    const tooEarly = index < HISTORY_DAYS - (row.historyDays ?? HISTORY_DAYS);
+    const gap = !row.historyDays && hash(`${id}:${day}`) % 29 === 0;
+    // Nicht lieferbare Angebote sollen den Marktvergleich nicht verfälschen.
+    if (availability === "unavailable") {
+      return { day, priceRappen: null, shippingRappen: null, state: "unavailable" };
+    }
+    if (tooEarly || gap) return { day, priceRappen: null, shippingRappen: null, state: "missing" };
+
+    // Kleine Schwankung, die jeweils eine Woche anhält.
+    const wiggle = 1 + ((hash(`${id}:${Math.floor(index / 7)}`) % 3) - 1) * 0.007;
+    const raised = row.fakeSale && index >= saleIndex - RAISED_DAYS && index < saleIndex;
+    const factor = raised ? row.fakeSale!.strikeRappen / row.priceRappen : (row.pastFactor ?? 1);
+    // Die letzten Tage vor heute zeigen schon den neuen Preis.
+    const current = index >= saleIndex || (row.pastFactor !== undefined && index >= HISTORY_DAYS - 3);
+    const priceRappen = Math.round((row.priceRappen * wiggle * (current ? 1 : factor)) / 5) * 5;
+    return { day, priceRappen, shippingRappen: row.shippingRappen, state: "available" };
+  });
 }
 
 function normalize(row: SeedRow): NormalizedOffer {
-  const shop = shops.find((entry) => entry.id === row.shopId);
-  if (!shop) throw new Error(`Unbekannter Shop: ${row.shopId}`);
   const id = `${row.partSlug}-${row.shopId}`;
-  const usual = row.usualChf * (1 + (shopMarkup[row.shopId] ?? 0));
-  /** Kleine Schwankung, die jeweils eine Woche anhält. */
-  const level = (index: number) => usual * (1 + ((hash(`${id}:${Math.floor(index / 7)}`) % 3) - 1) * 0.007);
-  const availability = row.availability ?? "in_stock";
-  const saleIndex = row.saleStartsOn ? days.indexOf(row.saleStartsOn) : HISTORY_DAYS;
-
-  const history: HistoryPoint[] = days.map((day, index) => {
-    const gone = availability === "unavailable" && index >= HISTORY_DAYS - 9;
-    const tooEarly = index < HISTORY_DAYS - (row.historyDays ?? HISTORY_DAYS);
-    const gap = !row.historyDays && hash(`${id}:${day}`) % 29 === 0;
-    if (gone || tooEarly || gap) {
-      return { day, priceRappen: null, shippingRappen: null, state: gone ? "unavailable" : "missing" };
-    }
-    const raised = row.raisedBeforeSale && index >= saleIndex - RAISED_DAYS && index < saleIndex;
-    const sale = index >= saleIndex ? (row.todayFactor ?? 1) : 1;
-    const priceRappen = toPrice(level(index) * (raised ? (row.strikeFactor ?? 1) : sale));
-    return { day, priceRappen, shippingRappen: shippingFor(shop, priceRappen), state: "available" };
-  });
-
-  const priceRappen = toPrice(level(HISTORY_DAYS - 1) * (row.todayFactor ?? 1));
-
+  const availability = availabilityOf(row.status);
   return {
     offer: {
       id,
       partSlug: row.partSlug,
-      shopId: shop.id,
+      shopId: row.shopId,
       country: "CH",
       currency: "CHF",
-      priceRappen,
-      shippingRappen: shippingFor(shop, priceRappen),
-      availability,
-      deliveryDays: deliveryDays[availability],
-      pickup: pickupFor(shop.id, availability),
-      strikePriceRappen: row.strikeFactor ? toPrice(usual * row.strikeFactor) : null,
-      saleStartsOn: row.saleStartsOn ?? null,
-      url: shop.website,
+      priceRappen: row.priceRappen,
+      shippingRappen: row.shippingRappen,
+      availability: row.fakeSale ? "in_stock" : availability,
+      deliveryNote: row.fakeSale ? row.status : row.status.replace(/^Hinweis: Maximal \d+ Stück /, ""),
+      seller: row.seller,
+      // Die Preisliste sagt nichts zur Abholung.
+      pickup: null,
+      strikePriceRappen: row.fakeSale?.strikeRappen ?? null,
+      saleStartsOn: row.fakeSale?.startsOn ?? null,
+      url: row.url,
       affiliate: false,
       source: "seed",
-      observedAt: row.observedAt ?? OBSERVED_AT,
+      observedAt: OBSERVED_AT,
     },
-    history,
+    history: historyOf(row, row.fakeSale ? "in_stock" : availability),
   };
 }
 
 export const seedAdapter = {
-  source: { id: "seed", permission: "granted", termsUrl: null, cacheLimitHours: null },
-  fetch: async (country) => (country === "CH" ? seedRows : []),
+  source: { id: "seed", permission: "pending", termsUrl: null, cacheLimitHours: null },
+  fetch: async (country) =>
+    country === "CH"
+      ? [...prices.map((row) => ({ ...row, ...scenarios[`${row.partSlug}@${row.shopId}`] })), fakeDiscountDemo]
+      : [],
   normalize,
 } satisfies PriceAdapter<SeedRow>;

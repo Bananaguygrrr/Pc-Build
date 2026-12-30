@@ -29,7 +29,8 @@ function offer(
     shippingRappen,
     totalRappen: shippingRappen === null ? null : priceRappen + shippingRappen,
     availability,
-    deliveryDays: null,
+    deliveryNote: null,
+    seller: null,
     pickup: null,
     strikePriceRappen: null,
     saleStartsOn: null,
@@ -102,6 +103,19 @@ describe("günstigste Mischung", () => {
     );
     const { cheapestMix } = calculateBuild(lines, many.map((id) => shop(id)), null);
     expect(cheapestMix.totalRappen).toBe(10_900);
+  });
+});
+
+describe("Marktplatz", () => {
+  const sold = (price: number, shipping: number) => ({ ...offer("a", price, shipping), seller: "Händler" });
+
+  it("verlangt den Versand des Händlers auch über der Freigrenze des Shops", () => {
+    const { cheapestMix } = calculateBuild(
+      [line("x", [sold(6_000, 800)]), line("y", [offer("a", 7_000, 0)])],
+      [shop("a", 5_000)],
+      null,
+    );
+    expect(cheapestMix).toMatchObject({ shippingRappen: 800, totalRappen: 13_800 });
   });
 });
 

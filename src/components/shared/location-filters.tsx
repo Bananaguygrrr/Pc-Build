@@ -59,7 +59,7 @@ export function LocationFilters() {
           ))}
         </select>
       </label>
-      {!location && <p className="text-xs text-ink-3">{part.pickupNeedsLocation}</p>}
+      <p className="text-xs text-ink-3">{location ? part.pickupNotChecked : part.pickupNeedsLocation}</p>
       <div>
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <input

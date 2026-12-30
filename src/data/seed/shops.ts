@@ -1,39 +1,38 @@
+import { DEMO_SHOP } from "@/config/pricing";
 import type { countries as countryTable } from "@/db/schema";
 import type { Branch, Shop } from "@/domain/types";
 
 export const countries: (typeof countryTable.$inferSelect)[] = [
   { code: "CH", currency: "CHF", language: "de", timezone: "Europe/Zurich", vatPermille: 81, postalPattern: "^\\d{4}$", active: true },
-  // Nur als Sitz eines Versandhändlers, noch kein eigener Markt.
-  { code: "DE", currency: "EUR", language: "de", timezone: "Europe/Berlin", vatPermille: 190, postalPattern: "^\\d{5}$", active: false },
 ];
 
 function shop(
   id: string,
   name: string,
-  shippingRappen: number | null,
+  website: string,
+  shippingRappen: number,
   freeShippingFromRappen: number | null,
-  country = "CH",
 ): Shop {
   return {
     id,
     name,
-    country,
+    country: "CH",
     deliversTo: ["CH"],
-    website: `https://www.${id}.ch`,
+    website,
     shippingRappen,
     freeShippingFromRappen,
-    dataSource: "Beispieldaten nach Recherche vom 30.12.2026",
+    dataSource: "Preisliste vom 30.12.2026",
   };
 }
 
 export const shops: Shop[] = [
-  shop("galaxus", "Galaxus", 490, 5000),
-  shop("digitec", "Digitec", 490, 5000),
-  shop("brack", "Brack", 590, 5000),
-  shop("interdiscount", "Interdiscount", null, null),
-  shop("mediamarkt", "MediaMarkt", 600, 5000),
-  shop("pixelgipfel", "Pixelgipfel", 1050, null),
-  shop("alternate", "Alternate", 1600, null, "DE"),
+  shop("galaxus", "Galaxus", "https://www.galaxus.ch", 490, 5000),
+  shop("digitec", "Digitec", "https://www.digitec.ch", 490, 5000),
+  shop("brack", "Brack", "https://www.brack.ch", 590, 5000),
+  shop("interdiscount", "Interdiscount", "https://www.interdiscount.ch", 795, 4900),
+  shop("mediamarkt", "MediaMarkt", "https://www.mediamarkt.ch", 600, 5000),
+  // Erfundener Shop, nur um die Erkennung auffälliger Rabatte zu zeigen.
+  shop(DEMO_SHOP, "Pixelgipfel (Demo)", "https://pixelgipfel.example", 900, null),
 ];
 
 /** [Shops, Ort, PLZ, Adresse, Breite, Länge]. Koordinaten ungefähr. */
@@ -49,7 +48,7 @@ const locations: [string[], string, string, string, number, number][] = [
   [["interdiscount"], "Luzern", "6003", "Innenstadt, Lage ungefähr", 47.0502, 8.3093],
   [["mediamarkt"], "Dietikon", "8953", "Lage ungefähr", 47.404, 8.402],
   [["mediamarkt"], "Basel", "4057", "Lage ungefähr", 47.5657, 7.5966],
-  [["pixelgipfel"], "Winterthur", "8404", "Sulzerallee 80", 47.5021, 8.7605],
+  [[DEMO_SHOP], "Winterthur", "8404", "Sulzerallee 80", 47.5021, 8.7605],
 ];
 
 export const branches: Branch[] = locations.flatMap(([shopIds, city, zip, address, lat, lon]) =>

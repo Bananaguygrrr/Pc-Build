@@ -9,6 +9,9 @@ const SOURCE = "Beispieldaten PC-Build (Masse und Spezifikationen ungeprüft)";
  */
 type Size = [number | null, number | null, number | null];
 
+/** EAN/GTIN ohne führende Nullen und Herstellernummer, wie in der Preisliste. */
+type Ids = [gtin: string, mpn: string];
+
 function part<C extends Category>(
   category: C,
   slug: string,
@@ -16,14 +19,15 @@ function part<C extends Category>(
   name: string,
   [lengthMm, widthMm, heightMm]: Size,
   specs: CategorySpecs[C],
+  [gtin, mpn]: Ids,
 ): Part {
   return {
     slug,
     category,
     manufacturer,
     name,
-    gtin: null,
-    mpn: null,
+    gtin,
+    mpn,
     specs: specSchemas[category].parse(specs),
     dimensions: { lengthMm, widthMm, heightMm },
     source: SOURCE,
@@ -37,11 +41,10 @@ function cpu(
   slug: string,
   manufacturer: string,
   name: string,
-  socket: string,
+  ids: Ids,
+  socket: "AM5" | "LGA1851",
   [cores, threads]: [number, number],
   [tdpW, maxPowerW]: [number, number],
-  integratedGraphics: boolean,
-  coolerIncluded: boolean,
 ): Part {
   return part("cpu", slug, manufacturer, name, [null, null, null], {
     socket,
@@ -49,257 +52,165 @@ function cpu(
     threads,
     tdpW,
     maxPowerW,
-    integratedGraphics,
-    memoryTypes: socket === "AM5" ? ["DDR5"] : ["DDR4", "DDR5"],
-    coolerIncluded,
-  });
+    integratedGraphics: true,
+    memoryTypes: ["DDR5"],
+    coolerIncluded: false,
+  }, ids);
 }
 
-type Board = CategorySpecs["motherboard"];
+const AM5_CPUS = ["amd-ryzen-7-9800x3d", "amd-ryzen-7-7800x3d", "amd-ryzen-5-9600x"];
 
 function board(
   slug: string,
   manufacturer: string,
   name: string,
-  size: Size,
-  specs: Omit<Board, "moduleType" | "m2Slots"> & { m2Count: number },
+  ids: Ids,
+  chipset: "B650" | "B850",
+  [maxRamGb, m2Count, sataPorts]: [number, number, number | null],
 ): Part {
-  const { m2Count, ...rest } = specs;
-  return part("motherboard", slug, manufacturer, name, size, {
-    ...rest,
+  return part("motherboard", slug, manufacturer, name, [305, 244, null], {
+    socket: "AM5",
+    chipset,
+    formFactor: "ATX",
+    ramType: "DDR5",
     moduleType: "DIMM",
+    ramSlots: 4,
+    maxRamGb,
     m2Slots: Array.from({ length: m2Count }, () => ({ lengthsMm: [60, 80], protocols: ["NVMe"] })),
-  });
+    sataPorts,
+    // B650-Boards können je nach Auslieferung für neuere CPUs ein BIOS-Update brauchen.
+    biosConfirmedCpus: chipset === "B850" ? AM5_CPUS : ["amd-ryzen-7-7800x3d"],
+  }, ids);
 }
 
 function ram(
   slug: string,
   manufacturer: string,
   name: string,
-  ramType: "DDR4" | "DDR5",
+  ids: Ids,
   capacityGb: number,
-  [speedMts, casLatency]: [number, number],
-  heightMm: number | null,
+  speedMts: number,
+  heightMm: number,
 ): Part {
   return part("ram", slug, manufacturer, name, [133, null, heightMm], {
-    ramType,
+    ramType: "DDR5",
     moduleType: "DIMM",
     modules: 2,
     capacityGb,
     speedMts,
-    casLatency,
+    casLatency: 36,
     heightMm,
-  });
+  }, ids);
 }
 
-function gpu(
-  slug: string,
-  manufacturer: string,
-  name: string,
-  size: Size,
-  specs: CategorySpecs["gpu"],
-): Part {
-  return part("gpu", slug, manufacturer, name, size, specs);
+function gpu(slug: string, manufacturer: string, name: string, ids: Ids, size: Size, specs: CategorySpecs["gpu"]): Part {
+  return part("gpu", slug, manufacturer, name, size, specs, ids);
 }
 
-function ssd(slug: string, manufacturer: string, name: string, capacityGb: number, formFactor: "M.2" | "2.5"): Part {
-  const m2 = formFactor === "M.2";
-  return part("ssd", slug, manufacturer, name, m2 ? [80, 22, 2] : [100, 70, 7], {
+function ssd(slug: string, manufacturer: string, name: string, ids: Ids, capacityGb: number): Part {
+  return part("ssd", slug, manufacturer, name, [80, 22, null], {
     capacityGb,
-    formFactor,
-    protocol: m2 ? "NVMe" : "SATA",
-    m2LengthMm: m2 ? 80 : null,
-  });
+    formFactor: "M.2",
+    protocol: "NVMe",
+    m2LengthMm: 80,
+  }, ids);
 }
 
 function psu(
   slug: string,
   manufacturer: string,
   name: string,
+  ids: Ids,
   lengthMm: number,
   wattage: number,
-  formFactor: "ATX" | "SFX",
-  efficiency: string,
-  [pcie8Pin, pcie12v2x6]: [number, number],
+  pcie8Pin: number,
 ): Part {
-  const size: Size = formFactor === "ATX" ? [lengthMm, 150, 86] : [lengthMm, 125, 64];
-  return part("psu", slug, manufacturer, name, size, { wattage, formFactor, efficiency, pcie8Pin, pcie12v2x6 });
+  return part("psu", slug, manufacturer, name, [lengthMm, 150, 86], {
+    wattage,
+    formFactor: "ATX",
+    efficiency: "80 Plus Gold",
+    pcie8Pin,
+    pcie12v2x6: 1,
+  }, ids);
 }
 
-function cooler(slug: string, manufacturer: string, name: string, specs: CategorySpecs["cooler"]): Part {
-  return part("cooler", slug, manufacturer, name, [null, null, specs.heightMm], specs);
+function pcCase(slug: string, manufacturer: string, name: string, ids: Ids, size: Size, specs: CategorySpecs["case"]): Part {
+  return part("case", slug, manufacturer, name, size, specs, ids);
 }
 
-const AIR_SOCKETS = ["AM4", "AM5", "LGA1200", "LGA1700", "LGA1851"];
+function cooler(slug: string, manufacturer: string, name: string, ids: Ids, specs: CategorySpecs["cooler"]): Part {
+  return part("cooler", slug, manufacturer, name, [null, null, specs.heightMm], specs, ids);
+}
+
+const SOCKETS = ["AM4", "AM5", "LGA1700", "LGA1851"];
 
 export const parts: Part[] = [
-  cpu("amd-ryzen-5-7600", "AMD", "Ryzen 5 7600", "AM5", [6, 12], [65, 88], true, true),
-  cpu("amd-ryzen-7-9800x3d", "AMD", "Ryzen 7 9800X3D", "AM5", [8, 16], [120, 162], true, false),
-  cpu("intel-core-i5-14600k", "Intel", "Core i5-14600K", "LGA1700", [14, 20], [125, 181], true, false),
-  cpu("intel-core-i5-12400f", "Intel", "Core i5-12400F", "LGA1700", [6, 12], [65, 117], false, true),
+  cpu("amd-ryzen-7-9800x3d", "AMD", "Ryzen 7 9800X3D", ["730143315289", "100-100001084WOF"], "AM5", [8, 16], [120, 162]),
+  cpu("amd-ryzen-7-7800x3d", "AMD", "Ryzen 7 7800X3D", ["730143314930", "100-100000910WOF"], "AM5", [8, 16], [120, 162]),
+  cpu("amd-ryzen-5-9600x", "AMD", "Ryzen 5 9600X", ["730143315609", "100-100001405WOF"], "AM5", [6, 12], [65, 88]),
+  cpu("intel-core-ultra-7-265k", "Intel", "Core Ultra 7 265K", ["5032037282062", "BX80768265K"], "LGA1851", [20, 20], [125, 250]),
 
-  board("msi-mag-b650-tomahawk-wifi", "MSI", "MAG B650 Tomahawk WiFi", [305, 244, null], {
-    socket: "AM5",
-    chipset: "B650",
-    formFactor: "ATX",
-    ramType: "DDR5",
-    ramSlots: 4,
-    maxRamGb: 256,
-    m2Count: 3,
-    sataPorts: 6,
-    biosConfirmedCpus: ["amd-ryzen-5-7600"],
+  gpu("msi-geforce-rtx-5070-ventus-2x-oc-12gb", "MSI", "GeForce RTX 5070 Ventus 2X OC 12 GB", ["4711377308229", "V532-003R"], [236, 50, null], {
+    chip: "GeForce RTX 5070", vramGb: 12, tdpW: 250, recommendedPsuW: 650, slots: 2.5, pcie8Pin: 0, pcie12v2x6: 1,
   }),
-  board("gigabyte-b650m-ds3h", "Gigabyte", "B650M DS3H", [244, 244, null], {
-    socket: "AM5",
-    chipset: "B650",
-    formFactor: "mATX",
-    ramType: "DDR5",
-    ramSlots: 4,
-    maxRamGb: 192,
-    m2Count: 2,
-    sataPorts: 4,
-    biosConfirmedCpus: ["amd-ryzen-5-7600"],
+  // Masse bewusst nicht erfasst: Die Seite zeigt dafür «unbekannt».
+  gpu("asus-dual-geforce-rtx-5070-12gb-oc", "ASUS", "Dual GeForce RTX 5070 OC 12 GB", ["4711636046213", "90YV0M17-M0NA00"], [null, null, null], {
+    chip: "GeForce RTX 5070", vramGb: 12, tdpW: 250, recommendedPsuW: 650, slots: null, pcie8Pin: 0, pcie12v2x6: 1,
   }),
-  board("msi-pro-b760m-a-wifi-ddr4", "MSI", "PRO B760M-A WiFi DDR4", [244, 244, null], {
-    socket: "LGA1700",
-    chipset: "B760",
-    formFactor: "mATX",
-    ramType: "DDR4",
-    ramSlots: 4,
-    maxRamGb: 128,
-    m2Count: 2,
-    sataPorts: 4,
-    biosConfirmedCpus: ["intel-core-i5-12400f"],
+  gpu("msi-geforce-rtx-5070-ti-ventus-3x-oc-16gb", "MSI", "GeForce RTX 5070 Ti Ventus 3X OC 16 GB", ["4711377301589", "V531-092R"], [303, 49, null], {
+    chip: "GeForce RTX 5070 Ti", vramGb: 16, tdpW: 300, recommendedPsuW: 750, slots: 2.5, pcie8Pin: 0, pcie12v2x6: 1,
   }),
-  board("asus-rog-strix-b650e-i", "ASUS", "ROG Strix B650E-I Gaming WiFi", [170, 170, null], {
-    socket: "AM5",
-    chipset: "B650E",
-    formFactor: "ITX",
-    ramType: "DDR5",
-    ramSlots: 2,
-    maxRamGb: 96,
-    m2Count: 2,
-    sataPorts: 2,
-    biosConfirmedCpus: ["amd-ryzen-5-7600"],
+  gpu("asus-tuf-gaming-radeon-rx-9070-xt-oc-16gb", "ASUS", "TUF Gaming Radeon RX 9070 XT OC 16 GB", ["4711387829578", "90YV0L70-M0NA00"], [330, 62, null], {
+    chip: "Radeon RX 9070 XT", vramGb: 16, tdpW: 330, recommendedPsuW: 750, slots: 3.2, pcie8Pin: 3, pcie12v2x6: 0,
   }),
 
-  ram("corsair-vengeance-ddr5-6000-32gb", "Corsair", "Vengeance DDR5-6000 CL30, 2 × 16 GB", "DDR5", 32, [6000, 30], 35),
-  ram("gskill-trident-z5-rgb-ddr5-6000-32gb", "G.Skill", "Trident Z5 RGB DDR5-6000 CL30, 2 × 16 GB", "DDR5", 32, [6000, 30], 44),
-  ram("corsair-vengeance-lpx-ddr4-3200-32gb", "Corsair", "Vengeance LPX DDR4-3200 CL16, 2 × 16 GB", "DDR4", 32, [3200, 16], 31),
-  // Höhe bewusst nicht erfasst: Beispiel für eine fehlende Angabe.
-  ram("kingston-fury-beast-ddr5-5600-16gb", "Kingston", "FURY Beast DDR5-5600 CL40, 2 × 8 GB", "DDR5", 16, [5600, 40], null),
+  board("asus-tuf-gaming-b850-plus-wifi", "ASUS", "TUF Gaming B850-Plus WiFi", ["4711387781609", "90MB1J30-M0EAY0"], "B850", [256, 3, 2]),
+  board("msi-mag-b850-tomahawk-max-wifi", "MSI", "MAG B850 Tomahawk Max WiFi", ["4711377290623", "7E62-002R"], "B850", [256, 4, 4]),
+  board("gigabyte-b650-eagle-ax", "Gigabyte", "B650 Eagle AX", ["4719331860158", "B650 EAGLE AX"], "B650", [256, 3, 4]),
+  board("asus-prime-b650-plus-wifi", "ASUS", "Prime B650-Plus WiFi", ["4711387760895", "90MB1KP0-M0EAY0"], "B650", [192, 3, 4]),
 
-  gpu("asus-dual-rtx-4060-oc", "ASUS", "Dual GeForce RTX 4060 OC 8 GB", [227, 50, 123], {
-    chip: "GeForce RTX 4060",
-    vramGb: 8,
-    tdpW: 115,
-    recommendedPsuW: 550,
-    slots: 2.5,
-    pcie8Pin: 1,
-    pcie12v2x6: 0,
+  ram("kingston-fury-beast-ddr5-6000-2x16gb", "Kingston", "FURY Beast DDR5-6000, 2 × 16 GB", ["740617345841", "KF560C36BBE2K2-32"], 32, 6000, 35),
+  ram("kingston-fury-beast-rgb-ddr5-6000-2x16gb", "Kingston", "FURY Beast RGB DDR5-6000, 2 × 16 GB", ["740617345902", "KF560C36BBE2AK2-32"], 32, 6000, 42),
+  ram("kingston-fury-beast-ddr5-5600-2x16gb", "Kingston", "FURY Beast DDR5-5600, 2 × 16 GB", ["740617330793", "KF556C36BBEK2-32"], 32, 5600, 35),
+  ram("kingston-fury-beast-ddr5-6000-2x32gb", "Kingston", "FURY Beast DDR5-6000, 2 × 32 GB", ["740617331707", "KF560C36BBEK2-64"], 64, 6000, 35),
+
+  ssd("samsung-990-pro-2tb", "Samsung", "990 PRO 2 TB", ["8806094215038", "MZ-V9P2T0BW"], 2000),
+  ssd("samsung-990-pro-1tb", "Samsung", "990 PRO 1 TB", ["8806094215021", "MZ-V9P1T0BW"], 1000),
+  ssd("samsung-990-evo-plus-2tb", "Samsung", "990 EVO Plus 2 TB", ["8806095575650", "MZ-V9S2T0BW"], 2000),
+  ssd("crucial-t500-2tb", "Crucial", "T500 2 TB", ["649528939234", "CT2000T500SSD8"], 2000),
+
+  psu("corsair-rm850e-2025-850w", "Corsair", "RM850e (2025) 850 W", ["840006691204", "CP-9020296-EU"], 140, 850, 3),
+  psu("corsair-rm850x-850w", "Corsair", "RM850x 850 W", ["840006667445", "CP-9020270-EU"], 160, 850, 4),
+  psu("seasonic-focus-gx-850-v4-atx-3-1", "Seasonic", "Focus GX-850 V4 ATX 3.1", ["4711173878438", "FOCUS-GX-850-V4"], 140, 850, 3),
+  psu("be-quiet-pure-power-13-m-850w", "be quiet!", "Pure Power 13 M 850 W", ["4260052192191", "BP027EU"], 160, 850, 4),
+
+  pcCase("fractal-design-north-charcoal-black", "Fractal Design", "North Charcoal Black Mesh", ["7340172704706", "FD-C-NOR1C-01"], [447, 215, 469], {
+    boardForms: ["ATX", "mATX", "ITX"], psuForms: ["ATX"], maxGpuLengthMm: 355, maxGpuLengthWithFrontRadiatorMm: 300,
+    maxGpuSlots: 7, maxCoolerHeightMm: 170, maxPsuLengthMm: 255, radiatorSizesMm: [120, 140, 240, 280, 360], driveBays25: 2,
   }),
-  gpu("msi-rtx-4070-super-ventus-2x", "MSI", "GeForce RTX 4070 SUPER Ventus 2X OC 12 GB", [242, 43, 125], {
-    chip: "GeForce RTX 4070 SUPER",
-    vramGb: 12,
-    tdpW: 220,
-    recommendedPsuW: 650,
-    slots: 2.2,
-    pcie8Pin: 0,
-    pcie12v2x6: 1,
+  pcCase("nzxt-h5-flow-schwarz", "NZXT", "H5 Flow Schwarz", ["5056547205854", "CC-H52FB-01"], [465, 225, 464], {
+    boardForms: ["ATX", "mATX", "ITX"], psuForms: ["ATX"], maxGpuLengthMm: 410, maxGpuLengthWithFrontRadiatorMm: null,
+    maxGpuSlots: 7, maxCoolerHeightMm: 170, maxPsuLengthMm: 200, radiatorSizesMm: [240, 280, 360], driveBays25: null,
   }),
-  gpu("sapphire-pulse-rx-7800-xt", "Sapphire", "Pulse Radeon RX 7800 XT 16 GB", [280, 52, 124], {
-    chip: "Radeon RX 7800 XT",
-    vramGb: 16,
-    tdpW: 263,
-    recommendedPsuW: 700,
-    slots: 2.5,
-    pcie8Pin: 2,
-    pcie12v2x6: 0,
+  pcCase("lian-li-o11-dynamic-evo-rgb-schwarz", "Lian Li", "O11 Dynamic EVO RGB Schwarz", ["4718466014153", "O11DERGBX"], [478, 290, 471], {
+    boardForms: ["E-ATX", "ATX", "mATX", "ITX"], psuForms: ["ATX"], maxGpuLengthMm: 455, maxGpuLengthWithFrontRadiatorMm: null,
+    maxGpuSlots: 7, maxCoolerHeightMm: 167, maxPsuLengthMm: 220, radiatorSizesMm: [240, 280, 360], driveBays25: null,
   }),
-  gpu("asus-tuf-rtx-5080-oc", "ASUS", "TUF Gaming GeForce RTX 5080 OC 16 GB", [348, 72, 146], {
-    chip: "GeForce RTX 5080",
-    vramGb: 16,
-    tdpW: 360,
-    recommendedPsuW: 850,
-    slots: 3.6,
-    pcie8Pin: 0,
-    pcie12v2x6: 1,
+  pcCase("be-quiet-pure-base-501-airflow-schwarz", "be quiet!", "Pure Base 501 Airflow Schwarz", ["4260052191804", "BG074"], [null, null, null], {
+    boardForms: ["ATX", "mATX", "ITX"], psuForms: ["ATX"], maxGpuLengthMm: null, maxGpuLengthWithFrontRadiatorMm: null,
+    maxGpuSlots: 7, maxCoolerHeightMm: null, maxPsuLengthMm: null, radiatorSizesMm: null, driveBays25: null,
   }),
 
-  ssd("samsung-990-pro-1tb", "Samsung", "990 PRO 1 TB", 1000, "M.2"),
-  ssd("wd-black-sn850x-2tb", "WD", "Black SN850X 2 TB", 2000, "M.2"),
-  ssd("kingston-nv3-1tb", "Kingston", "NV3 1 TB", 1000, "M.2"),
-  ssd("samsung-870-evo-1tb", "Samsung", "870 EVO 1 TB", 1000, "2.5"),
-
-  psu("bequiet-pure-power-12-m-750w", "be quiet!", "Pure Power 12 M 750 W", 160, 750, "ATX", "80 Plus Gold", [4, 1]),
-  psu("corsair-rm850x", "Corsair", "RM850x 850 W", 160, 850, "ATX", "80 Plus Gold", [4, 1]),
-  psu("bequiet-system-power-10-450w", "be quiet!", "System Power 10 450 W", 140, 450, "ATX", "80 Plus Bronze", [1, 0]),
-  psu("corsair-sf750", "Corsair", "SF750 750 W", 100, 750, "SFX", "80 Plus Platinum", [4, 1]),
-
-  part("case", "fractal-pop-air", "Fractal Design", "Pop Air", [473, 215, 454], {
-    boardForms: ["ATX", "mATX", "ITX"],
-    psuForms: ["ATX"],
-    maxGpuLengthMm: 405,
-    maxGpuLengthWithFrontRadiatorMm: 375,
-    maxGpuSlots: 7,
-    maxCoolerHeightMm: 170,
-    maxPsuLengthMm: 250,
-    radiatorSizesMm: [120, 140, 240, 280, 360],
-    driveBays25: 4,
+  cooler("noctua-nh-d15", "Noctua", "NH-D15", ["4716123315360", "NH-D15"], {
+    kind: "air", sockets: SOCKETS, heightMm: 165, radiatorMm: null, ramClearanceMm: 32,
   }),
-  part("case", "cooler-master-masterbox-q300l", "Cooler Master", "MasterBox Q300L", [387, 230, 381], {
-    boardForms: ["mATX", "ITX"],
-    psuForms: ["ATX"],
-    maxGpuLengthMm: 360,
-    maxGpuLengthWithFrontRadiatorMm: 330,
-    maxGpuSlots: 4,
-    maxCoolerHeightMm: 159,
-    maxPsuLengthMm: 160,
-    radiatorSizesMm: [120, 240],
-    driveBays25: 2,
+  cooler("arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz", "Arctic", "Liquid Freezer III Pro 360 A-RGB", ["4895265000256", "ACFRE00184A"], {
+    kind: "aio", sockets: SOCKETS, heightMm: null, radiatorMm: 360, ramClearanceMm: null,
   }),
-  part("case", "fractal-terra", "Fractal Design", "Terra", [343, 153, 218], {
-    boardForms: ["ITX"],
-    psuForms: ["SFX", "SFX-L"],
-    maxGpuLengthMm: 322,
-    maxGpuLengthWithFrontRadiatorMm: 322,
-    maxGpuSlots: 3,
-    maxCoolerHeightMm: 77,
-    maxPsuLengthMm: 130,
-    radiatorSizesMm: [],
-    driveBays25: 2,
+  cooler("arctic-freezer-36", "Arctic", "Freezer 36", ["4895213704120", "ACFRE00121A"], {
+    kind: "air", sockets: SOCKETS, heightMm: 159, radiatorMm: null, ramClearanceMm: null,
   }),
-  part("case", "nzxt-h5-flow", "NZXT", "H5 Flow", [446, 227, 464], {
-    boardForms: ["ATX", "mATX", "ITX"],
-    psuForms: ["ATX"],
-    maxGpuLengthMm: 365,
-    maxGpuLengthWithFrontRadiatorMm: null,
-    maxGpuSlots: 7,
-    maxCoolerHeightMm: null,
-    maxPsuLengthMm: 200,
-    radiatorSizesMm: [120, 140, 240, 280],
-    driveBays25: 2,
-  }),
-
-  cooler("thermalright-peerless-assassin-120-se", "Thermalright", "Peerless Assassin 120 SE", {
-    kind: "air",
-    sockets: AIR_SOCKETS,
-    heightMm: 155,
-    radiatorMm: null,
-    ramClearanceMm: 42,
-  }),
-  cooler("noctua-nh-d15-chromax-black", "Noctua", "NH-D15 chromax.black", {
-    kind: "air",
-    sockets: AIR_SOCKETS,
-    heightMm: 165,
-    radiatorMm: null,
-    ramClearanceMm: 32,
-  }),
-  cooler("arctic-liquid-freezer-iii-240", "Arctic", "Liquid Freezer III 240", {
-    kind: "aio",
-    sockets: ["AM4", "AM5", "LGA1700", "LGA1851"],
-    heightMm: null,
-    radiatorMm: 240,
-    ramClearanceMm: null,
+  cooler("be-quiet-dark-rock-pro-6", "be quiet!", "Dark Rock Pro 6", ["4260052193938", "BK048"], {
+    kind: "air", sockets: SOCKETS, heightMm: 168, radiatorMm: null, ramClearanceMm: null,
   }),
 ];

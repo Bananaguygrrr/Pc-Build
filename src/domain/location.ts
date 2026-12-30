@@ -75,7 +75,7 @@ export function filterOffers(
     if (filters.domesticOnly && shop?.country !== country) return false;
     // Ohne Standort gibt es keine Entfernung, der Abholfilter bleibt dann wirkungslos.
     if (filters.pickupWithinKm === null || !location) return true;
-    if (offer.pickup !== true) return false;
+    if (offer.pickup === false) return false;
     const closest = nearestBranch(pickupBranches, offer.shopId, location);
     return closest !== null && closest.km <= filters.pickupWithinKm;
   });

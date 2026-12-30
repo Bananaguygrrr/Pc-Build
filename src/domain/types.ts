@@ -85,7 +85,10 @@ export interface Offer {
   /** Versand bei Einzelbestellung. `null` = unbekannt. */
   shippingRappen: number | null;
   availability: Availability;
-  deliveryDays: [number, number] | null;
+  /** Lager- oder Liefertext des Shops. */
+  deliveryNote: string | null;
+  /** Marktplatzhändler. `null`, wenn der Shop selbst verkauft. */
+  seller: string | null;
   /** `null` = Abholung nicht bestätigt. */
   pickup: boolean | null;
   strikePriceRappen: number | null;

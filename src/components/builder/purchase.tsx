@@ -118,7 +118,10 @@ export function OrderList({ basket, shops, parts }: { basket: Basket; shops: Sho
                     <RatingLabel rating={offer.rating} />
                     <OfferLink offer={offer} shop={shop.name} name={name} className="link inline-flex min-h-11 items-center gap-1" />
                   </div>
-                  <p className="text-xs text-ink-3">{partTexts.asOf(formatDay(offer.observedAt))}</p>
+                  <p className="text-xs text-ink-3">
+                    {offer.seller && `${partTexts.seller(offer.seller)} · `}
+                    {partTexts.asOf(formatDay(offer.observedAt))}
+                  </p>
                 </li>
               );
             })}

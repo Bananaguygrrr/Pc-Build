@@ -28,31 +28,51 @@ function cheapest(offers: RatedOffer[], quantity: number): RatedOffer | null {
   );
 }
 
+/** Höchster Versand der Positionen. `null`, wenn einer unbekannt ist. */
+function highestFee(lines: BasketLine[]): number | null {
+  const fees = lines.map((line) => line.offer!.shippingRappen);
+  return fees.includes(null) ? null : Math.max(0, ...(fees as number[]));
+}
+
+function sumFees(fees: (number | null)[]): number | null {
+  return fees.reduce<number | null>((sum, fee) => (sum === null || fee === null ? null : sum + fee), 0);
+}
+
+function groupBy(lines: BasketLine[], key: (offer: RatedOffer) => string): Map<string, BasketLine[]> {
+  const groups = new Map<string, BasketLine[]>();
+  for (const line of lines) {
+    const id = key(line.offer!);
+    groups.set(id, [...(groups.get(id) ?? []), line]);
+  }
+  return groups;
+}
+
 /**
- * Versand einer Bestellung bei einem Shop: 0 ab der Freigrenze, sonst der höchste
- * Versand der enthaltenen Teile. `null`, wenn einer davon unbekannt ist.
+ * Versand einer Bestellung bei einem Shop. Für dessen eigene Artikel: 0 ab der Freigrenze,
+ * sonst der höchste Versand. Jeder Marktplatzhändler verschickt separat.
  */
 function orderShipping(lines: BasketLine[], shop: Shop | undefined): number | null {
-  const value = lines.reduce((sum, l) => sum + l.offer!.priceRappen * l.quantity, 0);
+  const own = lines.filter((line) => !line.offer!.seller);
+  const value = own.reduce((sum, l) => sum + l.offer!.priceRappen * l.quantity, 0);
   const freeFrom = shop?.freeShippingFromRappen ?? null;
-  if (freeFrom !== null && value >= freeFrom) return 0;
-  const fees = lines.map((line) => line.offer!.shippingRappen);
-  return fees.includes(null) ? null : Math.max(...(fees as number[]));
+  const sellers = groupBy(
+    lines.filter((line) => line.offer!.seller),
+    (offer) => offer.seller!,
+  );
+  return sumFees([
+    freeFrom !== null && value >= freeFrom ? 0 : highestFee(own),
+    ...[...sellers.values()].map(highestFee),
+  ]);
 }
 
 function basket(lines: BasketLine[], shops: Shop[]): Basket {
-  const orders = new Map<string, BasketLine[]>();
-  let itemsRappen = 0;
-  for (const line of lines) {
-    if (!line.offer) continue;
-    itemsRappen += line.offer.priceRappen * line.quantity;
-    orders.set(line.offer.shopId, [...(orders.get(line.offer.shopId) ?? []), line]);
-  }
-  let shippingRappen: number | null = 0;
-  for (const [shopId, order] of orders) {
-    const fee = orderShipping(order, shops.find((shop) => shop.id === shopId));
-    shippingRappen = fee === null || shippingRappen === null ? null : shippingRappen + fee;
-  }
+  const bought = lines.filter((line) => line.offer);
+  const itemsRappen = bought.reduce((sum, l) => sum + l.offer!.priceRappen * l.quantity, 0);
+  const shippingRappen = sumFees(
+    [...groupBy(bought, (offer) => offer.shopId)].map(([shopId, order]) =>
+      orderShipping(order, shops.find((shop) => shop.id === shopId)),
+    ),
+  );
   return {
     lines,
     itemsRappen,

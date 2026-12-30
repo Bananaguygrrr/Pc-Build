@@ -2,7 +2,15 @@
 
 PC zusammenstellen, Passform prüfen und Preise bei Schweizer Shops vergleichen.
 
-**Alle Preise, Filialen, Versandregeln und ergänzten technischen Daten sind Beispiele.** Die Seite sagt das in einem Banner. Vor einem öffentlichen Start müssen sie ersetzt werden.
+**Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. Preisverlauf, technische Daten und Filialen sind Beispiele.** Die Seite sagt das in einem Banner und auf `/methodik`. Vor einem öffentlichen Start muss beides ersetzt werden.
+
+## Daten
+
+`data/18-beispielpreise.csv` enthält 32 Teile bei Galaxus, Digitec, Brack, MediaMarkt und Interdiscount: Preis, Versand, Lieferbarkeit, Produktlink und Marktplatzhändler. Daraus entstehen 137 Angebote. Zeilen mit «nicht gelistet», «unbekannt» oder «nicht separat» (Microspot leitet auf Interdiscount) ergeben kein Angebot. Nach Änderungen an der CSV:
+
+```bash
+node scripts/build-prices.mjs
+```
 
 ## Voraussetzungen
 
@@ -67,7 +75,11 @@ npm test
 
 Die Regeln für Preisampel, Sortierung und Kompatibilität stehen für Besucher auf `/methodik`. Darüber hinaus gilt:
 
-- **Beispieldaten:** `18-beispielpreise.csv` lag nicht bei, die Daten sind selbst erstellt. Die Ampel rechnet mit dem festen Zeitpunkt aus `DEMO_NOW` (`src/config/pricing.ts`), solange die Quelle `seed` ist.
+- **Preisverlauf:** Die Preisliste hat keinen, er wird um den echten Preis simuliert (`src/data/seed/adapter.ts`). Einzelne Teile haben dort gezielt gesunkene Preise oder kurzen Verlauf, damit alle Ampelfarben vorkommen. Die Ampel rechnet mit dem festen Zeitpunkt aus `DEMO_NOW`, solange die Quelle `seed` ist.
+- **Demo-Shop:** Den verlangten Fake-Rabatt zeigt der erfundene Shop «Pixelgipfel (Demo)» an einem Netzteil. Keinem echten Shop wird einer angedichtet. Sein Angebot ist teurer als die echten.
+- **Abholung:** Die Preisliste sagt nichts dazu. Überall steht «nicht bestätigt», der Umkreisfilter rechnet mit den Beispiel-Filialen der Shops.
+- **Marktplatz:** Der Versand eines Marktplatzhändlers kommt zur Bestellung beim Shop dazu und kennt keine Freigrenze.
+- **Shops:** Alternate hat keine Preise in der Liste und fehlt deshalb. Damit wirkt «nur Shops aus der Schweiz» zurzeit nicht.
 - **Teilen:** Der Build steht versioniert in der Adresse (`?b=1~slug~slug*2`), höchstens 16 Teile. Es gibt keine Tabelle für Builds und keinen Schreib-Endpunkt.
 - **Günstigste Mischung:** Versand zählt einmal pro Shop-Bestellung. Ein Angebot mit unbekanntem Versand wird nur genommen, wenn es kein anderes gibt; die Summe bleibt dann unbekannt. Unbekannte Verfügbarkeit gilt nicht als kaufbar.
 - **Lieblingsshop:** Die Regel gilt pro Teil, die Schwelle eingeschlossen. Galaxus und Digitec zählen beim Marktvergleich als zwei Händler.
@@ -75,7 +87,7 @@ Die Regeln für Preisampel, Sortierung und Kompatibilität stehen für Besucher 
 - **Netzteil:** Last = Prozessor + Grafikkarte + 150 W für den Rest, plus 20 % Reserve. Fehlt die maximale Leistungsaufnahme des Prozessors, bleibt die Last unbekannt.
 - **Nicht geprüft:** Videoausgänge des Mainboards und SATA-Ports, die durch M.2-Steckplätze abgeschaltet werden. Dafür fehlen Felder im Schema.
 - **«Nur passende»** ist in der Auswahl anfangs aus. Unpassende Teile stehen mit Begründung am Ende.
-- **Länder:** Aktiv ist nur die Schweiz. Deutschland ist inaktiv angelegt, weil Alternate dort sitzt.
+- **Länder:** Angelegt und aktiv ist nur die Schweiz.
 - **3D:** `Build3DView` ist vorbereitet und über `enable3D` ausgeschaltet.
 
 ## Postleitzahlen
@@ -90,12 +102,13 @@ Das amtliche Verzeichnis von swisstopo wäre die erste Wahl. Es war beim Bau nic
 
 ## Vor einem öffentlichen Start
 
-1. Beispieldaten durch erlaubte Quellen ersetzen (Händler-Feeds, Affiliate-Feeds oder Partnerschaften, kein Scraping). Dafür einen `PriceAdapter` schreiben.
+1. Die Momentaufnahme und den simulierten Verlauf durch erlaubte Quellen ersetzen (Händler-Feeds, Affiliate-Feeds oder Partnerschaften, kein Scraping). Dafür einen `PriceAdapter` schreiben.
 2. Technische Daten und Masse der Teile gegen die Datenblätter der Hersteller prüfen.
-3. Filialen, Adressen, Koordinaten, Versandregeln und Shop-Links ersetzen. Die Links zeigen heute nur auf die Startseiten.
-4. Betreiber in `src/config/site.ts` eintragen.
-5. Impressum und Datenschutz rechtlich prüfen lassen. Hoster, Serverstandort und Löschfristen der Protokolle fehlen noch.
-6. Den Hinweis «Beispieldaten» aus Banner, Chart und Export entfernen, sobald keine Beispiele mehr drin sind.
+3. Filialen, Adressen und Koordinaten ersetzen, Versandregeln prüfen.
+4. Klären, ob die erhobenen Preise und Links veröffentlicht werden dürfen. Galaxus und Digitec untersagen systematisches automatisiertes Abrufen.
+5. Betreiber in `src/config/site.ts` eintragen.
+6. Impressum und Datenschutz rechtlich prüfen lassen. Hoster, Serverstandort und Löschfristen der Protokolle fehlen noch.
+7. Den Hinweis «Beispieldaten» aus Banner, Chart und Export entfernen, sobald keine Beispiele mehr drin sind, und den Demo-Shop löschen.
 
 `npm audit` meldet vier mittlere Befunde in `drizzle-kit` (altes `esbuild`). Das Paket wird nur beim Entwickeln gebraucht, eine passende Korrektur gibt es noch nicht.
 
