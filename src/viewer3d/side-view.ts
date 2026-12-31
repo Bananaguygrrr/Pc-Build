@@ -9,12 +9,12 @@ export interface Outline extends PartData {
   height: number;
 }
 
-/** Von hinten nach vorne sortiert, damit nähere Teile oben liegen. SVG zählt y nach unten. */
+/** Zuerst das Gehäuse, dann von hinten nach vorne, damit nähere Teile oben liegen. SVG zählt y nach unten. */
 export function sideView(scene: Group): Outline[] {
   scene.updateMatrixWorld(true);
   return scene.children
     .map((child) => ({ data: child.userData as PartData, box: new Box3().setFromObject(child) }))
-    .sort((a, b) => a.box.max.z - b.box.max.z)
+    .sort((a, b) => Number(b.data.category === "case") - Number(a.data.category === "case") || a.box.max.z - b.box.max.z)
     .map(({ data, box }) => ({
       ...data,
       x: box.min.x,

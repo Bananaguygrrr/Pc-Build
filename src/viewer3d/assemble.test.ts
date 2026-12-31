@@ -2,6 +2,7 @@ import { Box3, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { parts } from "@/data/seed/parts";
 import { assemble, type PartData } from "./assemble";
+import { sideView } from "./side-view";
 import { TOLERANCE_MM } from "./testing";
 
 const line = (slug: string, quantity = 1) => ({ part: parts.find((part) => part.slug === slug)!, quantity });
@@ -38,6 +39,12 @@ describe("Testbuild in 3D", () => {
   it("lässt nichts aus dem Gehäuse ragen", () => {
     const outside = pcCase!.box.clone().expandByScalar(TOLERANCE_MM);
     expect(all.filter((part) => !outside.containsBox(part.box)).map((part) => part.label)).toEqual([]);
+  });
+
+  it("zeichnet in der Seitenansicht das Gehäuse zuerst, damit es nichts verdeckt", () => {
+    const outlines = sideView(scene);
+    expect(outlines[0]!.category).toBe("case");
+    expect(outlines).toHaveLength(all.length);
   });
 
   it("setzt Radiator nach oben, Lüfter unten, an die Seite und hinten", () => {
