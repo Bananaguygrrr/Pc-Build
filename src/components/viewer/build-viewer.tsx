@@ -104,6 +104,7 @@ export function BuildViewer({ shared }: { shared: BuildItem[] | null }) {
                     <Link href={`/teil/${part.slug}`} className="underline-offset-3 hover:underline">
                       {partName(part)}
                     </Link>
+                    {part.specsSource === null && <span className="block text-ink-3">{text.unverified}</span>}
                   </li>
                 ))}
               </ul>

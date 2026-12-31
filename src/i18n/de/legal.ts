@@ -107,6 +107,7 @@ export const legal = {
       "Höhe und Radiator des Kühlers, Länge des Netzteils, auch unter Bedingungen des Gehäuses wie Lüfterhalterung oder Festplattenschlitten",
       "Höhe des Arbeitsspeichers, wenn der Kühler über die Steckplätze ragt. Bei einer Wasserkühlung nur mit Angabe des Herstellers",
       "Leistung und Stromstecker des Netzteils",
+      "Platz für Gehäuselüfter und, wenn die Grafikkarte hochkant sitzt, für die Halterung",
       "M.2-Steckplätze und Einbauplätze für 2,5-Zoll-Laufwerke",
       "SATA-Anschlüsse, auch solche, die belegte M.2-Steckplätze abschalten",
       "Ohne Grafikkarte: Grafikeinheit im Prozessor und Bildausgang am Mainboard",
@@ -115,6 +116,11 @@ export const legal = {
     power: `Die Leistungsaufnahme ist eine Schätzung. Für das Netzteil werden ${share(PSU_HEADROOM)} Reserve dazugerechnet und die Empfehlung des Grafikkartenherstellers berücksichtigt.`,
     limits:
       "Bei jedem Problem und jeder fehlenden Angabe steht, was du tun kannst. Nicht abgedeckt sind zum Beispiel die installierte BIOS-Version, der Platz für Kabel, Kühlleistung, Lautstärke und Spieleleistung. Fehlt eine Angabe, lautet das Ergebnis «Nicht geprüft», nie «Passt». Prüfe vor dem Kauf die Datenblätter der Hersteller.",
+    view3dTitle: "3D-Ansicht",
+    view3d: [
+      "Die Modelle entstehen aus den Massen der Teile, es sind keine Dateien der Hersteller. Die Aussenmasse stimmen auf 2 mm mit den Teiledaten überein, Formen und Details sind vereinfacht. Fehlt ein Mass, wird es geschätzt, und die Ansicht nennt das Teil.",
+      "Auch die Einbauplätze im Gehäuse sind vereinfacht. Ob ein Teil passt, entscheidet die Kompatibilitätsprüfung mit den erfassten Angaben, nicht das Bild.",
+    ],
     swapTitle: "Tauschvorschläge",
     swap: "Als günstigere Variante wird nur ein Teil vorgeschlagen, das in allem Erfassten mindestens gleich viel bietet:",
     swapRules: [

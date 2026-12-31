@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { MARK_STORED_BUILD } from "@/components/settings";
@@ -18,22 +19,25 @@ import { catalog as catalogTexts } from "@/i18n/de/catalog";
 import { viewer as viewerTexts } from "@/i18n/de/viewer";
 import { formatChf } from "@/i18n/format";
 import { CompatPanel, OverallStatus } from "./compat-panel";
-import { FavoriteForm } from "./favorite-form";
 import { focusLater } from "./focus";
 import { putPart, removePart, setQuantity } from "./items";
 import { PartList } from "./part-list";
-import { Picker } from "./picker";
-import { OrderList, VariantList } from "./purchase";
 import { SavedBuilds } from "./saved-builds";
-import { ShareExport } from "./share-export";
 import { SharedNotice } from "./shared-notice";
 import { PartsSkeleton } from "./skeleton";
 import { StartBuilds } from "./start-builds";
 import { Summary } from "./summary";
-import { CheaperSwaps } from "./swaps";
 import { useBuildData } from "./use-build-data";
 import { useBuildUndo, type Place } from "./use-build-undo";
 import { basketPrice, priceLabel, variantsOf, type StarterSummary } from "./view";
+
+// Erst nötig, wenn ein Build steht oder ein Teil gesucht wird. So bleibt der erste Aufruf leicht.
+const Picker = dynamic(() => import("./picker").then((module) => module.Picker));
+const CheaperSwaps = dynamic(() => import("./swaps").then((module) => module.CheaperSwaps));
+const VariantList = dynamic(() => import("./purchase").then((module) => module.VariantList));
+const OrderList = dynamic(() => import("./purchase").then((module) => module.OrderList));
+const FavoriteForm = dynamic(() => import("./favorite-form").then((module) => module.FavoriteForm));
+const ShareExport = dynamic(() => import("./share-export").then((module) => module.ShareExport));
 
 interface Props {
   shops: Shop[];

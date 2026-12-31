@@ -42,6 +42,7 @@ export default function MethodologyPage() {
         <p>{text.power}</p>
         <p>{text.limits}</p>
       </TextSection>
+      <TextSection title={text.view3dTitle}>{paragraphs(text.view3d)}</TextSection>
       <TextSection title={text.swapTitle}>
         <p>{text.swap}</p>
         <TextList items={text.swapRules} />
