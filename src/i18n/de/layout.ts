@@ -28,5 +28,4 @@ export const layout = {
     action: "Erneut versuchen",
     home: "Zur Startseite",
   },
-  loading: "Wird geladen",
 };

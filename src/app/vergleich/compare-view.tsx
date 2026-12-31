@@ -151,7 +151,8 @@ export function CompareView({ shops, branches }: { shops: Shop[]; branches: Bran
       </h1>
 
       {waiting ? (
-        <p role="status" className="mt-4 text-sm text-ink-2">
+        // So hoch wie das Fenster, damit beim Eintreffen der Teile nichts Sichtbares verrutscht.
+        <p role="status" className="mt-4 min-h-screen text-sm text-ink-2">
           {catalog.loading}
         </p>
       ) : failed && found.length < wanted.length ? (

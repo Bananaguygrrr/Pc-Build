@@ -16,7 +16,8 @@ export function UndoNotice({ message, focus, onUndo, onDismiss }: Props) {
   const id = useId();
   return (
     <div className="my-2 flex flex-wrap items-center gap-2 rounded-control border border-line-strong bg-raised py-1 pr-1 pl-3">
-      <p id={id} className="min-w-0 flex-[1_1_8rem] py-1 text-sm">
+      {/* Lange Meldungen bekommen auf dem Handy die ganze Breite, die Knöpfe rücken darunter. */}
+      <p id={id} className={`min-w-0 grow py-1 text-sm ${message.length > 40 ? "basis-full sm:basis-32" : "basis-32"}`}>
         {message}
       </p>
       <div className="ml-auto flex gap-1">

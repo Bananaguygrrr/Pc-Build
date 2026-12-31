@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useSettings } from "@/components/settings";
 import { partName } from "@/components/shared/specs";
 import type { BuildItem, Part } from "@/domain/types";
@@ -36,7 +36,8 @@ export function SharedNotice({ shared, parts, ready, onLoad }: Props) {
 
   const removeParameter = () => window.history.replaceState(null, "", "/");
 
-  useEffect(() => {
+  // Vor dem Zeichnen, sonst blitzt zwischen Laden und Übernehmen der leere Zustand mit den Start-Builds auf.
+  useLayoutEffect(() => {
     if (phase !== "apply" || applied.current) return;
     applied.current = true;
     if (!sameBuild(items, known)) onLoad(known, false);
