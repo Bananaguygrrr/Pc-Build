@@ -20,12 +20,20 @@ export function SwapRow({ swap, parts, showFrom, onApply }: RowProps) {
   const from = parts.get(swap.from);
   const fromName = from ? partName(from) : swap.from;
   const { savingRappen } = swap;
+  // Wer schwarz und ohne Licht baut, soll vorher sehen, wenn ein Vorschlag daran etwas ändert.
+  const newLook = [
+    to.color && to.color !== from?.color ? `${catalogTexts.color}: ${catalogTexts.colors[to.color]}` : null,
+    to.lighting && !from?.lighting ? builder.addsLighting : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
       <div className="min-w-0 flex-[1_1_10rem] text-sm">
         <p className="font-medium">{partName(to)}</p>
         {/* Die Werte, damit man sieht, was sich ändert, etwa weniger Kerne. */}
         <p className="text-ink-3">{keySpecs(to)}</p>
+        {newLook && <p className="text-ink-2">{newLook}</p>}
         {showFrom && <p className="text-ink-3">{builder.insteadOf(fromName)}</p>}
         <p className={savingRappen > 0 ? "text-good" : "text-ink-3"}>
           {savingRappen > 0

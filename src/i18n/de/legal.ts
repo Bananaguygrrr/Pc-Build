@@ -68,7 +68,7 @@ export const legal = {
       "Text- und CSV-Exporte entstehen im Browser.",
     ],
     logsTitle: "Server-Protokolle",
-    logs: "Beim Aufruf einer Website erhält der Server technisch bedingt Angaben wie IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browser-Kennung. Dazu gehört, welche Kategorien oder Teile die Website nachlädt, nicht aber PLZ, Filter oder Budget. Hosting-Anbieter protokollieren solche Angaben, um den Betrieb und die Sicherheit zu gewährleisten. Die Website wertet sie nicht zu Profilen aus. Für Besucher aus der EU stützt sich diese Bearbeitung auf das berechtigte Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).",
+    logs: "Beim Aufruf einer Website erhält der Server technisch bedingt Angaben wie IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browser-Kennung. Dazu gehört, welche Kategorien oder Teile die Website nachlädt. Im Teilekatalog stehen Suchbegriff, Filter und Sortierung in der Adresse und gehen mit ihr an den Server. PLZ, Standortfilter und Budget werden nicht übertragen. Hosting-Anbieter protokollieren solche Angaben, um den Betrieb und die Sicherheit zu gewährleisten. Die Website wertet sie nicht zu Profilen aus. Für Besucher aus der EU stützt sich diese Bearbeitung auf das berechtigte Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).",
     linksTitle: "Links zu Shops",
     links:
       "Folgst du einem Link zu einem Shop, verlässt du diese Website. Der Shop erfährt dabei höchstens die Adresse dieser Website, nicht die aufgerufene Seite. Dort gilt seine eigene Datenschutzerklärung.",
@@ -113,7 +113,7 @@ export const legal = {
       "Formfaktor von Mainboard und Netzteil zum Gehäuse",
       "Länge und Dicke der Grafikkarte, bei einer Wasserkühlung auch mit Radiator vorne",
       "Höhe und Radiator des Kühlers, Länge des Netzteils",
-      "Höhe des Arbeitsspeichers, wenn der Kühler über die Steckplätze ragt",
+      "Höhe des Arbeitsspeichers, wenn der Kühler über die Steckplätze ragt. Bei einer Wasserkühlung nur mit Angabe des Herstellers",
       "Leistung und Stromstecker des Netzteils",
       "M.2-Steckplätze und Einbauplätze für 2,5-Zoll-Laufwerke",
       "SATA-Anschlüsse, auch solche, die belegte M.2-Steckplätze abschalten",

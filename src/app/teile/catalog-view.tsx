@@ -155,8 +155,10 @@ export function CatalogView({ entries, shops, branches }: Catalog) {
         <ul className="flex flex-wrap gap-2">
           {[null, ...CATEGORIES].map((option) => (
             <li key={option ?? "all"}>
+              {/* Ohne Vorabladen: In der Adresse stehen Suche und Filter, sie gehen erst beim Antippen an den Server. */}
               <Link
                 href={categoryHref(option)}
+                prefetch={false}
                 scroll={false}
                 onClick={cancel}
                 aria-current={option === category ? "page" : undefined}
@@ -273,7 +275,12 @@ export function CatalogView({ entries, shops, branches }: Catalog) {
               )}
               {elsewhere > 0 && (
                 <p>
-                  <Link href={hrefFor({ ...state, category: null, filters: NO_FILTERS })} onClick={cancel} className="link">
+                  <Link
+                    href={hrefFor({ ...state, category: null, filters: NO_FILTERS })}
+                    prefetch={false}
+                    onClick={cancel}
+                    className="link"
+                  >
                     {t.elsewhere(elsewhere)}
                   </Link>
                 </p>

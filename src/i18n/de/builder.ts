@@ -124,6 +124,7 @@ export const builder = {
   saves: (value: string) => `spart ${value}`,
   costs: (value: string) => `${value} teurer`,
   samePrice: "gleicher Preis",
+  addsLighting: "Mit Beleuchtung",
   cheaperHeading: "Günstiger bei gleichen Eckdaten",
   cheaperHint: "Passt zum Build. SSD-Tempo und WLAN werden nicht verglichen.",
   swapsFailed: "Alternativen konnten nicht geladen werden",

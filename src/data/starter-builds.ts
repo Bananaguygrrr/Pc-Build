@@ -11,8 +11,8 @@ export interface StarterBuild {
 const items = (slugs: string[]): BuildItem[] => slugs.map((slug) => ({ slug, quantity: 1 }));
 
 /**
- * Alle Teile schwarz und, wo möglich, ohne Beleuchtung. Die Wasserkühlung leuchtet, ist aber im Katalog die
- * einzige, bei der der Platz für den Arbeitsspeicher geklärt ist.
+ * Alle Teile schwarz und ohne Beleuchtung, ausser der Wasserkühlung. Beim unbeleuchteten schwarzen Luftkühler
+ * ist nicht erfasst, wie hoch der Arbeitsspeicher sein darf, ein Start-Build hätte damit eine offene Prüfung.
  */
 const shared = [
   "msi-geforce-rtx-5070-ventus-2x-oc-12gb",

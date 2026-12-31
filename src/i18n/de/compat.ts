@@ -136,6 +136,7 @@ export const compatText = {
   ramTooTallFix: (available: number) =>
     `Wähle Module bis ${available} mm Höhe oder einen anderen Kühler. Manchmal lässt sich auch der Lüfter höher setzen.`,
   ramClearanceUnknown: "Die Höhe der Speichermodule oder der Freiraum unter dem Kühler ist nicht erfasst.",
+  ramNotCheckedAio: "Bei dieser Wasserkühlung ist die RAM-Höhe nicht geprüft. Der Kühlkopf ragt in der Regel nicht über die Module.",
   ramClearanceUnknownFix: "Prüfe beim Hersteller des Kühlers, wie hoch die Module sein dürfen.",
 
   radiatorOk: (size: number) => `Das Gehäuse nimmt den ${size}-mm-Radiator auf.`,

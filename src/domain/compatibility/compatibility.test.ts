@@ -219,10 +219,10 @@ describe("RAM und Kühler", () => {
     expect(find("ram-clearance", tall, cooler)).toMatchObject({ status: "compatible" });
   });
 
-  it("bleibt ohne Angabe beim Luftkühler unbekannt und bei der AIO ohne Prüfung", () => {
+  it("bleibt ohne Angabe beim Luftkühler unbekannt und nennt bei der AIO, dass nicht geprüft wird", () => {
     const air = part("cooler", { coversRam: null, ramClearanceMm: null });
     expect(find("ram-clearance", tall, air)?.status).toBe("unknown");
-    expect(find("ram-clearance", tall, aio)).toBeUndefined();
+    expect(find("ram-clearance", tall, aio)).toMatchObject({ status: "info" });
   });
 });
 

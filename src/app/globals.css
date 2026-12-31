@@ -52,11 +52,15 @@
     cursor: pointer;
   }
 
-  /* Die untere Leiste des Builders darf fokussierte Elemente nicht verdecken. */
+  /* Die unteren Leisten dürfen fokussierte Elemente nicht verdecken. */
   @media (width < 64rem) {
     :root:has([data-bottom-bar]) {
       scroll-padding-bottom: 96px;
     }
+  }
+
+  :root:has([data-action-bar]) {
+    scroll-padding-bottom: 180px;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -185,7 +185,9 @@ function ramClearance({ cooler, ram }: Build): CheckResult[] {
     return [result("ram-clearance", "compatible", ["ram", "cooler"], text.ramNotCovered)];
   }
   // Ein AIO-Pumpenkopf ragt in der Regel nicht über den Speicher; geprüft wird er nur mit Herstellerangabe.
-  if (cooler.specs.kind === "aio" && cooler.specs.ramClearanceMm === null) return [];
+  if (cooler.specs.kind === "aio" && cooler.specs.ramClearanceMm === null) {
+    return [result("ram-clearance", "info", ["ram", "cooler"], text.ramNotCheckedAio)];
+  }
 
   const heights = ram.map(({ part }) => part.specs.heightMm);
   return [

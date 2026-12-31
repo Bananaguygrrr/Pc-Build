@@ -30,6 +30,7 @@ export function ActionBar({ selection = true }: { selection?: boolean }) {
 
   return (
     <div
+      data-action-bar={open || undefined}
       className={`sticky bottom-0 z-10 -mx-4 mt-6 px-4 sm:-mx-6 sm:px-6 ${open ? "space-y-2 border-t border-line-strong bg-raised pt-2 pb-[max(8px,env(safe-area-inset-bottom))]" : ""}`}
     >
       <div className="flex items-center gap-2">

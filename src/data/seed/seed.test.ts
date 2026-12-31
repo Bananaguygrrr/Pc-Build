@@ -87,8 +87,10 @@ describe("Seed aus der Preisliste", () => {
   it.each(starterBuilds)("Start-Build $id ist vollständig, kaufbar und kompatibel", ({ id, items }) => {
     const chosen = build(items.map((item) => item.slug));
     expect(chosen.map(({ part }) => part.category).sort()).toEqual([...CATEGORIES].sort());
-    expect(checkCompatibility(chosen).filter((check) => check.status !== "compatible")).toEqual([]);
-    expect(overallStatus(checkCompatibility(chosen))).toBe("compatible");
+    // Offen bleibt nur der Hinweis, dass bei der Wasserkühlung die RAM-Höhe nicht geprüft ist.
+    const notes = checkCompatibility(chosen).filter((check) => check.status !== "compatible");
+    expect(notes.map((check) => [check.id, check.status])).toEqual([["ram-clearance", "info"]]);
+    expect(overallStatus(checkCompatibility(chosen))).toBe("info");
     expect(totals.get(id)).toMatchObject({ missingSlugs: [] });
     expect(totals.get(id)?.totalRappen).not.toBeNull();
     for (const { part } of chosen) {

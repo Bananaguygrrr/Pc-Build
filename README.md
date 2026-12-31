@@ -114,7 +114,7 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 
 - **Netzteil:** Last = Prozessor + Grafikkarte + 150 W für den Rest, plus 20 % Reserve. Fehlt die maximale Leistungsaufnahme des Prozessors, bleibt die Last unbekannt.
 - **Ohne Grafikkarte:** Dann braucht das Mainboard einen Bildausgang. Die Ausgänge sind noch nicht erfasst, solche Builds zeigen deshalb «Nicht alles prüfbar».
-- **Start-Builds:** Alle Teile schwarz und ohne Beleuchtung, ausser der Wasserkühlung. Sie ist im Katalog die einzige, bei der der Platz für den Arbeitsspeicher geklärt ist.
+- **Start-Builds:** Alle Teile schwarz und ohne Beleuchtung, ausser der Wasserkühlung. Beim unbeleuchteten schwarzen Luftkühler im Katalog ist nicht erfasst, wie hoch der Arbeitsspeicher sein darf, ein Start-Build hätte damit eine offene Prüfung. Bei der Wasserkühlung ragt der Kühlkopf in der Regel nicht über die Module; die Website nennt das als Hinweis. Sobald die Herstellerangaben geprüft sind, soll ein unbeleuchteter Kühler einspringen.
 - **«Nur passende»** ist in der Auswahl anfangs aus. Unpassende Teile stehen mit Begründung am Ende.
 
 **Technik**
