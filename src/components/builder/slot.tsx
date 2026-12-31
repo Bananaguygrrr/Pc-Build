@@ -11,7 +11,7 @@ import { formatChf } from "@/i18n/format";
 import { MAX_QUANTITY } from "./items";
 import type { SlotState } from "./view";
 
-export interface ChosenPart {
+interface ChosenPart {
   part: Part;
   quantity: number;
   /** Angebot aus der gewählten Kaufvariante. */

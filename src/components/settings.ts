@@ -12,7 +12,7 @@ export interface SavedBuild {
   savedAt: string;
 }
 
-export interface Settings {
+interface Settings {
   items: BuildItem[];
   location: UserLocation | null;
   filters: OfferFilters;

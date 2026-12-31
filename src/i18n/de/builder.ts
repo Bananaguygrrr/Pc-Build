@@ -121,7 +121,7 @@ export const builder = {
   alternatives: "Passende Alternativen",
   chooseAlternative: "Alternative wählen",
   apply: "Einsetzen",
-  applyNamed: (from: string, to: string) => `${from} durch ${to} ersetzen`,
+  applyNamed: (from: string, to: string) => `Einsetzen: ${to} statt ${from}`,
   insteadOf: (name: string) => `statt ${name}`,
   saves: (value: string) => `spart ${value}`,
   costs: (value: string) => `${value} teurer`,

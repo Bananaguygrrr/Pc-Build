@@ -4,7 +4,7 @@ import { categoryNames } from "@/i18n/de";
 import { builder } from "@/i18n/de/builder";
 import { SwapRow } from "./swaps";
 
-export interface Problem {
+interface Problem {
   check: CheckResult;
   /** Kategorie, bei der sich der Befund beheben lässt. */
   solveIn: Category;
