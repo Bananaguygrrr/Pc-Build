@@ -88,6 +88,7 @@ export const builder = {
   budgetWithoutShipping: "ohne Versand",
 
   compatibility: "Kompatibilität",
+  unverifiedParts: "Angaben nicht beim Hersteller geprüft:",
   showChecks: "Prüfung ansehen",
   overall: {
     compatible: () => "Alle Prüfungen bestanden",

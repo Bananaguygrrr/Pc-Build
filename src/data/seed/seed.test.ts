@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_NOW, DEMO_SHOP } from "@/config/pricing";
+import { specRows } from "@/components/shared/specs";
 import { starterBuilds } from "@/data/starter-builds";
 import { calculateBuild } from "@/domain/build-totals";
 import { checkCompatibility, overallStatus } from "@/domain/compatibility";
@@ -56,6 +57,35 @@ describe("Seed aus der Preisliste", () => {
     expect(offerOf("amd-ryzen-7-9800x3d-mediamarkt")?.seller).toBeNull();
     // «unbekannt» und «nicht gelistet» ergeben kein Angebot.
     expect(offerOf("asus-dual-geforce-rtx-5070-12gb-oc-interdiscount")).toBeUndefined();
+  });
+
+  it("belegt geprüfte Angaben mit Adresse und Datum und markiert nur gezeigte Werte als offen", () => {
+    for (const part of seed.parts) {
+      if (part.specsSource === null) {
+        expect([part.slug, part.specsCheckedOn, part.specsUnverified]).toEqual([part.slug, null, []]);
+        continue;
+      }
+      expect(part.specsSource).toMatch(/^https:\/\//);
+      expect(part.specsCheckedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const shown = specRows(part)
+        .filter((row) => row.value !== "unbekannt")
+        .map((row) => row.key);
+      expect([part.slug, part.specsUnverified.filter((field) => !shown.includes(field))]).toEqual([part.slug, []]);
+    }
+  });
+
+  it("nennt Bedingungen des Gehäuses beim Mass und warnt entsprechend", () => {
+    const [north] = build(["fractal-design-north-charcoal-black"]);
+    const rows = specRows(north!.part);
+    expect(rows.find((row) => row.key === "maxCoolerHeightMm")?.value).toBe(
+      "170 mm (145 mm mit seitlicher Lüfterhalterung)",
+    );
+    expect(rows.map((row) => row.key)).not.toContain("coolerHeightWithSideBracketMm");
+
+    const tight = checkCompatibility(
+      build(["fractal-design-north-charcoal-black", "be-quiet-dark-rock-pro-6", "be-quiet-pure-power-13-m-850w"]),
+    ).filter((check) => check.status === "warning");
+    expect(tight.map((check) => check.id)).toEqual(["cooler-height", "psu-length"]);
   });
 
   it("zeigt alle Ampelfarben", () => {

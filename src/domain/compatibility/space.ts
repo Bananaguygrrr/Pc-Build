@@ -35,6 +35,28 @@ function fit({ id, categories, label, usedMm, availableMm, ...check }: Fit): Che
     : result(id, "compatible", categories, check.ok(availableMm - usedMm), { clearance });
 }
 
+interface Option {
+  /** Kleinerer Platz, den der Hersteller nur für diesen Aufbau des Gehäuses nennt. */
+  mm: number | undefined;
+  label: (reduced: number, full: number) => string;
+  only: (reduced: number, full: number) => string;
+  fix: (reduced: number) => string;
+}
+
+/** Wie `fit`. Passt das Teil nur ohne diesen Aufbau, ist das eine Warnung, die sagt, was wegbleiben muss. */
+function fitWithOption(check: Fit, { mm: reduced, label, only, fix }: Option): CheckResult {
+  const { usedMm, availableMm: full } = check;
+  if (reduced === undefined || usedMm === null || full === null || usedMm > full) return fit(check);
+
+  const reducedLabel = label(reduced, full);
+  if (usedMm <= reduced) return fit({ ...check, label: reducedLabel, availableMm: reduced });
+  return result(check.id, "warning", check.categories, only(reduced, full), {
+    clearance: { label: reducedLabel, usedMm, availableMm: reduced },
+    fix: fix(reduced),
+    swap: check.overSwap,
+  });
+}
+
 function boardForm({ motherboard, case: pcCase }: Build): CheckResult[] {
   if (!motherboard || !pcCase) return [];
   const categories: Category[] = ["motherboard", "case"];
@@ -163,19 +185,27 @@ function coolerSocket({ cpu, cooler }: Build): CheckResult[] {
 function coolerHeight({ cooler, case: pcCase }: Build): CheckResult[] {
   if (cooler?.specs.kind !== "air" || !pcCase) return [];
   return [
-    fit({
-      id: "cooler-height",
-      categories: ["cooler", "case"],
-      label: text.labels.coolerHeight,
-      usedMm: cooler.specs.heightMm,
-      availableMm: pcCase.specs.maxCoolerHeightMm,
-      ok: text.coolerHeightOk,
-      over: text.coolerTooTall,
-      overFix: (_, available) => text.coolerTooTallFix(available),
-      overSwap: ["cooler", "case"],
-      unknown: text.coolerHeightUnknown,
-      unknownFix: text.coolerHeightUnknownFix,
-    }),
+    fitWithOption(
+      {
+        id: "cooler-height",
+        categories: ["cooler", "case"],
+        label: text.labels.coolerHeight,
+        usedMm: cooler.specs.heightMm,
+        availableMm: pcCase.specs.maxCoolerHeightMm,
+        ok: text.coolerHeightOk,
+        over: text.coolerTooTall,
+        overFix: (_, available) => text.coolerTooTallFix(available),
+        overSwap: ["cooler", "case"],
+        unknown: text.coolerHeightUnknown,
+        unknownFix: text.coolerHeightUnknownFix,
+      },
+      {
+        mm: pcCase.specs.coolerHeightWithSideBracketMm,
+        label: text.labels.coolerHeightSideBracket,
+        only: text.coolerWithoutSideBracket,
+        fix: text.coolerWithoutSideBracketFix,
+      },
+    ),
   ];
 }
 
@@ -255,19 +285,27 @@ function psuSpace({ psu, case: pcCase }: Build): CheckResult[] {
 
   return [
     formCheck(),
-    fit({
-      id: "psu-length",
-      categories,
-      label: text.labels.psuLength,
-      usedMm: psu.dimensions.lengthMm,
-      availableMm: pcCase.specs.maxPsuLengthMm,
-      ok: text.psuLengthOk,
-      over: text.psuTooLong,
-      overFix: (_, available) => text.psuTooLongFix(available),
-      overSwap: ["psu", "case"],
-      unknown: text.psuLengthUnknown,
-      unknownFix: text.psuLengthUnknownFix,
-    }),
+    fitWithOption(
+      {
+        id: "psu-length",
+        categories,
+        label: text.labels.psuLength,
+        usedMm: psu.dimensions.lengthMm,
+        availableMm: pcCase.specs.maxPsuLengthMm,
+        ok: text.psuLengthOk,
+        over: text.psuTooLong,
+        overFix: (_, available) => text.psuTooLongFix(available),
+        overSwap: ["psu", "case"],
+        unknown: text.psuLengthUnknown,
+        unknownFix: text.psuLengthUnknownFix,
+      },
+      {
+        mm: pcCase.specs.psuLengthWithTwoTraysMm,
+        label: text.labels.psuLengthTwoTrays,
+        only: text.psuWithOneTray,
+        fix: text.psuWithOneTrayFix,
+      },
+    ),
   ];
 }
 

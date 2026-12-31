@@ -13,7 +13,11 @@ export const compatText = {
     gpuLengthRadiator: (reduced: number, full: number) =>
       `Länge der Grafikkarte, mit Radiator vorne ${reduced} statt ${full} mm`,
     coolerHeight: "Höhe des CPU-Kühlers",
+    coolerHeightSideBracket: (reduced: number, full: number) =>
+      `Höhe des CPU-Kühlers, mit Lüfterhalterung ${reduced} statt ${full} mm`,
     psuLength: "Länge des Netzteils",
+    psuLengthTwoTrays: (reduced: number, full: number) =>
+      `Länge des Netzteils, mit zwei Festplattenschlitten ${reduced} statt ${full} mm`,
     ramHeight: "Höhe des Arbeitsspeichers",
   },
 
@@ -127,6 +131,10 @@ export const compatText = {
   coolerTooTall: (over: number) => `Dieser Kühler ist ${over} mm zu hoch für dieses Gehäuse.`,
   coolerTooTallFix: (available: number) =>
     `Wähle einen Kühler bis ${available} mm Höhe oder ein Gehäuse mit mehr Platz.`,
+  coolerWithoutSideBracket: (reduced: number, full: number) =>
+    `Der Kühler passt nur ohne die seitliche Lüfterhalterung im Gehäuse. Mit ihr sind es ${reduced} statt ${full} mm Platz.`,
+  coolerWithoutSideBracketFix: (reduced: number) =>
+    `Lass die Lüfterhalterung weg oder wähle einen Kühler bis ${reduced} mm Höhe.`,
   coolerHeightUnknown: "Die Höhe des Kühlers oder der Platz im Gehäuse ist nicht erfasst.",
   coolerHeightUnknownFix: "Vergleiche die Kühlerhöhe mit den Angaben zum Gehäuse.",
 
@@ -190,6 +198,10 @@ export const compatText = {
   psuFormUnknown: "Das Format des Netzteils oder des Gehäuses ist nicht erfasst.",
   psuFormUnknownFix: "Prüfe das Format in den Angaben zu Netzteil und Gehäuse.",
 
+  psuWithOneTray: (reduced: number, full: number) =>
+    `Das Netzteil passt nur mit einem Festplattenschlitten. Mit zweien sind es ${reduced} statt ${full} mm Platz.`,
+  psuWithOneTrayFix: (reduced: number) =>
+    `Nimm einen Festplattenschlitten heraus oder wähle ein Netzteil bis ${reduced} mm Länge.`,
   psuLengthOk: (spare: number) => `Das Netzteil passt ins Gehäuse, ${spare} mm bleiben frei.`,
   psuTooLong: (over: number) => `Dieses Netzteil ist ${over} mm zu lang für dieses Gehäuse.`,
   psuTooLongFix: (available: number) =>

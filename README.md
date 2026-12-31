@@ -2,7 +2,7 @@
 
 PC zusammenstellen, Passform prüfen und Preise bei Schweizer Shops vergleichen, ohne Konto.
 
-**Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. Preisverlauf, technische Daten und Filialen sind Beispiele.** Die Seite sagt das in einem Banner und auf `/methodik`. Vor einem öffentlichen Start muss beides ersetzt werden.
+**Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. Preisverlauf und Filialen sind Beispiele, technische Daten erst bei 21 von 32 Teilen mit dem Hersteller abgeglichen.** Die Seite sagt das im Banner, beim Teil und auf `/methodik`. Vor einem öffentlichen Start müssen Verlauf und Filialen ersetzt und die übrigen Teile geprüft werden.
 
 ## Was die Seite kann
 
@@ -76,8 +76,15 @@ Jedes Angebot, jeder Verlaufswert und jede technische Angabe hat eine eigene Her
 | --- | --- |
 | Preise, Versand, Links | Erhoben am 30.12.2026, werden nicht nachgeführt |
 | Preisverlauf | Simuliert um den echten Preis (`src/data/seed/adapter.ts`) |
-| Technische Daten und Masse | Beispielangaben, nicht mit Datenblättern abgeglichen |
+| Technische Daten und Masse | 21 von 32 Teilen am 31.12.2026 mit Herstellerangaben abgeglichen, 11 sind ungeprüfte Beispiele |
 | Filialen | Beispiele, Abholung überall «nicht bestätigt» |
+
+Adresse und offene Felder jedes geprüften Teils stehen in `VERIFIED` in `src/data/seed/parts.ts`. Werte, die beim Hersteller nicht standen, zeigt die Teilseite als «nicht bestätigt»; die Farbe schwarz stammt dort oft nur aus Name und Herstellernummer. Ungeprüft sind:
+
+- Intel Core Ultra 7 265K, Gigabyte B650 Eagle AX, die vier Kingston-Kits, Crucial T500, Corsair RM850e und RM850x, Noctua NH-D15: Diese Hersteller lehnen automatische Abrufe ab. Das wurde nicht umgangen.
+- Seasonic Focus GX-850 V4: Das Datenblatt der Serie nennt die Revision V4 nicht.
+
+Im Builder steht bei der Kompatibilität, welche gewählten Teile ungeprüft sind.
 
 ### Echte Preisquellen
 
@@ -113,8 +120,10 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 **Teile und Kompatibilität**
 
 - **Netzteil:** Last = Prozessor + Grafikkarte + 150 W für den Rest, plus 20 % Reserve. Fehlt die maximale Leistungsaufnahme des Prozessors, bleibt die Last unbekannt.
-- **Ohne Grafikkarte:** Dann braucht das Mainboard einen Bildausgang. Die Ausgänge sind noch nicht erfasst, solche Builds zeigen deshalb «Nicht alles prüfbar».
-- **Start-Builds:** Alle Teile schwarz und ohne Beleuchtung, ausser der Wasserkühlung. Beim unbeleuchteten schwarzen Luftkühler im Katalog ist nicht erfasst, wie hoch der Arbeitsspeicher sein darf, ein Start-Build hätte damit eine offene Prüfung. Bei der Wasserkühlung ragt der Kühlkopf in der Regel nicht über die Module; die Website nennt das als Hinweis. Sobald die Herstellerangaben geprüft sind, soll ein unbeleuchteter Kühler einspringen.
+- **Ohne Grafikkarte:** Dann braucht das Mainboard einen Bildausgang. Beim Gigabyte B650 Eagle AX ist er nicht erfasst, solche Builds zeigen deshalb «Nicht alles prüfbar».
+- **Bedingungen des Gehäuses:** Das Fractal North bietet mit seitlicher Lüfterhalterung 145 statt 170 mm Kühlerhöhe und mit zwei Festplattenschlitten 155 statt 255 mm für das Netzteil. Ein Teil, das nur ohne diesen Aufbau passt, ergibt eine Warnung.
+- **Netzteil-Empfehlung:** Es gilt die Angabe des Kartenherstellers. ASUS rechnet dabei mit übertakteter Karte und übertaktetem Prozessor, die Werte sind deshalb höher als beim Chiphersteller.
+- **Start-Builds:** Alle Teile schwarz und ohne Beleuchtung, ausser der Wasserkühlung. Beim unbeleuchteten schwarzen Luftkühler im Katalog (Dark Rock Pro 6) nennt auch die Herstellerseite keine RAM-Höhe, ein Start-Build hätte damit eine offene Prüfung. Bei der Wasserkühlung ragt der Kühlkopf in der Regel nicht über die Module; die Website nennt das als Hinweis.
 - **«Nur passende»** ist in der Auswahl anfangs aus. Unpassende Teile stehen mit Begründung am Ende.
 
 **Technik**
@@ -129,6 +138,7 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 ## Grenzen
 
 - Nicht geprüft werden BIOS-Version, Platz für Kabel, Kühlleistung, Lautstärke und Spieleleistung.
+- Ebenfalls nicht geprüft: die Breite von E-ATX-Mainboards (NZXT und Lian Li nennen eine Grenze, im Katalog gibt es kein solches Board) und ob ein Radiator oben flachen Arbeitsspeicher verlangt.
 - Tauschvorschläge vergleichen nur erfasste Angaben, nicht etwa SSD-Tempo oder WLAN.
 - Der Hinweis «Preise vom 30.12.2026, Verlauf simuliert» in Banner und Export ist fest. Kommt eine echte Quelle dazu, muss er angepasst werden, und Teile ohne echte Quelle zeigen weiter Beispielangebote.
 - `npm audit` meldet vier mittlere Befunde in `drizzle-kit` (altes `esbuild`). Das Paket wird nur beim Entwickeln gebraucht, eine passende Korrektur gibt es noch nicht.
@@ -146,7 +156,7 @@ Das amtliche Verzeichnis von swisstopo wäre die erste Wahl. Es war beim Bau nic
 ## Vor einem öffentlichen Start
 
 1. Die Momentaufnahme und den simulierten Verlauf durch erlaubte Quellen ersetzen (Händler-Feeds, Affiliate-Feeds oder Partnerschaften, kein Scraping).
-2. Technische Daten und Masse der Teile gegen die Datenblätter der Hersteller prüfen.
+2. Die 11 ungeprüften Teile von Hand gegen die Datenblätter prüfen, dazu die als «nicht bestätigt» markierten Werte.
 3. Filialen, Adressen und Koordinaten ersetzen, Versandregeln prüfen.
 4. Klären, ob die erhobenen Preise und Links veröffentlicht werden dürfen. Galaxus und Digitec untersagen systematisches automatisiertes Abrufen.
 5. Betreiber in `src/config/site.ts` eintragen.

@@ -281,6 +281,47 @@ describe("Platzprüfung", () => {
   });
 });
 
+describe("Gehäuse mit Bedingungen", () => {
+  // Wie beim Fractal North: weniger Platz mit Lüfterhalterung oder mit zwei Festplattenschlitten.
+  const conditional = part("case", { coolerHeightWithSideBracketMm: 145, psuLengthWithTwoTraysMm: 120 });
+
+  it.each([
+    ["cooler-height", part("cooler", { heightMm: 140 }), 145],
+    ["psu-length", part("psu", {}, { lengthMm: 110 }), 120],
+  ])("%s rechnet mit dem kleineren Platz, wenn das Teil auch so passt", (id, item, availableMm) => {
+    const check = find(id, item, conditional);
+    expect(check).toMatchObject({ status: "compatible", clearance: { availableMm } });
+    expect(check?.clearance?.label).toContain(`${availableMm} statt`);
+  });
+
+  it("warnt beim Kühler, der nur ohne Lüfterhalterung passt", () => {
+    expect(find("cooler-height", part("cooler"), conditional)).toMatchObject({
+      status: "warning",
+      message:
+        "Der Kühler passt nur ohne die seitliche Lüfterhalterung im Gehäuse. Mit ihr sind es 145 statt 170 mm Platz.",
+      fix: "Lass die Lüfterhalterung weg oder wähle einen Kühler bis 145 mm Höhe.",
+      swap: ["cooler", "case"],
+      clearance: { usedMm: 155, availableMm: 145 },
+    });
+  });
+
+  it("warnt beim Netzteil, das nur mit einem Festplattenschlitten passt", () => {
+    expect(find("psu-length", part("psu"), conditional)).toMatchObject({
+      status: "warning",
+      message: "Das Netzteil passt nur mit einem Festplattenschlitten. Mit zweien sind es 120 statt 200 mm Platz.",
+      swap: ["psu", "case"],
+      clearance: { usedMm: 150, availableMm: 120 },
+    });
+  });
+
+  it("bleibt unverträglich, wenn das Teil auch ohne die Bedingung nicht passt", () => {
+    expect(find("cooler-height", part("cooler", { heightMm: 175 }), conditional)).toMatchObject({
+      status: "incompatible",
+      clearance: { availableMm: 170 },
+    });
+  });
+});
+
 describe("BIOS und Grafik", () => {
   it("weist auf fehlende BIOS-Bestätigung hin", () => {
     const board = part("motherboard", { biosConfirmedCpus: [] });

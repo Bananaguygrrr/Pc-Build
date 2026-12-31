@@ -1,4 +1,7 @@
+import Link from "next/link";
+import { Fragment } from "react";
 import { MassLine } from "@/components/shared/mass-line";
+import { partName } from "@/components/shared/specs";
 import { CheckMessage, StatusIcon } from "@/components/shared/status";
 import { estimatePower, overallStatus } from "@/domain/compatibility";
 import type { Category, CheckResult, Part } from "@/domain/types";
@@ -28,6 +31,8 @@ interface Props {
 export function CompatPanel({ checks, parts, problems, onShow }: Props) {
   const notes = checks.filter((check) => check.status === "info");
   const clearances = checks.filter((check) => check.clearance);
+  // «Passt» ist nur so verlässlich wie die Angaben dahinter.
+  const unverified = parts.filter(({ part }) => !part.specsSource);
   const { loadW, recommendedW } = estimatePower(parts);
 
   return (
@@ -39,6 +44,19 @@ export function CompatPanel({ checks, parts, problems, onShow }: Props) {
         <p role="status" className="mt-1">
           <OverallStatus checks={checks} />
         </p>
+        {unverified.length > 0 && (
+          <p className="mt-1 text-sm text-ink-3">
+            {builder.unverifiedParts}{" "}
+            {unverified.map(({ part }, index) => (
+              <Fragment key={part.slug}>
+                {index > 0 && ", "}
+                <Link href={`/teil/${part.slug}`} className="link" aria-label={`${categoryNames[part.category]}: ${partName(part)}`}>
+                  {categoryNames[part.category]}
+                </Link>
+              </Fragment>
+            ))}
+          </p>
+        )}
       </div>
       {problems.length > 0 && (
         <ul className="divide-y divide-line border-y border-line">

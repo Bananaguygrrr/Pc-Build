@@ -112,7 +112,7 @@ export const legal = {
       "Typ, Bauform, Anzahl und Kapazität des Arbeitsspeichers",
       "Formfaktor von Mainboard und Netzteil zum Gehäuse",
       "Länge und Dicke der Grafikkarte, bei einer Wasserkühlung auch mit Radiator vorne",
-      "Höhe und Radiator des Kühlers, Länge des Netzteils",
+      "Höhe und Radiator des Kühlers, Länge des Netzteils, auch unter Bedingungen des Gehäuses wie Lüfterhalterung oder Festplattenschlitten",
       "Höhe des Arbeitsspeichers, wenn der Kühler über die Steckplätze ragt. Bei einer Wasserkühlung nur mit Angabe des Herstellers",
       "Leistung und Stromstecker des Netzteils",
       "M.2-Steckplätze und Einbauplätze für 2,5-Zoll-Laufwerke",
@@ -141,7 +141,7 @@ export const legal = {
     data: [
       "Preise, Versandkosten, Lieferbarkeit und Produktlinks sind eine Momentaufnahme: eine einmalige Erhebung auf den Produktseiten der Shops vom 30.12.2026. Sie werden nicht nachgeführt, ein Preis kann inzwischen anders sein.",
       `Der Preisverlauf ist simuliert, denn die Erhebung enthält keinen. Preisampel und Verlaufswerte zeigen deshalb nur, wie die Bewertung funktioniert. Sie beziehen sich auf den ${formatDay(DEMO_NOW.toISOString())} als festen Zeitpunkt.`,
-      "Masse und technische Daten der Teile sind Beispielangaben. Ob sie gegen die Seite des Herstellers geprüft sind, steht beim Teil.",
+      "Bei Teilen mit «Geprüft mit Herstellerangaben» stammen Masse und technische Daten aus Datenblättern und Produktseiten der Hersteller, abgeglichen am 31.12.2026. Der Link steht beim Teil, und was dort nicht zu finden war, ist als «nicht bestätigt» markiert. Alle anderen Angaben sind ungeprüfte Beispiele.",
       "Die Filialen sind ungeprüfte Beispielangaben. Ob ein Artikel in einer Filiale abholbar ist, wurde nicht erhoben.",
       "«Pixelgipfel (Demo)» ist ein erfundener Shop. An ihm ist gezeigt, wie ein auffälliger Rabatt erkannt wird.",
     ],

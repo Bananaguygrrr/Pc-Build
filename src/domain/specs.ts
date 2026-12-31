@@ -85,7 +85,11 @@ export const specSchemas = {
     maxGpuLengthWithFrontRadiatorMm: int,
     maxGpuSlots: num,
     maxCoolerHeightMm: int,
+    /** Nur wenn der Hersteller es nennt: Kühlerhöhe mit montierter seitlicher Lüfterhalterung. */
+    coolerHeightWithSideBracketMm: z.number().int().positive().optional(),
     maxPsuLengthMm: int,
+    /** Nur wenn der Hersteller es nennt: Netzteillänge mit zwei Festplattenschlitten. */
+    psuLengthWithTwoTraysMm: z.number().int().positive().optional(),
     radiatorSizesMm: z.array(z.number()).nullable(),
     driveBays25: int,
   }),

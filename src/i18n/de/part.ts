@@ -1,9 +1,12 @@
 import type { CategorySpecs } from "@/domain/specs";
 import type { Availability, RatingColor } from "@/domain/types";
 
+/** Felder ohne eigene Zeile: interne Kennungen und Bedingungen, die beim Mass stehen. */
+type NoRow = "biosConfirmedCpus" | "coolerHeightWithSideBracketMm" | "psuLengthWithTwoTraysMm";
+
 /** Alle angezeigten Felder. Ein neues Feld im Schema verlangt hier eine Bezeichnung. */
 type LabelKey =
-  | Exclude<{ [C in keyof CategorySpecs]: keyof CategorySpecs[C] }[keyof CategorySpecs], "biosConfirmedCpus">
+  | Exclude<{ [C in keyof CategorySpecs]: keyof CategorySpecs[C] }[keyof CategorySpecs], NoRow>
   | "length"
   | "width"
   | "thickness"
@@ -89,6 +92,8 @@ export const part = {
   unconfirmedHint: "Mit «nicht bestätigt» markierte Werte waren dort nicht zu finden.",
   unverified: "Nicht geprüft",
   unverifiedText: "Masse und technische Daten sind nicht mit Angaben des Herstellers abgeglichen. Prüfe sie vor dem Kauf.",
+  coolerWithSideBracket: (mm: number) => `${mm} mm mit seitlicher Lüfterhalterung`,
+  psuWithTwoTrays: (mm: number) => `${mm} mm mit zwei Festplattenschlitten`,
   unknown: "unbekannt",
   none: "keine",
   yes: "ja",

@@ -73,12 +73,33 @@ const DIMENSION_LABELS = [
   ["heightMm", t.labels.height],
 ] as const;
 
+/** Bedingungen, die der Hersteller zu einem Mass nennt. Sie stehen beim Mass, nicht in eigener Zeile. */
+function conditions(part: Part): Record<string, string | undefined> {
+  if (part.category !== "case") return {};
+  const { coolerHeightWithSideBracketMm: cooler, psuLengthWithTwoTraysMm: psu } = part.specs;
+  return {
+    maxCoolerHeightMm: cooler === undefined ? undefined : t.coolerWithSideBracket(cooler),
+    maxPsuLengthMm: psu === undefined ? undefined : t.psuWithTwoTrays(psu),
+  };
+}
+
+/** Interne Teilekennungen, bei Luftkühlern der Radiator und die Bedingungen haben keine eigene Zeile. */
+const hidden = (part: Part, key: string) =>
+  key === "biosConfirmedCpus" ||
+  key === "coolerHeightWithSideBracketMm" ||
+  key === "psuLengthWithTwoTraysMm" ||
+  (key === "radiatorMm" && part.category === "cooler" && part.specs.kind === "air");
+
 /** Alle technischen Daten, Masse, Farbe und Beleuchtung. */
 export function specRows(part: Part): SpecRow[] {
+  const condition = conditions(part);
   const rows: SpecRow[] = Object.entries(part.specs)
-    // Interne Teilekennungen und bei Luftkühlern der Radiator sagen Lesern nichts.
-    .filter(([key]) => key !== "biosConfirmedCpus" && !(key === "radiatorMm" && part.category === "cooler" && part.specs.kind === "air"))
-    .map(([key, value]) => ({ key, label: t.labels[key as keyof typeof t.labels], value: format(key, value) }));
+    .filter(([key]) => !hidden(part, key))
+    .map(([key, value]) => ({
+      key,
+      label: t.labels[key as keyof typeof t.labels],
+      value: condition[key] ? `${format(key, value)} (${condition[key]})` : format(key, value),
+    }));
   for (const [key, name] of DIMENSION_LABELS) {
     const mm = part.dimensions[key];
     // Bei Grafikkarten ist die Breite die Dicke im Gehäuse.
