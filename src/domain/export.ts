@@ -16,17 +16,20 @@ export interface ExportRow {
   observedAt: string | null;
 }
 
-/** `null`, sobald ein Preis oder Versand fehlt. */
-function total(rows: ExportRow[]): number | null {
-  let sum = 0;
-  for (const row of rows) {
-    if (row.priceRappen === null || row.shippingRappen === null) return null;
-    sum += row.priceRappen * row.quantity + row.shippingRappen;
-  }
-  return rows.length > 0 ? sum : null;
+/**
+ * Summe mit Versand. Fehlen Teile ohne Angebot oder ganze Kategorien (`incomplete`), heisst sie
+ * Teilsumme. `null`, wenn ein Versand unbekannt ist oder gar nichts angeboten wird.
+ */
+function sum(rows: ExportRow[], incomplete: boolean): { label: string; rappen: number } | null {
+  const priced = rows.filter((row) => row.priceRappen !== null);
+  if (priced.length === 0 || priced.some((row) => row.shippingRappen === null)) return null;
+  const rappen = priced.reduce((all, row) => all + row.priceRappen! * row.quantity + row.shippingRappen!, 0);
+  const missing = rows.length - priced.length;
+  const label = missing ? t.partialWithShipping(missing) : incomplete ? t.partialIncomplete : t.totalWithShipping;
+  return { label, rappen };
 }
 
-export function buildTextExport(rows: ExportRow[]): string {
+export function buildTextExport(rows: ExportRow[], incomplete = false): string {
   const blocks = rows.map((row) => {
     const price =
       row.priceRappen === null
@@ -34,17 +37,18 @@ export function buildTextExport(rows: ExportRow[]): string {
         : `${formatChf(row.priceRappen)}${row.quantity > 1 ? ` ${t.each}` : ""}`;
     const shipping =
       row.shippingRappen === null ? t.shippingUnknown : `${t.shipping} ${formatChf(row.shippingRappen)}`;
+    const offered = row.shop !== null || row.priceRappen !== null;
     return [
       `${row.category}: ${row.quantity} × ${row.name}`,
-      [row.shop, price, shipping].filter(Boolean).join(", "),
+      offered ? [row.shop, price, shipping].filter(Boolean).join(", ") : t.noOffer,
       row.url,
       row.observedAt && `${t.asOf}: ${formatDateTime(row.observedAt)}`,
     ]
       .filter(Boolean)
       .join("\n");
   });
-  const sum = total(rows);
-  if (sum !== null) blocks.push(`${t.totalWithShipping}: ${formatChf(sum)}`);
+  const total = sum(rows, incomplete);
+  if (total) blocks.push(`${total.label}: ${formatChf(total.rappen)}`);
   return [`${site.name}\n${common.demoBanner}`, ...blocks].join("\n\n") + "\n";
 }
 
@@ -57,7 +61,7 @@ function cell(value: string): string {
 }
 
 /** UTF-8 mit BOM, damit Excel Umlaute richtig liest. */
-export function buildCsvExport(rows: ExportRow[]): string {
+export function buildCsvExport(rows: ExportRow[], incomplete = false): string {
   const lines = [
     t.columns,
     ...rows.map((row) => [
@@ -71,8 +75,8 @@ export function buildCsvExport(rows: ExportRow[]): string {
       row.observedAt ? formatDateTime(row.observedAt) : "",
     ]),
   ];
-  const sum = total(rows);
-  if (sum !== null) lines.push([t.totalWithShipping, "", "", "", decimal(sum), "", "", ""]);
+  const total = sum(rows, incomplete);
+  if (total) lines.push([total.label, "", "", "", decimal(total.rappen), "", "", ""]);
   lines.push([common.demoBanner]);
   return "\uFEFF" + lines.map((line) => line.map(cell).join(";")).join("\r\n") + "\r\n";
 }

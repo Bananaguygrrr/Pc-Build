@@ -103,6 +103,24 @@ export function parseSettings(raw: string | null): Settings {
   };
 }
 
+/** Legt `build` zuoberst ab, ein gleichnamiger wird ersetzt. `null`, wenn die Liste voll ist. */
+export function addSavedBuild(saved: SavedBuild[], build: SavedBuild): SavedBuild[] | null {
+  const others = saved.filter((other) => other.name !== build.name);
+  return others.length < MAX_SAVED_BUILDS ? [build, ...others] : null;
+}
+
+/** Stellt einen gelöschten Build an seiner Stelle wieder her. */
+export function restoreSavedBuild(saved: SavedBuild[], build: SavedBuild, index: number): SavedBuild[] {
+  const others = saved.filter((other) => other.id !== build.id);
+  return [...others.slice(0, index), build, ...others.slice(index)].slice(0, MAX_SAVED_BUILDS);
+}
+
+/**
+ * Läuft als Skript vor der Hydration. Ist ein Build gespeichert, markiert es das Elternelement,
+ * damit nicht kurz der leere Zustand erscheint.
+ */
+export const MARK_STORED_BUILD = `try{if(JSON.parse(localStorage.getItem("${STORAGE_KEY}")).items.length)document.currentScript.parentElement.dataset.build=""}catch{}`;
+
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; value: Settings } = { raw: null, value: defaults };
 

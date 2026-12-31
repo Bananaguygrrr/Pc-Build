@@ -3,6 +3,7 @@ import { DEFAULT_FAVORITE_THRESHOLD } from "@/config/pricing";
 import type { Shop } from "@/domain/types";
 import { builder } from "@/i18n/de/builder";
 import { formatChf } from "@/i18n/format";
+import { AmountInput } from "./amount-input";
 
 export function FavoriteForm({ shops }: { shops: Shop[] }) {
   const { favorite } = useSettings();
@@ -11,7 +12,7 @@ export function FavoriteForm({ shops }: { shops: Shop[] }) {
 
   return (
     <div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:max-w-md">
         <label className="text-sm text-ink-2">
           {builder.favorite}
           <select
@@ -32,19 +33,15 @@ export function FavoriteForm({ shops }: { shops: Shop[] }) {
         </label>
         <label className="text-sm text-ink-2">
           {builder.threshold}
-          <input
-            type="number"
-            inputMode="decimal"
-            min={0}
+          <AmountInput
+            rappen={threshold}
             max={1000}
-            step={1}
-            className="field mt-1"
+            className="mt-1"
             disabled={!favorite}
-            value={threshold / 100}
-            onChange={(event) => {
-              const thresholdRappen = Math.round(Math.min(1000, Math.max(0, Number(event.target.value))) * 100);
+            onValue={(value) => {
+              if (value === null) return;
               updateSettings((current) => ({
-                favorite: current.favorite && { ...current.favorite, thresholdRappen },
+                favorite: current.favorite && { ...current.favorite, thresholdRappen: Math.min(value, 100_000) },
               }));
             }}
           />

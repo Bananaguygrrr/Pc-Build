@@ -1,53 +1,80 @@
 import { MassLine } from "@/components/shared/mass-line";
 import { CheckMessage, StatusIcon } from "@/components/shared/status";
 import { estimatePower, overallStatus } from "@/domain/compatibility";
-import type { CheckResult, Part } from "@/domain/types";
+import type { Category, CheckResult, Part } from "@/domain/types";
+import { categoryNames } from "@/i18n/de";
 import { builder } from "@/i18n/de/builder";
+import { DisclosureSummary } from "./disclosure";
 
-/** Status in einer Zeile, für Zusammenfassung und untere Leiste. */
-export function OverallStatus({ checks, empty }: { checks: CheckResult[]; empty: boolean }) {
-  if (empty) return <span className="text-sm text-ink-3">{builder.noParts}</span>;
+/** Status in einer Zeile, für Prüfung, Zusammenfassung und untere Leiste. */
+export function OverallStatus({ checks, className = "text-sm" }: { checks: CheckResult[]; className?: string }) {
   const status = overallStatus(checks);
   const count = checks.filter((check) => check.status === status).length;
   return (
-    <span className="inline-flex items-center gap-2 text-sm font-medium">
+    <span className={`inline-flex items-center gap-2 font-medium ${className}`}>
       <StatusIcon status={status} />
       {builder.overall[status](count)}
     </span>
   );
 }
 
-export function CompatPanel({ checks, parts }: { checks: CheckResult[]; parts: { part: Part; quantity: number }[] }) {
-  const problems = checks.filter((check) => check.status !== "compatible" && check.status !== "info");
+interface Props {
+  checks: CheckResult[];
+  parts: { part: Part; quantity: number }[];
+  problems: { check: CheckResult; solveIn: Category }[];
+  onShow: (category: Category) => void;
+}
+
+export function CompatPanel({ checks, parts, problems, onShow }: Props) {
   const notes = checks.filter((check) => check.status === "info");
   const clearances = checks.filter((check) => check.clearance);
   const { loadW, recommendedW } = estimatePower(parts);
 
   return (
-    <section aria-labelledby="compat-title" className="space-y-3">
-      <h3 id="compat-title" className="text-sm font-medium">
-        {builder.compatibility}
-      </h3>
-      <p role="status">
-        <OverallStatus checks={checks} empty={parts.length === 0} />
-      </p>
-      {problems.map((check) => (
-        <CheckMessage key={check.id} status={check.status} message={check.message} />
-      ))}
-      {clearances.length > 0 && (
-        <div className="space-y-2">
-          <h4 className="text-sm text-ink-3">{builder.clearances}</h4>
-          {clearances.map((check) => (
-            <MassLine key={check.id} {...check.clearance!} />
+    <section id="kompatibilitaet" tabIndex={-1} aria-labelledby="compat-title" className="scroll-mt-4 space-y-4">
+      <div>
+        <h2 id="compat-title" className="text-lg font-medium">
+          {builder.compatibility}
+        </h2>
+        <p role="status" className="mt-1">
+          <OverallStatus checks={checks} />
+        </p>
+      </div>
+      {problems.length > 0 && (
+        <ul className="divide-y divide-line border-y border-line">
+          {problems.map(({ check, solveIn }) => (
+            <li key={check.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
+              <div className="min-w-0 flex-[1_1_16rem]">
+                <CheckMessage status={check.status} message={check.message} />
+              </div>
+              <button
+                type="button"
+                className="btn ml-auto"
+                aria-label={(check.status === "unknown" ? builder.lookAt : builder.solveAt)(categoryNames[solveIn])}
+                onClick={() => onShow(solveIn)}
+              >
+                {check.status === "unknown" ? builder.look : builder.solve}
+              </button>
+            </li>
           ))}
+        </ul>
+      )}
+      {clearances.length > 0 && (
+        <div>
+          <h3 className="text-sm text-ink-3">{builder.clearances}</h3>
+          <div className="mt-2 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            {clearances.map((check) => (
+              <MassLine key={check.id} {...check.clearance!} />
+            ))}
+          </div>
         </div>
       )}
       {loadW !== null && recommendedW !== null && (
         <p className="text-sm text-ink-2">{builder.power(loadW, recommendedW)}</p>
       )}
       {notes.length > 0 && (
-        <details>
-          <summary className="flex min-h-11 items-center text-sm text-ink-2">{builder.notes(notes.length)}</summary>
+        <details className="group">
+          <DisclosureSummary>{builder.notes(notes.length)}</DisclosureSummary>
           <div className="space-y-2">
             {notes.map((check) => (
               <CheckMessage key={check.id} status={check.status} message={check.message} />

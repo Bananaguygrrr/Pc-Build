@@ -1,4 +1,4 @@
-import { MULTI_CATEGORIES, type BuildItem, type Part } from "@/domain/types";
+import { MULTI_CATEGORIES, type BuildItem, type Category, type Part } from "@/domain/types";
 
 export const MAX_QUANTITY = 8;
 
@@ -45,5 +45,18 @@ export function withParts(items: BuildItem[], parts: Map<string, Part>): { part:
   return items.flatMap((item) => {
     const part = parts.get(item.slug);
     return part ? [{ part, quantity: item.quantity }] : [];
+  });
+}
+
+/** Ein Build von aussen (Link): nur bekannte Teile, je Einzel-Kategorie das erste, Mengen begrenzt. */
+export function normalizeBuild(items: BuildItem[], parts: Map<string, Part>): BuildItem[] {
+  const single = new Set<Category>();
+  return items.flatMap(({ slug, quantity }) => {
+    const part = parts.get(slug);
+    if (!part) return [];
+    if (MULTI_CATEGORIES.has(part.category)) return [{ slug, quantity: Math.min(quantity, MAX_QUANTITY) }];
+    if (single.has(part.category)) return [];
+    single.add(part.category);
+    return [{ slug, quantity: 1 }];
   });
 }

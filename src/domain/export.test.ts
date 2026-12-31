@@ -40,4 +40,18 @@ describe("Text-Export", () => {
     const text = buildTextExport([{ ...row, priceRappen: null, shippingRappen: null }]);
     expect(text).toContain("Brack, Preis unbekannt, Versand unbekannt");
   });
+
+  it("bezeichnet eine Summe ohne alle Teile als Teilsumme", () => {
+    const missing: ExportRow = { ...row, shop: null, priceRappen: null, shippingRappen: null, url: null };
+    const text = buildTextExport([row, missing]);
+    expect(text).toContain("kein Angebot");
+    expect(text).toContain("Teilsumme inklusive Versand, es fehlt 1 Teil ohne Angebot: CHF 210.00");
+    expect(buildCsvExport([row, missing])).toContain('"Teilsumme inklusive Versand, es fehlt 1 Teil ohne Angebot"');
+    expect(buildTextExport([missing])).not.toContain("summe");
+  });
+
+  it("nennt die Summe eines unvollständigen Builds Teilsumme", () => {
+    expect(buildTextExport([row], true)).toContain("Teilsumme inklusive Versand, der Build ist unvollständig: CHF 210.00");
+    expect(buildCsvExport([row], true)).toContain('"Teilsumme inklusive Versand, der Build ist unvollständig"');
+  });
 });

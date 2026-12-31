@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Link2 } from "lucide-react";
+import { Download, Link2, Save } from "lucide-react";
 import { useState } from "react";
 import { partName } from "@/components/shared/specs";
 import { buildCsvExport, buildTextExport, type ExportRow } from "@/domain/export";
@@ -43,10 +43,12 @@ interface Props {
   basket: Basket;
   shops: Shop[];
   parts: Map<string, Part>;
+  /** Im Build fehlen noch Kategorien, die Summe im Export ist dann eine Teilsumme. */
+  incomplete: boolean;
   incompatible: boolean;
 }
 
-export function ShareExport({ items, basket, shops, parts, incompatible }: Props) {
+export function ShareExport({ items, basket, shops, parts, incomplete, incompatible }: Props) {
   const [shared, setShared] = useState<{ link: string; copied: boolean } | null>(null);
 
   async function copy() {
@@ -60,10 +62,32 @@ export function ShareExport({ items, basket, shops, parts, incompatible }: Props
 
   return (
     <div className="space-y-2">
-      <button type="button" className="btn btn-primary w-full" onClick={copy}>
-        <Link2 aria-hidden size={16} strokeWidth={1.5} />
-        {builder.share}
-      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className="btn btn-primary px-2!" onClick={copy}>
+          <Link2 aria-hidden size={16} strokeWidth={1.5} className="max-[374px]:hidden" />
+          {builder.share}
+        </button>
+        <button type="button" className="btn px-2!" onClick={() => document.getElementById("build-name")?.focus()}>
+          <Save aria-hidden size={16} strokeWidth={1.5} className="max-[374px]:hidden" />
+          {builder.saveBuild}
+        </button>
+        <button
+          type="button"
+          className="btn px-2!"
+          onClick={() => download("pc-build.txt", "text/plain", buildTextExport(rows(basket, shops, parts), incomplete))}
+        >
+          <Download aria-hidden size={16} strokeWidth={1.5} className="max-[374px]:hidden" />
+          {builder.exportText}
+        </button>
+        <button
+          type="button"
+          className="btn px-2!"
+          onClick={() => download("pc-build.csv", "text/csv", buildCsvExport(rows(basket, shops, parts), incomplete))}
+        >
+          <Download aria-hidden size={16} strokeWidth={1.5} className="max-[374px]:hidden" />
+          {builder.exportCsv}
+        </button>
+      </div>
       <p role="status" className="text-sm text-ink-2 empty:hidden">
         {shared && (shared.copied ? builder.copied : builder.copyFailed)}
       </p>
@@ -77,26 +101,6 @@ export function ShareExport({ items, basket, shops, parts, incompatible }: Props
         />
       )}
       {shared && incompatible && <p className="text-sm text-fair">{builder.shareIncompatible}</p>}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          className="btn"
-         
-          onClick={() => download("pc-build.txt", "text/plain", buildTextExport(rows(basket, shops, parts)))}
-        >
-          <Download aria-hidden size={16} strokeWidth={1.5} />
-          {builder.exportText}
-        </button>
-        <button
-          type="button"
-          className="btn"
-         
-          onClick={() => download("pc-build.csv", "text/csv", buildCsvExport(rows(basket, shops, parts)))}
-        >
-          <Download aria-hidden size={16} strokeWidth={1.5} />
-          {builder.exportCsv}
-        </button>
-      </div>
     </div>
   );
 }

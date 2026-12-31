@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Part } from "@/domain/types";
-import { MAX_QUANTITY, putPart, sameBuild, setQuantity } from "./items";
+import { MAX_QUANTITY, normalizeBuild, putPart, sameBuild, setQuantity } from "./items";
 
 const part = (slug: string, category: Part["category"]) => ({ slug, category }) as Part;
 const parts = new Map(
@@ -27,6 +27,23 @@ describe("putPart", () => {
       { slug: "ssd-b", quantity: 1 },
     ];
     expect(putPart(items, parts, get("ssd-b"), "ssd-a")).toEqual([{ slug: "ssd-b", quantity: 1 }]);
+  });
+});
+
+describe("normalizeBuild", () => {
+  it("behält bekannte Teile, je Einzel-Kategorie eines, und begrenzt die Mengen", () => {
+    const items = [
+      { slug: "cpu-a", quantity: 3 },
+      { slug: "weg", quantity: 1 },
+      { slug: "cpu-b", quantity: 1 },
+      { slug: "ssd-a", quantity: 16 },
+      { slug: "ssd-b", quantity: 2 },
+    ];
+    expect(normalizeBuild(items, parts)).toEqual([
+      { slug: "cpu-a", quantity: 1 },
+      { slug: "ssd-a", quantity: MAX_QUANTITY },
+      { slug: "ssd-b", quantity: 2 },
+    ]);
   });
 });
 

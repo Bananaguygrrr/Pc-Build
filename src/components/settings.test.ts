@@ -1,7 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { parseSettings } from "./settings";
+import { addSavedBuild, MAX_SAVED_BUILDS, parseSettings, restoreSavedBuild, type SavedBuild } from "./settings";
 
 const item = { slug: "amd-ryzen-7-7800x3d", quantity: 1 };
+const build = (id: string, name = id): SavedBuild => ({ id, name, items: [item], savedAt: "2026-12-31T10:00:00Z" });
+
+describe("gespeicherte Builds", () => {
+  it("legt neue zuoberst ab und ersetzt gleichnamige", () => {
+    const saved = addSavedBuild([build("1", "A"), build("2", "B")], build("3", "B"));
+    expect(saved?.map((entry) => entry.id)).toEqual(["3", "1"]);
+  });
+
+  it("nimmt bei voller Liste nur noch gleichnamige an", () => {
+    const full = Array.from({ length: MAX_SAVED_BUILDS }, (_, i) => build(String(i)));
+    expect(addSavedBuild(full, build("neu"))).toBeNull();
+    expect(addSavedBuild(full, build("neu", "0"))).toHaveLength(MAX_SAVED_BUILDS);
+  });
+
+  it("stellt einen gelöschten an seiner Stelle wieder her", () => {
+    const restored = restoreSavedBuild([build("1"), build("3")], build("2"), 1);
+    expect(restored.map((entry) => entry.id)).toEqual(["1", "2", "3"]);
+    expect(restoreSavedBuild(restored, build("2"), 1)).toHaveLength(3);
+  });
+});
 
 describe("gespeicherte Einstellungen", () => {
   it("übernimmt das bisherige Format", () => {

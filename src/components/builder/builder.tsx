@@ -1,257 +1,350 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { updateSettings, useSettings } from "@/components/settings";
-import { LocationFilters } from "@/components/shared/location-filters";
-import { COUNTRY } from "@/components/shared/offers";
-import { starterBuilds } from "@/data/starter-builds";
-import { calculateBuild } from "@/domain/build-totals";
-import { checkCompatibility } from "@/domain/compatibility";
-import { filterOffers } from "@/domain/location";
-import { CATEGORIES, type BuildItem, type Catalog, type Category, type Part } from "@/domain/types";
-import { categoryNames } from "@/i18n/de";
+import { useState } from "react";
+import { MARK_STORED_BUILD } from "@/components/settings";
+import { partName } from "@/components/shared/specs";
+import { encodeBuild } from "@/domain/share";
+import {
+  CATEGORIES,
+  type Branch,
+  type BuildItem,
+  type Category,
+  type Part,
+  type Shop,
+  type SwapSuggestion,
+} from "@/domain/types";
 import { builder } from "@/i18n/de/builder";
+import { catalog as catalogTexts } from "@/i18n/de/catalog";
 import { formatChf } from "@/i18n/format";
 import { Build3DView } from "./build-3d-view";
-import { CategoryNav } from "./category-nav";
 import { CompatPanel, OverallStatus } from "./compat-panel";
 import { FavoriteForm } from "./favorite-form";
-import { putPart, removePart, setQuantity, withParts } from "./items";
+import { focusLater } from "./focus";
+import { putPart, removePart, setQuantity } from "./items";
+import { PartList } from "./part-list";
 import { Picker } from "./picker";
-import { OrderList, VariantList, basketAmount, isPriced, variantsOf } from "./purchase";
+import { OrderList, VariantList } from "./purchase";
+import { SavedBuilds } from "./saved-builds";
 import { ShareExport } from "./share-export";
 import { SharedNotice } from "./shared-notice";
-import { Slot } from "./slot";
+import { PartsSkeleton } from "./skeleton";
+import { StartBuilds } from "./start-builds";
+import { Summary } from "./summary";
+import { CheaperSwaps } from "./swaps";
+import { useBuildData } from "./use-build-data";
+import { useBuildUndo, type Place } from "./use-build-undo";
+import { basketPrice, priceLabel, variantsOf, type StarterSummary } from "./view";
 
-const MODES = [
-  { guided: false, label: builder.modeList },
-  { guided: true, label: builder.modeGuided },
-];
+interface Props {
+  shops: Shop[];
+  branches: Branch[];
+  starters: StarterSummary[];
+  shared: BuildItem[] | null;
+}
 
-const setItems = (change: (items: BuildItem[]) => BuildItem[]) =>
-  updateSettings((current) => ({ items: change(current.items) }));
-
-export function Builder({ catalog, shared }: { catalog: Catalog; shared: BuildItem[] | null }) {
-  const { entries, shops, branches } = catalog;
-  const settings = useSettings();
-  const { filters, location, favorite } = settings;
+export function Builder({ shops, branches, starters, shared }: Props) {
   const [guided, setGuided] = useState(false);
-  const [active, setActive] = useState<Category>("cpu");
+  // Auf dem Handy die aufgeklappte Kategorie, in «Schritt für Schritt» der aktuelle Schritt.
+  const [open, setOpen] = useState<Category | null>(null);
   const [picker, setPicker] = useState<{ category: Category; replaces?: string } | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
+  const data = useBuildData({ shops, branches, shared, picking: picker?.category ?? null });
+  const { settings, view, items, parts, buildParts, checks, prices } = data;
+  const { change, notice } = useBuildUndo(settings.items);
 
-  const parts = useMemo(() => new Map<string, Part>(entries.map(({ part }) => [part.slug, part])), [entries]);
-  const filtered = useMemo(
-    () =>
-      new Map(
-        entries.map((entry) => [
-          entry.part.slug,
-          { ...entry, offers: filterOffers(entry.offers, filters, { shops, branches, location, country: COUNTRY }) },
-        ]),
-      ),
-    [entries, filters, location, shops, branches],
-  );
-
-  const items = settings.items.filter((item) => parts.has(item.slug));
-  const chosenParts = withParts(items, parts);
-  const checks = checkCompatibility(chosenParts);
-  const prices = calculateBuild(
-    items.map((item) => ({ ...item, offers: filtered.get(item.slug)!.offers })),
-    shops,
-    favorite,
-  );
-  const variants = variantsOf(prices, shops, favorite);
+  const filled = view === "build" && items.length > 0;
+  const blank = view === "empty" || view === "pending";
+  // Ist ein Build gespeichert, ist der leere Zustand vor der Hydration falsch.
+  const stored = view === "pending" ? "in-data-build:hidden" : "";
+  const unknown = data.ready ? settings.items.length - items.length : 0;
+  const variants = variantsOf(prices, shops, settings.favorite);
   const variant = variants.find((candidate) => candidate.id === variantId) ?? variants[0]!;
   const { basket } = variant;
+  const incomplete = checks.some((check) => check.id === "missing-parts");
+  const price = filled ? basketPrice(basket, incomplete) : null;
+  const step = open ?? "cpu";
 
-  const incompatible = checks.filter((check) => check.status === "incompatible");
-  const filledCategories = new Set(chosenParts.map(({ part }) => part.category));
-  const brokenCategories = new Set(incompatible.flatMap((check) => check.categories));
-  const step = CATEGORIES.indexOf(active);
-  const previous = CATEGORIES[step - 1];
-  const next = CATEGORIES[step + 1];
+  const nameOf = (slug: string) => {
+    const part = parts.get(slug);
+    return part ? partName(part) : slug;
+  };
 
-  function goTo(category: Category) {
-    setActive(category);
-    requestAnimationFrame(() => document.getElementById(`slot-${category}`)?.focus());
+  function load(next: BuildItem[], message: string, focus = true) {
+    change(next, { place: "build", message, focus });
+    setOpen(null);
   }
 
+  function replace(part: Part, outgoing: string | undefined, place: Place) {
+    const next = putPart(settings.items, parts, part, outgoing);
+    const removed = settings.items.find((item) => !next.some((other) => other.slug === item.slug));
+    change(next, removed && { place, message: builder.replaced(nameOf(removed.slug), partName(part)), focus: true });
+  }
+
+  function applySwap(swap: SwapSuggestion, place: Place) {
+    const part = parts.get(swap.to);
+    if (part) replace(part, swap.from, place);
+  }
+
+  function show(category: Category) {
+    setOpen(category);
+    focusLater(`slot-${category}`);
+  }
+
+  function toggleGuided() {
+    if (!guided) setOpen(CATEGORIES.find((category) => !data.filledCategories.has(category)) ?? "cpu");
+    setGuided(!guided);
+  }
+
+  const rows = (
+    <PartList
+      basket={filled ? basket : null}
+      parts={parts}
+      shops={shops}
+      checks={checks}
+      problems={data.problems}
+      fixes={data.fixes}
+      guided={guided}
+      open={open}
+      notice={notice}
+      missingNote={(slug) =>
+        data.missingNote(slug, variant.shopId && (shops.find((shop) => shop.id === variant.shopId)?.name ?? ""))
+      }
+      onToggle={(category) => setOpen(!guided && open === category ? null : category)}
+      onShow={show}
+      onPick={(category, replaces) => setPicker({ category, replaces })}
+      onAlternative={(category) =>
+        setPicker({ category, replaces: items.find((item) => buildParts.get(item.slug)?.category === category)?.slug })
+      }
+      onApply={applySwap}
+      onRemove={(category, slug) =>
+        change(removePart(settings.items, slug), {
+          place: category,
+          message: builder.removed(nameOf(slug)),
+          focus: true,
+        })
+      }
+      onQuantity={(slug, quantity) => change(setQuantity(settings.items, slug, quantity))}
+    />
+  );
+
   return (
-    <div>
-      <h1 className="max-w-2xl text-[28px] leading-tight font-medium text-balance sm:text-4xl">{builder.title}</h1>
-      <p className="mt-3 mb-8 max-w-xl text-ink-2">{builder.intro}</p>
+    <div suppressHydrationWarning>
+      {/* Markiert vor der Hydration, ob ein Build gespeichert ist. */}
+      {!data.hydrated && <script dangerouslySetInnerHTML={{ __html: MARK_STORED_BUILD }} />}
+      <h1 className="text-2xl leading-tight font-medium sm:text-3xl lg:text-4xl">{builder.title}</h1>
+      {blank && <p className={`mt-1 text-ink-2 ${stored}`}>{builder.intro}</p>}
 
-      {shared && <SharedNotice shared={shared} parts={parts} />}
-
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-        <section aria-labelledby="parts-title" className="min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="parts-title" className="text-lg font-medium">
-              {builder.partsHeading}
-            </h2>
-            <div role="group" aria-label={builder.modeLabel} className="flex gap-1">
-              {MODES.map((mode) => (
-                <button
-                  key={mode.label}
-                  type="button"
-                  aria-pressed={guided === mode.guided}
-                  className="btn aria-pressed:border-accent aria-pressed:bg-raised"
-                  onClick={() => setGuided(mode.guided)}
-                >
-                  {mode.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {items.length === 0 ? (
-            <div className="mt-4 rounded-panel border border-line bg-surface p-4">
-              <p className="text-sm text-ink-2">{builder.emptyHint}</p>
-              <button type="button" className="btn btn-primary mt-3" onClick={() => setItems(() => starterBuilds[0]!.items)}>
-                {builder.loadExample}
+      <div className="mt-4 grid gap-8 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
+          {shared && (
+            <SharedNotice
+              key={encodeBuild(shared)}
+              shared={shared}
+              parts={buildParts}
+              ready={data.ready}
+              onLoad={(next, focus) => load(next, builder.sharedLoaded, focus)}
+            />
+          )}
+          {notice("build")}
+          {unknown > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-fair">{builder.unknownParts(unknown)}</p>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => change(items, { place: "build", message: builder.removedUnknown, focus: true })}
+              >
+                {builder.removeUnknown}
               </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              className="btn mt-4"
-              onClick={() => window.confirm(builder.clearConfirm) && setItems(() => [])}
-            >
-              {builder.clear}
-            </button>
+          )}
+          {blank && (
+            <div className={`space-y-8 pb-4 ${stored}`}>
+              <SavedBuilds current={[]} onLoad={(saved) => load(saved.items, builder.loaded(saved.name))} />
+              <StartBuilds
+                builds={starters}
+                shops={shops}
+                budgetRappen={settings.budgetRappen}
+                onLoad={(starter) => load(starter.items, builder.loaded(starter.name))}
+              />
+            </div>
           )}
 
-          <CategoryNav
-            active={active}
-            filled={filledCategories}
-            broken={brokenCategories}
-            onSelect={setActive}
-            className={`mt-4 ${guided ? "" : "lg:hidden"}`}
-          />
-          {guided && <p className="mt-4 text-sm text-ink-3">{builder.step(step + 1, CATEGORIES.length)}</p>}
-
-          <ul className="mt-2 divide-y divide-line">
-            {CATEGORIES.map((category) => (
-              <li key={category} className={`py-4 ${category === active ? "" : guided ? "hidden" : "hidden lg:block"}`}>
-                <Slot
-                  category={category}
-                  chosen={basket.lines.flatMap(({ slug, quantity, offer }) => {
-                    const part = parts.get(slug)!;
-                    return part.category === category ? [{ part, quantity, offer }] : [];
-                  })}
-                  problems={incompatible.filter((check) => check.categories.includes(category))}
-                  shops={shops}
-                  explain={guided}
-                  onPick={(replaces) => setPicker({ category, replaces })}
-                  onRemove={(slug) => {
-                    setItems((current) => removePart(current, slug));
-                    goTo(category);
-                  }}
-                  onQuantity={(slug, quantity) => setItems((current) => setQuantity(current, slug, quantity))}
-                />
-              </li>
-            ))}
-          </ul>
-
-          {guided && (
-            <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-4">
-              <button type="button" className="btn" disabled={!previous} onClick={() => previous && goTo(previous)}>
-                {builder.back}
-              </button>
-              {next ? (
-                <button type="button" className="btn btn-primary" onClick={() => goTo(next)}>
-                  {builder.next(categoryNames[next])}
+          <section aria-labelledby="parts-title">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="parts-title" tabIndex={-1} className="scroll-mt-4 text-lg font-medium">
+                {view === "pending" ? (
+                  <>
+                    <span className="in-data-build:hidden">{builder.ownHeading}</span>
+                    <span className="hidden in-data-build:inline">{builder.partsHeading}</span>
+                  </>
+                ) : view === "empty" ? (
+                  builder.ownHeading
+                ) : (
+                  builder.partsHeading
+                )}
+              </h2>
+              <div className="ml-auto">
+                <button
+                  type="button"
+                  aria-pressed={guided}
+                  className="btn aria-pressed:border-accent aria-pressed:bg-raised"
+                  onClick={toggleGuided}
+                >
+                  {builder.guided}
                 </button>
+              </div>
+            </div>
+            {guided && (
+              <p className="mt-2 text-sm text-ink-3">{builder.step(CATEGORIES.indexOf(step) + 1, CATEGORIES.length)}</p>
+            )}
+            <div className="mt-2">
+              {view === "loading" ? (
+                <>
+                  <p role="status" className="sr-only">
+                    {catalogTexts.loading}
+                  </p>
+                  <PartsSkeleton />
+                </>
+              ) : view === "failed" ? (
+                <div role="alert" className="space-y-3 rounded-panel border border-line bg-surface p-4">
+                  <p className="text-sm">{catalogTexts.loadFailed}</p>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      data.build.retry();
+                      focusLater("parts-title");
+                    }}
+                  >
+                    {catalogTexts.retry}
+                  </button>
+                </div>
+              ) : view === "pending" ? (
+                <>
+                  <div className="in-data-build:hidden">{rows}</div>
+                  <div className="hidden in-data-build:block">
+                    <PartsSkeleton />
+                  </div>
+                </>
               ) : (
-                <a href="#zusammenfassung" className="btn btn-primary">
-                  {builder.finish}
-                </a>
+                rows
               )}
             </div>
-          )}
-          <Build3DView parts={chosenParts} checks={checks} />
-        </section>
-
-        <aside
-          id="zusammenfassung"
-          aria-labelledby="summary-title"
-          className="space-y-6 rounded-panel border border-line bg-surface p-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto"
-        >
-          <div>
-            <h2 id="summary-title" className="text-sm text-ink-2">
-              {builder.summaryHeading}
-            </h2>
-            {items.length > 0 && !isPriced(basket) && <p className="mt-2 text-sm text-fair">{builder.noOffer}</p>}
-            {isPriced(basket) && (
-              <>
-                <p className="mt-2 text-sm text-ink-3">
-                  {basket.totalRappen === null ? builder.itemsOnly : builder.total}
-                </p>
-                <p className="text-[32px] leading-10 font-medium">{basketAmount(basket)}</p>
-                <p className="text-sm text-ink-3">
-                  {basket.shippingRappen === null
-                    ? builder.shippingUnknown
-                    : basket.shippingRappen === 0
-                      ? builder.shippingFree
-                      : builder.shippingIncluded(formatChf(basket.shippingRappen))}
-                </p>
-                {basket.missingSlugs.length > 0 && (
-                  <p className="text-sm text-fair">{builder.soFar(basket.missingSlugs.length)}</p>
-                )}
-              </>
+            {view === "build" && (
+              <div className="flex justify-end border-t border-line pt-2">
+                <button type="button" className="btn" onClick={() => load([], builder.cleared)}>
+                  {builder.clear}
+                </button>
+              </div>
             )}
-            <p className="mt-1 text-xs text-ink-3">{builder.vat}</p>
-          </div>
+            <Build3DView parts={data.chosenParts} checks={checks} />
+          </section>
+        </div>
 
-          <CompatPanel checks={checks} parts={chosenParts} />
-
-          {items.length > 0 && (
-            <>
-              <VariantList variants={variants} selected={variant.id} parts={parts} shops={shops} onSelect={setVariantId} />
-              <OrderList basket={basket} shops={shops} parts={parts} />
+        <Summary
+          basket={filled ? basket : null}
+          variantLabel={variant.label}
+          mix={variant.id === "mix" ? null : prices.cheapestMix}
+          checks={filled ? checks : []}
+          view={view}
+          actions={
+            filled && (
               <ShareExport
+                key={encodeBuild(items)}
                 items={items}
                 basket={basket}
                 shops={shops}
-                parts={parts}
-                incompatible={incompatible.length > 0}
+                parts={buildParts}
+                incomplete={incomplete}
+                incompatible={checks.some((check) => check.status === "incompatible")}
               />
-            </>
-          )}
+            )
+          }
+          className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:[@media(min-height:44rem)]:sticky lg:[@media(min-height:44rem)]:top-4"
+        />
 
-          <FavoriteForm shops={shops} />
-          <div className="border-t border-line pt-4">
-            <LocationFilters />
+        {filled && (
+          <div className="min-w-0 space-y-8 lg:col-start-1 lg:row-start-2">
+            <CompatPanel checks={checks} parts={data.chosenParts} problems={data.problems} onShow={show} />
+            {(data.cheaper.length > 0 || data.compared.failed || notice("swaps")) && (
+              <CheaperSwaps
+                swaps={data.cheaper}
+                parts={parts}
+                notice={notice("swaps")}
+                failed={data.compared.failed}
+                onRetry={data.compared.retry}
+                onApply={(swap) => applySwap(swap, "swaps")}
+              />
+            )}
+            <div className="space-y-4">
+              <VariantList
+                variants={variants}
+                selected={variant.id}
+                mix={prices.cheapestMix}
+                parts={buildParts}
+                shops={shops}
+                onSelect={setVariantId}
+              />
+              <FavoriteForm shops={shops} />
+            </div>
+            <OrderList basket={basket} shops={shops} parts={buildParts} />
+            <SavedBuilds current={items} onLoad={(saved) => load(saved.items, builder.loaded(saved.name))} />
           </div>
-        </aside>
+        )}
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-line-strong bg-raised px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:hidden">
-        <div>
-          {items.length > 0 && <p className="text-lg font-medium">{basketAmount(basket)}</p>}
-          <OverallStatus checks={checks} empty={items.length === 0} />
+      {filled && (
+        <div
+          data-bottom-bar
+          className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-line-strong bg-raised px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:hidden"
+        >
+          <div className="min-w-0">
+            <p className="text-lg font-medium">
+              <span className="whitespace-nowrap max-[374px]:text-base">
+                {price ? formatChf(price.rappen) : builder.noAmount}
+              </span>
+              {price && (price.partial || !price.withShipping) && (
+                <span className="ml-2 text-xs font-normal text-fair">{priceLabel(price)}</span>
+              )}
+            </p>
+            <OverallStatus checks={checks} className="text-xs" />
+          </div>
+          <a href="#zusammenfassung" className="btn shrink-0 px-3!">
+            {builder.summaryHeading}
+          </a>
         </div>
-        <a href="#zusammenfassung" className="btn">
-          {builder.overview}
-        </a>
-      </div>
+      )}
 
       {picker && (
         <Picker
           category={picker.category}
           replaces={picker.replaces}
-          entries={[...filtered.values()].filter(({ part }) => part.category === picker.category)}
-          failed={false}
-          onRetry={() => {}}
+          entries={
+            data.ready && !data.picked.loading && !data.picked.failed
+              ? [...data.filtered.values()].filter(({ part }) => part.category === picker.category)
+              : null
+          }
+          failed={data.build.failed || data.picked.failed}
+          onRetry={() => {
+            data.build.retry();
+            data.picked.retry();
+          }}
           items={items}
           parts={parts}
           shops={shops}
-          onSelect={(part) => setItems((current) => putPart(current, parts, part, picker.replaces))}
+          onSelect={(part) => {
+            replace(part, picker.replaces, picker.category);
+            setOpen(picker.category);
+          }}
           onClose={() => {
             setPicker(null);
-            // Der Auslöser verschwindet, wenn ein leerer Platz gefüllt wurde.
+            // Der Auslöser verschwindet oder ist auf dem Desktop versteckt, wenn ein leerer Platz gefüllt wurde.
             requestAnimationFrame(() => {
-              if (document.activeElement === document.body) document.getElementById(`slot-${picker.category}`)?.focus();
+              const active = document.activeElement;
+              if (!(active instanceof HTMLElement) || active.offsetParent === null) {
+                document.getElementById(`slot-${picker.category}`)?.focus();
+              }
             });
           }}
         />
