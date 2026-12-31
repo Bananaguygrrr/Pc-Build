@@ -84,7 +84,7 @@ Adresse und offene Felder jedes geprüften Teils stehen in `VERIFIED` in `src/da
 - Intel Core Ultra 7 265K, Gigabyte B650 Eagle AX, die vier Kingston-Kits, Crucial T500, Corsair RM850e und RM850x, Noctua NH-D15: Diese Hersteller lehnen automatische Abrufe ab. Das wurde nicht umgangen.
 - Seasonic Focus GX-850 V4: Das Datenblatt der Serie nennt die Revision V4 nicht.
 
-Im Builder steht bei der Kompatibilität, welche gewählten Teile ungeprüft sind.
+Im Builder steht bei der Kompatibilität, welche gewählten Teile ungeprüft sind. Bei abgeglichenen Teilen nennt er die unbestätigten Werte, auf die sich eine Prüfung stützt, etwa die Leistungsaufnahme der AMD-Prozessoren.
 
 ### Echte Preisquellen
 
@@ -121,7 +121,7 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 
 - **Netzteil:** Last = Prozessor + Grafikkarte + 150 W für den Rest, plus 20 % Reserve. Fehlt die maximale Leistungsaufnahme des Prozessors, bleibt die Last unbekannt.
 - **Ohne Grafikkarte:** Dann braucht das Mainboard einen Bildausgang. Beim Gigabyte B650 Eagle AX ist er nicht erfasst, solche Builds zeigen deshalb «Nicht alles prüfbar».
-- **Bedingungen des Gehäuses:** Das Fractal North bietet mit seitlicher Lüfterhalterung 145 statt 170 mm Kühlerhöhe und mit zwei Festplattenschlitten 155 statt 255 mm für das Netzteil. Ein Teil, das nur ohne diesen Aufbau passt, ergibt eine Warnung.
+- **Bedingungen des Gehäuses:** Das Fractal North bietet mit seitlicher Lüfterhalterung 145 statt 170 mm Kühlerhöhe und mit zwei Festplattenschlitten 155 statt 255 mm für das Netzteil. Ein Teil, das nur ohne diesen Aufbau passt, ergibt eine Warnung. NZXT H5 Flow und Lian Li O11 nehmen E-ATX nur bis 277 und 280 mm Breite, das O11 den 420-mm-Radiator nur mit zusätzlicher Halterung.
 - **Netzteil-Empfehlung:** Es gilt die Angabe des Kartenherstellers. ASUS rechnet dabei mit übertakteter Karte und übertaktetem Prozessor, die Werte sind deshalb höher als beim Chiphersteller.
 - **Start-Builds:** Alle Teile schwarz und ohne Beleuchtung, ausser der Wasserkühlung. Beim unbeleuchteten schwarzen Luftkühler im Katalog (Dark Rock Pro 6) nennt auch die Herstellerseite keine RAM-Höhe, ein Start-Build hätte damit eine offene Prüfung. Bei der Wasserkühlung ragt der Kühlkopf in der Regel nicht über die Module; die Website nennt das als Hinweis.
 - **«Nur passende»** ist in der Auswahl anfangs aus. Unpassende Teile stehen mit Begründung am Ende.
@@ -139,7 +139,7 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 ## Grenzen
 
 - Nicht geprüft werden BIOS-Version, Platz für Kabel, Kühlleistung, Lautstärke und Spieleleistung.
-- Ebenfalls nicht geprüft: die Breite von E-ATX-Mainboards (NZXT und Lian Li nennen eine Grenze, im Katalog gibt es kein solches Board) und ob ein Radiator oben flachen Arbeitsspeicher verlangt.
+- Ebenfalls nicht geprüft: ob ein Radiator oben flachen Arbeitsspeicher verlangt.
 - Tauschvorschläge vergleichen nur erfasste Angaben, nicht etwa SSD-Tempo oder WLAN.
 - Der Hinweis «Preise vom 30.12.2026, Verlauf simuliert» in Banner und Export ist fest. Kommt eine echte Quelle dazu, muss er angepasst werden, und Teile ohne echte Quelle zeigen weiter Beispielangebote.
 - `npm audit` meldet vier mittlere Befunde in `drizzle-kit` (altes `esbuild`). Das Paket wird nur beim Entwickeln gebraucht, eine passende Korrektur gibt es noch nicht.

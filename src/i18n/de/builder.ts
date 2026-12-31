@@ -89,6 +89,7 @@ export const builder = {
 
   compatibility: "Kompatibilität",
   unverifiedParts: "Angaben nicht beim Hersteller geprüft:",
+  allValues: "alle Angaben",
   showChecks: "Prüfung ansehen",
   overall: {
     compatible: () => "Alle Prüfungen bestanden",

@@ -79,6 +79,8 @@ export const specSchemas = {
   }),
   case: z.strictObject({
     boardForms: z.array(boardForm).nullable(),
+    /** Nur wenn der Hersteller es nennt: E-ATX-Mainboards passen nur bis zu dieser Breite. */
+    eAtxMaxWidthMm: z.number().int().positive().optional(),
     psuForms: z.array(psuForm).nullable(),
     maxGpuLengthMm: int,
     /** GPU-Platz, wenn vorne ein Radiator montiert ist. */
@@ -91,6 +93,8 @@ export const specSchemas = {
     /** Nur wenn der Hersteller es nennt: Netzteillänge mit zwei Festplattenschlitten. */
     psuLengthWithTwoTraysMm: z.number().int().positive().optional(),
     radiatorSizesMm: z.array(z.number()).nullable(),
+    /** Nur wenn der Hersteller es nennt: Radiatorgrössen, die eine zusätzliche Halterung brauchen. */
+    radiatorsWithExtraBracketMm: z.array(z.number()).optional(),
     driveBays25: int,
   }),
   cooler: z.strictObject({

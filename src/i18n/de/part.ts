@@ -2,7 +2,12 @@ import type { CategorySpecs } from "@/domain/specs";
 import type { Availability, RatingColor } from "@/domain/types";
 
 /** Felder ohne eigene Zeile: interne Kennungen und Bedingungen, die beim Mass stehen. */
-type NoRow = "biosConfirmedCpus" | "coolerHeightWithSideBracketMm" | "psuLengthWithTwoTraysMm";
+type NoRow =
+  | "biosConfirmedCpus"
+  | "eAtxMaxWidthMm"
+  | "radiatorsWithExtraBracketMm"
+  | "coolerHeightWithSideBracketMm"
+  | "psuLengthWithTwoTraysMm";
 
 /** Alle angezeigten Felder. Ein neues Feld im Schema verlangt hier eine Bezeichnung. */
 type LabelKey =
@@ -92,6 +97,8 @@ export const part = {
   unconfirmedHint: "Mit «nicht bestätigt» markierte Werte waren dort nicht zu finden.",
   unverified: "Nicht geprüft",
   unverifiedText: "Masse und technische Daten sind nicht mit Angaben des Herstellers abgeglichen. Prüfe sie vor dem Kauf.",
+  eAtxUpTo: (mm: number) => `E-ATX nur bis ${mm} mm Breite`,
+  radiatorsWithExtraBracket: (sizes: number[]) => `${sizes.join(", ")} mm nur mit zusätzlicher Halterung`,
   coolerWithSideBracket: (mm: number) => `${mm} mm mit seitlicher Lüfterhalterung`,
   psuWithTwoTrays: (mm: number) => `${mm} mm mit zwei Festplattenschlitten`,
   unknown: "unbekannt",

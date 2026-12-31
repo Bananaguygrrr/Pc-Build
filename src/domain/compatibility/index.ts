@@ -4,6 +4,7 @@ import { platformRules } from "./platform";
 import { spaceRules } from "./space";
 import { supplyRules } from "./supply";
 
+export { unconfirmedInputs } from "./inputs";
 export { estimatePower } from "./power";
 
 const SEVERITY: CheckStatus[] = ["incompatible", "warning", "unknown", "info", "compatible"];

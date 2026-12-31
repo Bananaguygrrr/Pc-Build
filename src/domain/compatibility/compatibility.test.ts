@@ -322,6 +322,35 @@ describe("Gehäuse mit Bedingungen", () => {
   });
 });
 
+describe("Grenzen mancher Gehäuse", () => {
+  // Wie bei NZXT H5 Flow und Lian Li O11.
+  const wideLimit = part("case", { boardForms: ["E-ATX", "ATX"], eAtxMaxWidthMm: 277 });
+  const eAtx = (widthMm: number | null) => part("motherboard", { formFactor: "E-ATX" }, { widthMm });
+
+  it.each([
+    [277, "compatible"],
+    [330, "incompatible"],
+    [null, "unknown"],
+  ])("prüft die Breite eines E-ATX-Mainboards (%s mm: %s)", (widthMm, status) => {
+    expect(find("board-form", eAtx(widthMm), wideLimit)?.status).toBe(status);
+  });
+
+  it("nennt die Grenze und lässt ATX-Mainboards und Gehäuse ohne Grenze in Ruhe", () => {
+    expect(find("board-form", eAtx(330), wideLimit)).toMatchObject({
+      message: "Das E-ATX-Mainboard ist 330 mm breit, das Gehäuse nimmt E-ATX nur bis 277 mm auf.",
+      swap: ["motherboard", "case"],
+    });
+    expect(find("board-form", part("motherboard"), wideLimit)?.status).toBe("compatible");
+    expect(find("board-form", eAtx(330), part("case", { boardForms: ["E-ATX"] }))?.status).toBe("compatible");
+  });
+
+  it("weist auf die zusätzliche Halterung für einen Radiator hin", () => {
+    const bracket = part("case", { radiatorSizesMm: [280, 360], radiatorsWithExtraBracketMm: [360] });
+    expect(find("radiator", aio, bracket)).toMatchObject({ status: "warning", swap: ["cooler", "case"] });
+    expect(find("radiator", part("cooler", { kind: "aio", radiatorMm: 280 }), bracket)?.status).toBe("compatible");
+  });
+});
+
 describe("BIOS und Grafik", () => {
   it("weist auf fehlende BIOS-Bestätigung hin", () => {
     const board = part("motherboard", { biosConfirmedCpus: [] });

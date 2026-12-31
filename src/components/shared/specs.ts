@@ -76,8 +76,15 @@ const DIMENSION_LABELS = [
 /** Bedingungen, die der Hersteller zu einem Mass nennt. Sie stehen beim Mass, nicht in eigener Zeile. */
 function conditions(part: Part): Record<string, string | undefined> {
   if (part.category !== "case") return {};
-  const { coolerHeightWithSideBracketMm: cooler, psuLengthWithTwoTraysMm: psu } = part.specs;
+  const {
+    eAtxMaxWidthMm: eAtx,
+    radiatorsWithExtraBracketMm: bracket,
+    coolerHeightWithSideBracketMm: cooler,
+    psuLengthWithTwoTraysMm: psu,
+  } = part.specs;
   return {
+    boardForms: eAtx === undefined ? undefined : t.eAtxUpTo(eAtx),
+    radiatorSizesMm: bracket === undefined ? undefined : t.radiatorsWithExtraBracket(bracket),
     maxCoolerHeightMm: cooler === undefined ? undefined : t.coolerWithSideBracket(cooler),
     maxPsuLengthMm: psu === undefined ? undefined : t.psuWithTwoTrays(psu),
   };
@@ -86,6 +93,8 @@ function conditions(part: Part): Record<string, string | undefined> {
 /** Interne Teilekennungen, bei Luftkühlern der Radiator und die Bedingungen haben keine eigene Zeile. */
 const hidden = (part: Part, key: string) =>
   key === "biosConfirmedCpus" ||
+  key === "eAtxMaxWidthMm" ||
+  key === "radiatorsWithExtraBracketMm" ||
   key === "coolerHeightWithSideBracketMm" ||
   key === "psuLengthWithTwoTraysMm" ||
   (key === "radiatorMm" && part.category === "cooler" && part.specs.kind === "air");

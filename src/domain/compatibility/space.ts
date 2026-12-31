@@ -71,13 +71,32 @@ function boardForm({ motherboard, case: pcCase }: Build): CheckResult[] {
       }),
     ];
   }
+  if (!supported.includes(form)) {
+    return [
+      result("board-form", "incompatible", categories, text.boardFormMismatch(form, supported), {
+        fix: text.boardFormMismatchFix(form, supported),
+        swap: ["case", "motherboard"],
+      }),
+    ];
+  }
+  // Manche Gehäuse nehmen E-ATX nur bis zu einer Breite auf.
+  const limit = form === "E-ATX" ? pcCase.specs.eAtxMaxWidthMm : undefined;
+  const width = motherboard.dimensions.widthMm;
+  if (limit !== undefined && width === null) {
+    return [
+      result("board-form", "unknown", categories, text.boardWidthUnknown(limit), {
+        fix: text.boardWidthUnknownFix,
+        swap: ["motherboard", "case"],
+      }),
+    ];
+  }
   return [
-    supported.includes(form)
-      ? result("board-form", "compatible", categories, text.boardFormOk(form))
-      : result("board-form", "incompatible", categories, text.boardFormMismatch(form, supported), {
-          fix: text.boardFormMismatchFix(form, supported),
-          swap: ["case", "motherboard"],
-        }),
+    limit !== undefined && width! > limit
+      ? result("board-form", "incompatible", categories, text.boardTooWide(width!, limit), {
+          fix: text.boardTooWideFix(limit),
+          swap: ["motherboard", "case"],
+        })
+      : result("board-form", "compatible", categories, text.boardFormOk(form)),
   ];
 }
 
@@ -252,13 +271,21 @@ function radiator({ cooler, case: pcCase }: Build): CheckResult[] {
       }),
     ];
   }
+  if (!supported.includes(size)) {
+    return [
+      result("radiator", "incompatible", categories, text.radiatorMismatch(size, supported), {
+        fix: text.radiatorMismatchFix(supported),
+        swap: ["cooler", "case"],
+      }),
+    ];
+  }
   return [
-    supported.includes(size)
-      ? result("radiator", "compatible", categories, text.radiatorOk(size))
-      : result("radiator", "incompatible", categories, text.radiatorMismatch(size, supported), {
-          fix: text.radiatorMismatchFix(supported),
+    pcCase.specs.radiatorsWithExtraBracketMm?.includes(size)
+      ? result("radiator", "warning", categories, text.radiatorExtraBracket(size), {
+          fix: text.radiatorExtraBracketFix,
           swap: ["cooler", "case"],
-        }),
+        })
+      : result("radiator", "compatible", categories, text.radiatorOk(size)),
   ];
 }
 

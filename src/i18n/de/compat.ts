@@ -92,6 +92,12 @@ export const compatText = {
     supported.length
       ? `Wähle ein Gehäuse für ${form}-Mainboards oder ein Mainboard im Format ${either(supported)}.`
       : `Wähle ein Gehäuse für ${form}-Mainboards.`,
+  boardTooWide: (width: number, limit: number) =>
+    `Das E-ATX-Mainboard ist ${width} mm breit, das Gehäuse nimmt E-ATX nur bis ${limit} mm auf.`,
+  boardTooWideFix: (limit: number) => `Wähle ein Mainboard bis ${limit} mm Breite oder ein breiteres Gehäuse.`,
+  boardWidthUnknown: (limit: number) =>
+    `Das Gehäuse nimmt E-ATX nur bis ${limit} mm Breite auf, die Breite des Mainboards ist nicht erfasst.`,
+  boardWidthUnknownFix: "Prüfe die Breite des Mainboards beim Hersteller.",
   boardFormUnknown: "Der Formfaktor von Mainboard oder Gehäuse ist nicht erfasst.",
   boardFormUnknownFix: "Prüfe die unterstützten Formate in den Angaben zum Gehäuse.",
 
@@ -156,6 +162,8 @@ export const compatText = {
     supported.length
       ? `Wähle eine Wasserkühlung mit ${either(supported.map((mm) => `${mm}`))} mm Radiator oder ein anderes Gehäuse.`
       : "Wähle einen Luftkühler oder ein Gehäuse mit Radiatorplatz.",
+  radiatorExtraBracket: (size: number) => `Für den ${size}-mm-Radiator braucht das Gehäuse eine zusätzliche Halterung.`,
+  radiatorExtraBracketFix: "Prüfe, ob sie beiliegt, oder wähle einen kleineren Radiator.",
   radiatorUnknown: "Die Radiatorgrösse oder die Radiatorplätze im Gehäuse sind nicht erfasst.",
   radiatorUnknownFix: "Prüfe die Radiatorplätze in den Angaben zum Gehäuse.",
 

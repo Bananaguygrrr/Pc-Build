@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { Fragment } from "react";
 import { MassLine } from "@/components/shared/mass-line";
-import { partName } from "@/components/shared/specs";
+import { partName, specRows } from "@/components/shared/specs";
 import { CheckMessage, StatusIcon } from "@/components/shared/status";
-import { estimatePower, overallStatus } from "@/domain/compatibility";
+import { estimatePower, overallStatus, unconfirmedInputs } from "@/domain/compatibility";
 import type { Category, CheckResult, Part } from "@/domain/types";
 import { categoryNames } from "@/i18n/de";
 import { builder } from "@/i18n/de/builder";
@@ -32,7 +31,10 @@ export function CompatPanel({ checks, parts, problems, onShow }: Props) {
   const notes = checks.filter((check) => check.status === "info");
   const clearances = checks.filter((check) => check.clearance);
   // «Passt» ist nur so verlässlich wie die Angaben dahinter.
-  const unverified = parts.filter(({ part }) => !part.specsSource);
+  const unverified = parts.flatMap(({ part }) => {
+    const keys = unconfirmedInputs(part);
+    return keys?.length === 0 ? [] : [{ part, keys }];
+  });
   const { loadW, recommendedW } = estimatePower(parts);
 
   return (
@@ -45,17 +47,26 @@ export function CompatPanel({ checks, parts, problems, onShow }: Props) {
           <OverallStatus checks={checks} />
         </p>
         {unverified.length > 0 && (
-          <p className="mt-1 text-sm text-ink-3">
-            {builder.unverifiedParts}{" "}
-            {unverified.map(({ part }, index) => (
-              <Fragment key={part.slug}>
-                {index > 0 && ", "}
-                <Link href={`/teil/${part.slug}`} className="link" aria-label={`${categoryNames[part.category]}: ${partName(part)}`}>
-                  {categoryNames[part.category]}
-                </Link>
-              </Fragment>
-            ))}
-          </p>
+          <div className="mt-1 text-sm leading-6 text-ink-3">
+            <p>{builder.unverifiedParts}</p>
+            <ul>
+              {unverified.map(({ part, keys }) => {
+                // Stehen zwei Teile derselben Kategorie da, braucht es den Namen.
+                const twice = unverified.filter((other) => other.part.category === part.category).length > 1;
+                const values = keys
+                  ? specRows(part).filter((row) => keys.includes(row.key)).map((row) => row.label).join(", ")
+                  : builder.allValues;
+                return (
+                  <li key={part.slug}>
+                    <Link href={`/teil/${part.slug}`} className="link" aria-label={`${categoryNames[part.category]}: ${partName(part)}`}>
+                      {twice ? partName(part) : categoryNames[part.category]}
+                    </Link>
+                    : {values}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
       </div>
       {problems.length > 0 && (

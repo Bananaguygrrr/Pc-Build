@@ -350,12 +350,12 @@ export const parts: Part[] = [
     psuLengthWithTwoTraysMm: 155, radiatorSizesMm: [120, 140, 240, 280, 360], driveBays25: 4,
   }),
   pcCase("nzxt-h5-flow-schwarz", "NZXT", "H5 Flow Schwarz", ["5056547205854", "CC-H52FB-01"], [430, 225, 465], {
-    boardForms: ["E-ATX", "ATX", "mATX", "ITX"], psuForms: ["ATX"], maxGpuLengthMm: 410, maxGpuLengthWithFrontRadiatorMm: null,
+    boardForms: ["E-ATX", "ATX", "mATX", "ITX"], eAtxMaxWidthMm: 277, psuForms: ["ATX"], maxGpuLengthMm: 410, maxGpuLengthWithFrontRadiatorMm: null,
     maxGpuSlots: 7, maxCoolerHeightMm: 170, maxPsuLengthMm: 200, radiatorSizesMm: [120, 140, 240, 280, 360], driveBays25: 2,
   }),
   pcCase("lian-li-o11-dynamic-evo-rgb-schwarz", "Lian Li", "O11 Dynamic EVO RGB Schwarz", ["4718466014153", "O11DERGBX"], [478, 290, 471], {
-    boardForms: ["E-ATX", "ATX", "mATX", "ITX"], psuForms: ["ATX"], maxGpuLengthMm: 455, maxGpuLengthWithFrontRadiatorMm: null,
-    maxGpuSlots: 7, maxCoolerHeightMm: 167, maxPsuLengthMm: 220, radiatorSizesMm: [240, 280, 360, 420], driveBays25: 8,
+    boardForms: ["E-ATX", "ATX", "mATX", "ITX"], eAtxMaxWidthMm: 280, psuForms: ["ATX"], maxGpuLengthMm: 455, maxGpuLengthWithFrontRadiatorMm: null,
+    maxGpuSlots: 7, maxCoolerHeightMm: 167, maxPsuLengthMm: 220, radiatorSizesMm: [240, 280, 360, 420], radiatorsWithExtraBracketMm: [420], driveBays25: 8,
   }),
   pcCase("be-quiet-pure-base-501-airflow-schwarz", "be quiet!", "Pure Base 501 Airflow Schwarz", ["4260052191804", "BG074"], [450, 231, 463], {
     boardForms: ["ATX", "mATX", "ITX"], psuForms: ["ATX"], maxGpuLengthMm: 368, maxGpuLengthWithFrontRadiatorMm: null,
