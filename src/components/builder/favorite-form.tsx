@@ -1,5 +1,5 @@
 import { updateSettings, useSettings } from "@/components/settings";
-import { DEFAULT_FAVORITE_THRESHOLD } from "@/config/pricing";
+import { DEFAULT_FAVORITE_THRESHOLD, DEMO_SHOP } from "@/config/pricing";
 import type { Shop } from "@/domain/types";
 import { builder } from "@/i18n/de/builder";
 import { formatChf } from "@/i18n/format";
@@ -9,6 +9,8 @@ export function FavoriteForm({ shops }: { shops: Shop[] }) {
   const { favorite } = useSettings();
   const shop = shops.find((candidate) => candidate.id === favorite?.shopId);
   const threshold = favorite?.thresholdRappen ?? DEFAULT_FAVORITE_THRESHOLD;
+  // Der erfundene Demo-Shop ist keine Wahl, ausser er ist schon eingestellt.
+  const choices = shops.filter(({ id }) => id !== DEMO_SHOP || id === favorite?.shopId);
 
   return (
     <div>
@@ -24,7 +26,7 @@ export function FavoriteForm({ shops }: { shops: Shop[] }) {
             }}
           >
             <option value="">{builder.noFavorite}</option>
-            {shops.map(({ id, name }) => (
+            {choices.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
               </option>

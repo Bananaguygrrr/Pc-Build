@@ -109,12 +109,12 @@ export const compatText = {
   gpuLengthRadiatorUnknownFix:
     "Montiere den Radiator oben, falls das Gehäuse das zulässt, oder prüfe die Angaben zum Gehäuse.",
 
-  gpuSlotsOk: (slots: number, max: number) => `Die Grafikkarte belegt ${slots} von ${max} möglichen Slots.`,
+  gpuSlotsOk: (slots: number, max: number) => `Die Grafikkarte belegt ${slots} von ${max} möglichen Steckplätzen.`,
   gpuTooThick: (slots: number, max: number) =>
-    `Die Grafikkarte ist ${slots} Slots dick, das Gehäuse sieht höchstens ${max} vor.`,
-  gpuTooThickFix: "Wähle ein Gehäuse mit mehr Slots oder eine flachere Grafikkarte.",
+    `Die Grafikkarte belegt ${slots} Steckplätze, das Gehäuse sieht höchstens ${max} vor.`,
+  gpuTooThickFix: "Wähle ein Gehäuse mit mehr Steckplätzen oder eine flachere Grafikkarte.",
   gpuSlotsUnknown: "Die Dicke der Grafikkarte oder der Platz im Gehäuse ist nicht erfasst.",
-  gpuSlotsUnknownFix: "Prüfe die Dicke der Karte und die freien Slots in den Angaben der Hersteller.",
+  gpuSlotsUnknownFix: "Prüfe die Dicke der Karte und die freien Steckplätze in den Angaben der Hersteller.",
 
   coolerSocketOk: (socket: string) => `Der Kühler lässt sich auf dem Sockel ${socket} montieren.`,
   coolerSocketMismatch: (socket: string) => `Der Kühler hat keine Halterung für den Sockel ${socket}.`,
