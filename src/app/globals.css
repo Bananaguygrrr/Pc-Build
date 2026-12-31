@@ -57,7 +57,7 @@
   /* Die unteren Leisten dürfen fokussierte Elemente nicht verdecken. */
   @media (width < 64rem) {
     :root:has([data-bottom-bar]) {
-      scroll-padding-bottom: 96px;
+      scroll-padding-bottom: 112px;
     }
   }
 
