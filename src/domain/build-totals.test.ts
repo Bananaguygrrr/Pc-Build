@@ -146,6 +146,22 @@ describe("Lieblingsshop", () => {
     expect(preferred?.lines.map((l) => l.offer?.shopId)).toEqual(["a", "b"]);
   });
 
+  it("nimmt sonst nur ein Angebot, das mehr als die Schwelle günstiger ist", () => {
+    // Die günstigste Mischung kauft x bei b (99.00 + 9.00, mit y gebündelt). Einzeln wäre b teurer als a.
+    const threeShops = [shop("a"), shop("b"), shop("c")];
+    const { cheapestMix, preferred } = calculateBuild(
+      [
+        line("x", [offer("c", 10_000, 0), offer("a", 10_600, 0), offer("b", 9_900, 900)]),
+        line("y", [offer("b", 5_000, 900), offer("a", 6_300, 0)]),
+      ],
+      threeShops,
+      rule,
+    );
+    expect(cheapestMix.lines.map((l) => l.offer?.shopId)).toEqual(["b", "b"]);
+    expect(preferred?.lines.map((l) => l.offer?.shopId)).toEqual(["c", "a"]);
+    expect(preferred?.totalRappen).toBe(16_300);
+  });
+
   it("entfällt ohne Regel", () => {
     expect(calculateBuild(lines, shops, null).preferred).toBeNull();
   });

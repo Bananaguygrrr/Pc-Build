@@ -73,6 +73,26 @@ describe("Günstiger", () => {
     ]);
   });
 
+  it("rechnet die Ersparnis für die gewählte Kaufvariante", () => {
+    const other = { ...shop, id: "b", name: "Shop B" };
+    const twoShops = (slug: string, atA: number, atB: number): CatalogEntry => ({
+      ...item(slug, part("ram"), atA),
+      offers: [offer(slug, atA), offer(slug, atB, { id: `${slug}-b`, shopId: "b" })],
+    });
+    const current = twoShops("ram-alt", 40_000, 39_600);
+    const better = twoShops("ram-neu", 39_000, 35_000);
+    const entries = [...base.filter((entry) => entry !== ram), current, better];
+    const items = build([...base.filter((entry) => entry !== ram), current]);
+    const rule = { shopId: "a", thresholdRappen: 500 };
+    const saving = (variantId: string | null) =>
+      cheaperSwaps(items, entries, [shop, other], rule, variantId).map((swap) => swap.savingRappen);
+
+    // Vorzug: bisher bei a für 400.00, danach bei b für 350.00.
+    expect(saving(null)).toEqual([5_000]);
+    expect(saving("mix")).toEqual([4_600]);
+    expect(saving("a")).toEqual([1_000]);
+  });
+
   it("verlangt mindestens CHF 5", () => {
     expect(cheaper(base, [boardCandidate(19_501)])).toEqual([]);
     expect(cheaper(base, [boardCandidate(19_500)])).toHaveLength(1);

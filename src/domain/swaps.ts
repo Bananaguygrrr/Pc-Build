@@ -1,13 +1,15 @@
 import { SWAP_MIN_SAVING_RAPPEN } from "@/config/pricing";
-import { calculateBuild } from "./build-totals";
+import { calculateBuild, variantBasket } from "./build-totals";
 import { checkCompatibility } from "./compatibility";
 import {
   CATEGORIES,
+  type Basket,
   type BuildItem,
   type CatalogEntry,
   type Category,
   type CheckResult,
   type CheckStatus,
+  type FavoriteRule,
   type Part,
   type PartOf,
   type Shop,
@@ -115,12 +117,16 @@ function resolve(items: BuildItem[], entries: CatalogEntry[]): Line[] | null {
   return lines.every((line) => line.entry) ? lines : null;
 }
 
-const basketOf = (lines: Line[], shops: Shop[]) =>
-  calculateBuild(
-    lines.map(({ entry, quantity }) => ({ slug: entry.part.slug, quantity, offers: entry.offers })),
-    shops,
-    null,
-  ).cheapestMix;
+/** Der Warenkorb, dessen Summe die Seite zeigt: nach Lieblingsshop und gewählter Kaufvariante. */
+const pricing = (shops: Shop[], favorite: FavoriteRule | null, variantId: string | null) => (lines: Line[]) =>
+  variantBasket(
+    calculateBuild(
+      lines.map(({ entry, quantity }) => ({ slug: entry.part.slug, quantity, offers: entry.offers })),
+      shops,
+      favorite,
+    ),
+    variantId,
+  );
 
 const checksOf = (lines: Line[]) =>
   checkCompatibility(lines.map(({ entry, quantity }) => ({ part: entry.part, quantity })));
@@ -149,10 +155,17 @@ function replacements(lines: Line[], entries: CatalogEntry[], category: Category
 }
 
 /** Günstigere, gleichwertige Teile, die mit dem Rest des Builds zusammenpassen; höchstens eines je Kategorie. */
-export function cheaperSwaps(items: BuildItem[], entries: CatalogEntry[], shops: Shop[]): SwapSuggestion[] {
+export function cheaperSwaps(
+  items: BuildItem[],
+  entries: CatalogEntry[],
+  shops: Shop[],
+  favorite: FavoriteRule | null = null,
+  variantId: string | null = null,
+): SwapSuggestion[] {
   const lines = resolve(items, entries);
   if (!lines) return [];
-  const before = basketOf(lines, shops);
+  const basketOf = pricing(shops, favorite, variantId);
+  const before = basketOf(lines);
   if (before.totalRappen === null) return [];
   const checks = checksOf(lines);
   const best: SwapSuggestion[] = [];
@@ -164,7 +177,7 @@ export function cheaperSwaps(items: BuildItem[], entries: CatalogEntry[], shops:
       if (!isEquivalent(swap.from, swap.to) || !looksAlike(swap.from, swap.to)) continue;
       // Die Prüfungen sind billiger als die Preissuche, darum zuerst.
       if (isWorse(checks, checksOf(swap.lines), ANY_NOTE)) continue;
-      const after = basketOf(swap.lines, shops);
+      const after = basketOf(swap.lines);
       if (after.totalRappen === null || after.missingSlugs.includes(swap.to.slug)) continue;
       const savingRappen = before.totalRappen - after.totalRappen;
       if (savingRappen < SWAP_MIN_SAVING_RAPPEN || savingRappen <= (found?.savingRappen ?? 0)) continue;
@@ -181,10 +194,25 @@ export function fixSwaps(
   items: BuildItem[],
   entries: CatalogEntry[],
   shops: Shop[],
+  favorite: FavoriteRule | null = null,
+  variantId: string | null = null,
 ): SwapSuggestion[] {
   const lines = resolve(items, entries);
   if (!lines || !PROBLEMS.has(check.status)) return [];
-  const before = basketOf(lines, shops);
+  const fixes = fixesWith(check, lines, entries, pricing(shops, favorite, variantId));
+  // Führt der gewählte Shop kein passendes Teil, hilft ein Vorschlag aus allen Shops mehr als keiner.
+  return fixes.length > 0 || variantId === null
+    ? fixes
+    : fixesWith(check, lines, entries, pricing(shops, favorite, null));
+}
+
+function fixesWith(
+  check: CheckResult,
+  lines: Line[],
+  entries: CatalogEntry[],
+  basketOf: (lines: Line[]) => Basket,
+): SwapSuggestion[] {
+  const before = basketOf(lines);
   const checks = checksOf(lines);
   const fixes: SwapSuggestion[] = [];
 
@@ -196,7 +224,7 @@ export function fixSwaps(
       const results = checksOf(swap.lines);
       const target = results.find((result) => result.id === check.id);
       if ((target && PROBLEMS.has(target.status)) || isWorse(checks, results, PROBLEMS)) continue;
-      const after = basketOf(swap.lines, shops);
+      const after = basketOf(swap.lines);
       if (after.missingSlugs.includes(swap.to.slug)) continue;
 
       // Bekannte Gesamtpreise gehen vor, sonst zählt der Warenwert.

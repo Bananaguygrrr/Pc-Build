@@ -48,7 +48,7 @@ export function Builder({ shops, branches, starters, shared }: Props) {
   const [open, setOpen] = useState<Category | null>(null);
   const [picker, setPicker] = useState<{ category: Category; replaces?: string } | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
-  const data = useBuildData({ shops, branches, shared, picking: picker?.category ?? null });
+  const data = useBuildData({ shops, branches, shared, picking: picker?.category ?? null, variantId });
   const { settings, view, items, parts, buildParts, checks, prices } = data;
   const { change, notice } = useBuildUndo(settings.items);
 

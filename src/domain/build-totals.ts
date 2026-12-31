@@ -28,6 +28,23 @@ function cheapest(offers: RatedOffer[], quantity: number): RatedOffer | null {
   );
 }
 
+/**
+ * Angebote, die nach der Lieblingsshop-Regel für ein Teil in Frage kommen: der Lieblingsshop, wenn er
+ * höchstens um die Schwelle teurer ist als das günstigste Angebot, sonst nur Angebote, die mehr als die
+ * Schwelle günstiger sind.
+ */
+function favoriteOffers({ offers, quantity }: Line, { shopId, thresholdRappen }: FavoriteRule): RatedOffer[] {
+  const best = cheapest(offers, quantity);
+  const own = cheapest(
+    offers.filter((offer) => offer.shopId === shopId),
+    quantity,
+  );
+  if (!best || !own || own.shippingRappen === null) return offers;
+  const ownCost = singleCost(own, quantity);
+  if (ownCost - singleCost(best, quantity) <= thresholdRappen) return [own];
+  return offers.filter((offer) => ownCost - singleCost(offer, quantity) > thresholdRappen);
+}
+
 /** Höchster Versand der Positionen. `null`, wenn einer unbekannt ist. */
 function highestFee(lines: BasketLine[]): number | null {
   const fees = lines.map((line) => line.offer!.shippingRappen);
@@ -123,6 +140,12 @@ function cheapestMix(lines: Line[], shops: Shop[]): Basket {
   return best;
 }
 
+/** Warenkorb der Kaufvariante: «preferred», «mix» oder die Kennung eines Shops. Ohne Wahl gilt der Vorzug. */
+export function variantBasket({ preferred, cheapestMix, singleShops }: BuildPrices, variantId: string | null): Basket {
+  if (variantId === "mix") return cheapestMix;
+  return singleShops.find(({ shopId }) => shopId === variantId) ?? preferred ?? cheapestMix;
+}
+
 /** Rechnet die Summen eines Builds. Die Angebote sind bereits nach Filtern ausgewählt. */
 export function calculateBuild(
   lines: Line[],
@@ -153,23 +176,10 @@ export function calculateBuild(
         (a.totalRappen ?? Infinity) - (b.totalRappen ?? Infinity),
     );
 
-  // Lieblingsshop je Teil, wenn er höchstens um die Schwelle teurer ist als das günstigste Angebot.
   const preferred =
     favorite &&
-    basket(
-      lines.map(({ slug, quantity, offers }, i) => {
-        const best = cheapest(offers, quantity);
-        const own = cheapest(
-          offers.filter((offer) => offer.shopId === favorite.shopId),
-          quantity,
-        );
-        const takeOwn =
-          best &&
-          own &&
-          own.shippingRappen !== null &&
-          singleCost(own, quantity) - singleCost(best, quantity) <= favorite.thresholdRappen;
-        return { slug, quantity, offer: takeOwn ? own : mix.lines[i]!.offer };
-      }),
+    cheapestMix(
+      lines.map((line) => ({ ...line, offers: favoriteOffers(line, favorite) })),
       shops,
     );
 

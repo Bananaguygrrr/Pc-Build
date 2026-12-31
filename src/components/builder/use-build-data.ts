@@ -19,10 +19,12 @@ interface Options {
   shared: BuildItem[] | null;
   /** Kategorie der offenen Teileauswahl. */
   picking: Category | null;
+  /** Gewählte Kaufvariante; ihr gelten auch die Tauschvorschläge. */
+  variantId: string | null;
 }
 
 /** Gespeicherter Build mit nachgeladenen Teilen, Prüfungen, Preisen und Tauschvorschlägen. */
-export function useBuildData({ shops, branches, shared, picking }: Options) {
+export function useBuildData({ shops, branches, shared, picking, variantId }: Options) {
   const settings = useSettings();
   const hydrated = useHydrated();
   const { filters, location, favorite } = settings;
@@ -66,10 +68,12 @@ export function useBuildData({ shops, branches, shared, picking }: Options) {
     if (!swapsReady) return { cheaper: [], fixes: new Map<string, SwapSuggestion[]>() };
     const candidates = [...filtered.values()];
     return {
-      cheaper: cheaperSwaps(items, candidates, shops),
-      fixes: new Map(checks.filter(isProblem).map((check) => [check.id, fixSwaps(check, items, candidates, shops)])),
+      cheaper: cheaperSwaps(items, candidates, shops, favorite, variantId),
+      fixes: new Map(
+        checks.filter(isProblem).map((check) => [check.id, fixSwaps(check, items, candidates, shops, favorite, variantId)]),
+      ),
     };
-  }, [swapsReady, items, filtered, shops, checks]);
+  }, [swapsReady, items, filtered, shops, checks, favorite, variantId]);
 
   const chosenParts = withParts(items, buildParts);
   const filledCategories = new Set(chosenParts.map(({ part }) => part.category));

@@ -103,7 +103,7 @@ export const legal = {
       "Der Gesamtpreis eines Angebots ist Artikelpreis plus Versand. Zuerst stehen lieferbare und bestellbare Angebote, aufsteigend nach Gesamtpreis, danach Angebote mit unbekannter Verfügbarkeit oder unbekanntem Versand, zuunterst die nicht lieferbaren.",
       "Als günstigstes wird nur ein lieferbares, aktuelles Angebot mit bekanntem Gesamtpreis markiert. Das gilt für die erfassten Shops, nicht für den ganzen Markt, und ist unabhängig von der Preisampel.",
       "Beim ganzen PC sucht die günstigste Mischung über die Shops die tiefste Gesamtsumme. Der Versand zählt einmal pro Bestellung und entfällt ab der Freigrenze des Shops. Marktplatzhändler verschicken separat, ihr Versand kommt dazu. Daneben steht der Kauf bei einem einzigen Shop, fehlende Teile werden genannt.",
-      `Mit der Lieblingsshop-Regel wird ein Teil bei diesem Shop gekauft, wenn es dort einzeln höchstens um den gewählten Betrag teurer ist. Voreingestellt sind Galaxus und ${formatChf(DEFAULT_FAVORITE_THRESHOLD)}.`,
+      `Mit der Lieblingsshop-Regel wird ein Teil bei diesem Shop gekauft, wenn es dort einzeln höchstens um den gewählten Betrag teurer ist als beim günstigsten Angebot. Sonst kommen nur Angebote in Frage, die mehr als diesen Betrag günstiger sind als beim Lieblingsshop. Voreingestellt sind Galaxus und ${formatChf(DEFAULT_FAVORITE_THRESHOLD)}.`,
     ],
     compatibilityTitle: "Kompatibilität",
     compatibility: "Geprüft werden:",
@@ -134,7 +134,7 @@ export const legal = {
     ],
     swapNotes: [
       "Prozessoren, Gehäuse und Kühler werden nicht getauscht, weil Leistung, Verarbeitung und Kühlleistung nicht erfasst sind. Auch Lese- und Schreibgeschwindigkeit, WLAN und USB-Anschlüsse werden nicht verglichen.",
-      `Die Farbe bleibt, soweit sie bekannt ist, Beleuchtung kommt nie dazu und kein Vorschlag bringt neue Warnungen, Lücken oder Hinweise. Er muss den Gesamtpreis inklusive Versand um mindestens ${formatChf(SWAP_MIN_SAVING_RAPPEN)} senken. Pro Kategorie wird nur der beste gezeigt.`,
+      `Die Farbe bleibt, soweit sie bekannt ist, Beleuchtung kommt nie dazu und kein Vorschlag bringt neue Warnungen, Lücken oder Hinweise. Er muss den Gesamtpreis inklusive Versand in der gewählten Kaufvariante um mindestens ${formatChf(SWAP_MIN_SAVING_RAPPEN)} senken. Pro Kategorie wird nur der beste gezeigt.`,
       "Um ein Problem zu beheben, wird je betroffener Kategorie das günstigste Teil vorgeschlagen, das es löst, ohne ein neues zu schaffen. Es kann mehr kosten oder weniger bieten als das bisherige, etwa weniger Speicher oder Rechenleistung.",
     ],
     dataTitle: "Woher die Daten stammen",
