@@ -4,7 +4,6 @@ import type { Basket, CatalogEntry, CheckResult, Part, RatedOffer, Shop } from "
 import {
   basketPrice,
   builderView,
-  filterSummary,
   missingReason,
   parseBudget,
   priceLabel,
@@ -32,7 +31,6 @@ function offer(shopId: string, priceRappen: number, shippingRappen: number | nul
     id: `${shopId}-${priceRappen}`,
     partSlug: "teil",
     shopId,
-    country: "CH",
     currency: "CHF",
     priceRappen,
     shippingRappen,
@@ -40,7 +38,6 @@ function offer(shopId: string, priceRappen: number, shippingRappen: number | nul
     availability: "in_stock",
     deliveryNote: null,
     seller: null,
-    pickup: null,
     strikePriceRappen: null,
     saleStartsOn: null,
     url: "https://example.com",
@@ -148,25 +145,13 @@ describe("Zustand der Seite", () => {
   it("nennt den Grund für ein fehlendes Angebot", () => {
     const sold = offer("a", 100);
     const gone = { ...sold, buyable: false };
-    expect(missingReason([sold], [sold], "B")).toBe("Nicht bei B");
-    expect(missingReason([sold], [], null)).toBe("Kein Angebot mit diesen Filtern");
-    expect(missingReason([gone], [gone], null)).toBe("Derzeit nicht lieferbar");
-    expect(missingReason([], [], "B")).toBe("Kein Angebot");
+    expect(missingReason([sold], "B")).toBe("Nicht bei B");
+    expect(missingReason([gone], null)).toBe("Derzeit nicht lieferbar");
+    expect(missingReason([], "B")).toBe("Kein Angebot");
   });
 });
 
-describe("Standortzeile und Budget", () => {
-  const filters = { pickupWithinKm: 10, deliveryOnly: false, domesticOnly: true };
-
-  it("fasst die wirksamen Filter zusammen", () => {
-    const location = { zip: "8001", city: "Zürich", lat: 47.37, lon: 8.54 };
-    expect(filterSummary(location, filters)).toBe("8001 Zürich · Abholung bis 10 km · nur Schweizer Shops");
-    expect(filterSummary(null, filters)).toBe("Ohne Standort · nur Schweizer Shops");
-    expect(filterSummary(null, { pickupWithinKm: null, deliveryOnly: true, domesticOnly: false })).toBe(
-      "Ohne Standort · nur Lieferung",
-    );
-  });
-
+describe("Budget", () => {
   it("liest das Budget in Rappen", () => {
     expect(parseBudget("1500")).toBe(150_000);
     expect(parseBudget("99.95")).toBe(9995);

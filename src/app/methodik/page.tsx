@@ -50,19 +50,6 @@ export default function MethodologyPage() {
       <TextSection title={text.dataTitle}>{paragraphs(text.data)}</TextSection>
       <TextSection title={text.sourcesTitle}>{paragraphs(text.sources)}</TextSection>
       <TextSection title={text.purchaseTitle}>{paragraphs(text.purchase)}</TextSection>
-      <TextSection title={text.sourceTitle}>
-        <p>
-          {text.source.before}
-          <a href="https://www.geonames.org/" className="link">
-            GeoNames
-          </a>
-          {text.source.between}
-          <a href="https://creativecommons.org/licenses/by/4.0/" className="link">
-            CC BY 4.0
-          </a>
-          {text.source.after}
-        </p>
-      </TextSection>
     </TextPage>
   );
 }

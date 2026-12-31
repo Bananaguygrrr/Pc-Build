@@ -12,9 +12,6 @@ export function formatChf(rappen: number): string {
 /** Rappen als ganze Franken, «1’009», für die Achse des Preisverlaufs. */
 export const formatFrancs = (rappen: number) => grouped(String(Math.round(rappen / 100)));
 
-/** Entfernung auf 100 Meter genau, «12.4» oder «2». */
-export const formatKm = (km: number) => String(Math.round(km * 10) / 10);
-
 /** Letzter Sonntag des Monats um 01:00 UTC, dann wechselt die Schweiz zwischen Sommer- und Winterzeit. */
 function changeover(year: number, month: number): number {
   const last = new Date(Date.UTC(year, month + 1, 0, 1));

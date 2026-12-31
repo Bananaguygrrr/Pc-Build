@@ -36,7 +36,7 @@ export const legal = {
 
   privacy: {
     title: "Datenschutz",
-    description: `Welche Daten ${site.name} bearbeitet: lokale Einstellungen, Standort, geteilte Links und Server-Protokolle.`,
+    description: `Welche Daten ${site.name} bearbeitet: lokale Einstellungen, geteilte Links und Server-Protokolle.`,
     intro: "Kurz gesagt: kein Konto, keine Cookies, kein Tracking, keine externen Schriften.",
     updated: "Stand: 31. Dezember 2026",
     controllerTitle: "Verantwortlich",
@@ -45,8 +45,6 @@ export const legal = {
       "Die Website legt im lokalen Speicher des Browsers (localStorage) einen einzigen Eintrag mit dem Schlüssel «pc-build» an. Er bleibt auf dem Gerät, bis er gelöscht wird, und enthält:",
     storageItems: [
       "die Zusammenstellung (Teile und Mengen)",
-      "PLZ, Ort und die Koordinaten des PLZ-Mittelpunkts, falls ein Standort angegeben wurde",
-      "die gewählten Filter",
       "den Lieblingsshop und den dazugehörigen Schwellenwert",
       "gespeicherte Builds mit Name, Teilen und Zeitpunkt",
       "das Budget und die Teile im Vergleich",
@@ -55,20 +53,13 @@ export const legal = {
       "Die Einträge sind nötig, damit diese Funktionen beim nächsten Besuch noch eingestellt sind. Sie werden nicht zur Wiedererkennung von Personen verwendet.",
     delete: "Gespeicherte Daten löschen",
     deleted: "Die gespeicherten Daten wurden gelöscht",
-    locationTitle: "Standort",
-    location: [
-      "Du musst keinen Standort angeben. Ohne PLZ werden alle Angebote für die Schweiz angezeigt.",
-      "Die PLZ-Liste wird als Ganzes geladen und im Browser durchsucht. Die eingegebene PLZ geht deshalb nicht an den Server.",
-      "Den Gerätestandort fragt die Website erst nach einem Klick auf «Meinen Standort verwenden» ab, und der Browser verlangt dafür eine Erlaubnis. Die Position wird nur im Browser ausgewertet und in die nächste PLZ umgewandelt. Die genauen Koordinaten werden weder gespeichert noch übertragen.",
-      "Entfernungen zu Filialen berechnet der Browser selbst, als Luftlinie.",
-    ],
     sharingTitle: "Geteilte Links und Exporte",
     sharing: [
-      "Ein geteilter Link enthält nur die Teile und ihre Mengen, keinen Standort und keine Einstellungen. Wird er geöffnet, erhält der Server diese Teileliste als Teil der Adresse.",
+      "Ein geteilter Link enthält nur die Teile und ihre Mengen, keine Einstellungen. Wird er geöffnet, erhält der Server diese Teileliste als Teil der Adresse.",
       "Text- und CSV-Exporte entstehen im Browser.",
     ],
     logsTitle: "Server-Protokolle",
-    logs: "Beim Aufruf einer Website erhält der Server technisch bedingt Angaben wie IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browser-Kennung. Dazu gehört, welche Kategorien oder Teile die Website nachlädt. Im Teilekatalog stehen Suchbegriff, Filter und Sortierung in der Adresse und gehen mit ihr an den Server. PLZ, Standortfilter und Budget werden nicht übertragen. Hosting-Anbieter protokollieren solche Angaben, um den Betrieb und die Sicherheit zu gewährleisten. Die Website wertet sie nicht zu Profilen aus. Für Besucher aus der EU stützt sich diese Bearbeitung auf das berechtigte Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).",
+    logs: "Beim Aufruf einer Website erhält der Server technisch bedingt Angaben wie IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browser-Kennung. Dazu gehört, welche Kategorien oder Teile die Website nachlädt. Im Teilekatalog stehen Suchbegriff, Filter und Sortierung in der Adresse und gehen mit ihr an den Server. Das Budget wird nicht übertragen. Hosting-Anbieter protokollieren solche Angaben, um den Betrieb und die Sicherheit zu gewährleisten. Die Website wertet sie nicht zu Profilen aus. Für Besucher aus der EU stützt sich diese Bearbeitung auf das berechtigte Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).",
     linksTitle: "Links zu Shops",
     links:
       "Folgst du einem Link zu einem Shop, verlässt du diese Website. Der Shop erfährt dabei höchstens die Adresse dieser Website, nicht die aufgerufene Seite. Dort gilt seine eigene Datenschutzerklärung.",
@@ -142,7 +133,6 @@ export const legal = {
       "Preise, Versandkosten, Lieferbarkeit und Produktlinks sind eine Momentaufnahme: eine einmalige Erhebung auf den Produktseiten der Shops vom 30.12.2026. Sie werden nicht nachgeführt, ein Preis kann inzwischen anders sein.",
       `Der Preisverlauf ist simuliert, denn die Erhebung enthält keinen. Preisampel und Verlaufswerte zeigen deshalb nur, wie die Bewertung funktioniert. Sie beziehen sich auf den ${formatDay(DEMO_NOW.toISOString())} als festen Zeitpunkt.`,
       "Bei Teilen mit «Geprüft mit Herstellerangaben» stammen Masse und technische Daten aus Datenblättern und Produktseiten der Hersteller, abgeglichen am 31.12.2026. Der Link steht beim Teil, und was dort nicht zu finden war, ist als «nicht bestätigt» markiert. Alle anderen Angaben sind ungeprüfte Beispiele.",
-      "Die Filialen sind ungeprüfte Beispielangaben. Ob ein Artikel in einer Filiale abholbar ist, wurde nicht erhoben.",
       "«Pixelgipfel (Demo)» ist ein erfundener Shop. An ihm ist gezeigt, wie ein auffälliger Rabatt erkannt wird.",
     ],
     sourcesTitle: "Neue Preisquellen",
@@ -154,11 +144,5 @@ export const legal = {
       "Gekauft wird beim jeweiligen Shop. Preise und Verfügbarkeit können sich jederzeit ändern. Alle Preise gelten in CHF inkl. 8,1 % MWST, der Versand kommt separat dazu.",
       "Zurzeit gibt es keine Affiliate-Links. Kommen welche dazu, sind sie direkt am Link gekennzeichnet. Eine Provision beeinflusst weder Sortierung noch Preisampel oder Kompatibilität.",
     ],
-    sourceTitle: "Quellen",
-    source: {
-      before: "Postleitzahlen: ",
-      between: " (www.geonames.org), Lizenz ",
-      after: ", Stand Dezember 2026. Postfachzusätze in Ortsnamen entfernt, Koordinaten auf vier Stellen gerundet.",
-    },
   },
 };

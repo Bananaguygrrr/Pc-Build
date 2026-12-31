@@ -48,7 +48,7 @@ export function Picker({ category, replaces, entries, failed, onRetry, items, pa
   const [compatibleOnly, setCompatibleOnly] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const notice = useNotice();
-  const { compare, location, filters: offerFilters } = useSettings();
+  const { compare } = useSettings();
   const filtersId = useId();
   const filterToggle = useRef<HTMLButtonElement>(null);
 
@@ -69,7 +69,6 @@ export function Picker({ category, replaces, entries, failed, onRetry, items, pa
   const activeFilters = Object.values(filters).filter((value) => value !== null).length;
   const categoryParts = new Map((entries ?? []).map(({ part }) => [part.slug, part]));
   const compared = compare.filter((slug) => categoryParts.has(slug));
-  const offersFiltered = offerFilters.deliveryOnly || (offerFilters.pickupWithinKm !== null && location !== null);
 
   function reset() {
     setQuery("");
@@ -164,7 +163,7 @@ export function Picker({ category, replaces, entries, failed, onRetry, items, pa
                     <p className="text-sm text-ink-3">{keySpecs(part)}</p>
                   </div>
                   <div className="max-w-40 shrink-0 text-right">
-                    <BestPrice offer={offer} shops={shops} filtered={offersFiltered} />
+                    <BestPrice offer={offer} shops={shops} />
                   </div>
                 </div>
                 {offer && <PriceRating offer={offer} />}

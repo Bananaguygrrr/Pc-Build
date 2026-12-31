@@ -24,15 +24,13 @@ describe("gespeicherte Builds", () => {
 });
 
 describe("gespeicherte Einstellungen", () => {
-  it("übernimmt das bisherige Format", () => {
-    const old = {
-      items: [item],
-      location: { zip: "8001", city: "Zürich", lat: 47.37, lon: 8.54 },
-      filters: { pickupWithinKm: 10, deliveryOnly: false, domesticOnly: false },
-      favorite: null,
-    };
-    const settings = parseSettings(JSON.stringify(old));
+  it("übernimmt das bisherige Format und lässt Entferntes weg", () => {
+    const old = { items: [item], favorite: null };
+    // Standort und Filter gab es früher, sie stehen noch in alten Einträgen.
+    const settings = parseSettings(JSON.stringify({ ...old, location: { zip: "8001" }, filters: { deliveryOnly: true } }));
     expect(settings).toMatchObject(old);
+    expect(Object.keys(settings)).not.toContain("location");
+    expect(Object.keys(settings)).not.toContain("filters");
     expect(settings.saved).toEqual([]);
     expect(settings.compare).toEqual([]);
     expect(settings.budgetRappen).toBeNull();
@@ -42,7 +40,6 @@ describe("gespeicherte Einstellungen", () => {
     const settings = parseSettings(
       JSON.stringify({
         items: [item, { slug: "../x", quantity: 1 }, { slug: "ok", quantity: 0 }, item],
-        location: { zip: "80", city: 1 },
         budgetRappen: -1,
         compare: ["a", "b", "c", "d"],
         saved: [
@@ -53,23 +50,20 @@ describe("gespeicherte Einstellungen", () => {
       }),
     );
     expect(settings.items).toEqual([item]);
-    expect(settings.location).toBeNull();
     expect(settings.budgetRappen).toBeNull();
     expect(settings.compare).toEqual(["a", "b", "c"]);
     expect(settings.saved.map((build) => build.id)).toEqual(["1"]);
   });
 
-  it("prüft Standort, Filter, Lieblingsshop und gespeicherte Builds im Einzelnen", () => {
+  it("prüft Budget, Lieblingsshop und gespeicherte Builds im Einzelnen", () => {
     const settings = parseSettings(
       // 1e999 liest JSON als Infinity.
-      '{"location":{"zip":"8001","city":"Zürich","lat":1e999,"lon":8},' +
-        '"filters":{"pickupWithinKm":0,"deliveryOnly":false,"domesticOnly":false},' +
+      '{"budgetRappen":1e999,' +
         '"favorite":{"shopId":"galaxus","thresholdRappen":12.5},' +
         '"items":[["a"],{"slug":"a","quantity":17}],"compare":[1,"ok"],' +
         '"saved":[{"id":"1","name":"Ohne Teile","savedAt":"2026-12-31T10:00:00Z"}]}',
     );
-    expect(settings).toMatchObject({ location: null, items: [], compare: ["ok"], saved: [] });
-    expect(settings.filters.pickupWithinKm).toBeNull();
+    expect(settings).toMatchObject({ budgetRappen: null, items: [], compare: ["ok"], saved: [] });
     expect(settings.favorite).toEqual({ shopId: "galaxus", thresholdRappen: 500 });
   });
 

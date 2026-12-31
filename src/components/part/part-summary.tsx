@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { useSettings } from "@/components/settings";
-import { COUNTRY, bestOffer, shopName } from "@/components/shared/offers";
+import { bestOffer, shopName } from "@/components/shared/offers";
 import { CheckMessage } from "@/components/shared/status";
 import { useHydrated } from "@/components/shared/use-hydrated";
 import { useCatalog } from "@/components/use-catalog";
-import { filterOffers } from "@/domain/location";
-import type { Branch, CatalogEntry, Part, Shop } from "@/domain/types";
+import type { CatalogEntry, Part, Shop } from "@/domain/types";
 import { catalog } from "@/i18n/de/catalog";
 import { part as t } from "@/i18n/de/part";
 import { formatChf } from "@/i18n/format";
@@ -20,12 +19,11 @@ import { PriceRating } from "./price";
 interface Props {
   entry: CatalogEntry;
   shops: Shop[];
-  branches: Branch[];
 }
 
 /** Bester Preis, Preisampel und die Aktionen oben auf der Teilseite. */
-export function PartSummary({ entry, shops, branches }: Props) {
-  const { items, compare, location, filters } = useSettings();
+export function PartSummary({ entry, shops }: Props) {
+  const { items, compare } = useSettings();
   const hydrated = useHydrated();
   const { entries, loading, failed, retry } = useCatalog({
     slugs: [...new Set([...items.map((item) => item.slug), ...compare])],
@@ -35,7 +33,7 @@ export function PartSummary({ entry, shops, branches }: Props) {
   const parts = new Map<string, Part>([...entries.map((other) => [other.part.slug, other.part] as const), [part.slug, part]]);
   // Erst mit den gespeicherten Teilen ist klar, was ersetzt wird und ob es passt.
   const ready = hydrated && !loading && !failed;
-  const offer = bestOffer(filterOffers(entry.offers, filters, { shops, branches, location, country: COUNTRY }));
+  const offer = bestOffer(entry.offers);
   const { problems, fits } = fitChecks(items, parts, part);
 
   return (
@@ -50,7 +48,7 @@ export function PartSummary({ entry, shops, branches }: Props) {
           <PriceRating offer={offer} />
         </div>
       ) : (
-        <p className="text-ink-2">{bestOffer(entry.offers) ? t.noFilteredOffer : t.noOffer}</p>
+        <p className="text-ink-2">{t.noOffer}</p>
       )}
       <div className="flex flex-wrap items-start gap-2">
         <AddToBuild part={part} parts={parts} ready={ready} primary />

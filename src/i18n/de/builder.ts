@@ -42,7 +42,6 @@ export const builder = {
   less: "Weniger",
   more: "Mehr",
 
-  noOffer: "Kein Angebot mit diesen Filtern",
   notDeliverable: "Derzeit nicht lieferbar",
   notAtShop: (shop: string) => `Nicht bei ${shop}`,
   noAmount: "Kein Angebot",
@@ -159,11 +158,6 @@ export const builder = {
   deleteNamed: (name: string) => `«${name}» löschen`,
   deleted: (name: string) => `«${name}» gelöscht`,
 
-  noLocation: "Ohne Standort",
-  pickupWithin: (km: number) => `Abholung bis ${km} km`,
-  deliveryOnly: "nur Lieferung",
-  domesticOnly: "nur Schweizer Shops",
-  locationButton: "Standort und Filter",
 
   favorite: "Lieblingsshop",
   noFavorite: "Keiner",

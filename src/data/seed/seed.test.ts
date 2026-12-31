@@ -8,7 +8,7 @@ import { rateEntry } from "@/domain/pricing";
 import { CATEGORIES } from "@/domain/types";
 import { seedOffers as offers } from "./offers";
 import { parts } from "./parts";
-import { branches, shops } from "./shops";
+import { shops } from "./shops";
 
 const rated = parts.flatMap((part) =>
   rateEntry(
@@ -34,12 +34,10 @@ describe("Seed aus der Preisliste", () => {
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(new Set(offerIds).size).toBe(offerIds.length);
     expect(new Set(shopIds).size).toBe(shopIds.length);
-    expect(new Set(branches.map((branch) => branch.id)).size).toBe(branches.length);
     for (const { offer } of offers) {
       expect(slugs).toContain(offer.partSlug);
       expect(shopIds).toContain(offer.shopId);
     }
-    for (const branch of branches) expect(shopIds).toContain(branch.shopId);
   });
 
   it("enthält 32 Teile, 4 je Kategorie, und jedes hat Angebote", () => {

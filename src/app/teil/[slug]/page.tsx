@@ -7,7 +7,7 @@ import { Offers } from "@/components/part/offers";
 import { PartSummary } from "@/components/part/part-summary";
 import { PriceChart } from "@/components/part/price-chart";
 import { keySpecs, partName, specRows } from "@/components/shared/specs";
-import { getCatalog, getPartDetail, getShopData } from "@/data/queries";
+import { getCatalog, getPartDetail, getShops } from "@/data/queries";
 import type { Part } from "@/domain/types";
 import { categoryNames } from "@/i18n/de";
 import { catalog } from "@/i18n/de/catalog";
@@ -77,7 +77,7 @@ export default async function PartPage({ params }: Props) {
   const detail = getPartDetail(slug);
   if (!detail) notFound();
   const { entry, history } = detail;
-  const { shops, branches } = getShopData();
+  const shops = getShops();
   const { part } = entry;
   const name = partName(part);
 
@@ -96,12 +96,12 @@ export default async function PartPage({ params }: Props) {
         <p className="text-sm text-ink-3">{categoryNames[part.category]}</p>
         <h1 className="text-[28px] leading-tight font-medium text-balance sm:text-4xl">{name}</h1>
         <p className="mt-1 text-sm text-ink-2">{keySpecs(part)}</p>
-        <PartSummary entry={entry} shops={shops} branches={branches} />
+        <PartSummary entry={entry} shops={shops} />
       </header>
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0 space-y-10">
-          <Offers entry={entry} name={name} shops={shops} branches={branches} />
+          <Offers entry={entry} name={name} shops={shops} />
           <PriceChart history={history} />
         </div>
         <Specs part={part} />

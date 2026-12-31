@@ -1,42 +1,26 @@
 "use client";
 
-import { LocationSummary } from "@/components/location/location-summary";
-import { useSettings } from "@/components/settings";
 import { OfferLink } from "@/components/shared/offer-link";
-import { COUNTRY, bestOffer, shopName } from "@/components/shared/offers";
+import { bestOffer, shopName } from "@/components/shared/offers";
 import { RatingLabel, RatingReference } from "@/components/shared/rating";
-import { filterOffers, nearestBranch } from "@/domain/location";
-import type { Branch, CatalogEntry, RatedOffer, Shop, UserLocation } from "@/domain/types";
+import type { CatalogEntry, Shop } from "@/domain/types";
 import { DEMO_SHOP } from "@/config/pricing";
 import { part as t } from "@/i18n/de/part";
 import { ratingTexts } from "@/i18n/de/pricing";
-import { formatChf, formatDateTime, formatKm } from "@/i18n/format";
-
-function pickupText(offer: RatedOffer, branches: Branch[], location: UserLocation | null): string {
-  if (offer.pickup === false) return t.deliveryOnly;
-  const nearest = location && nearestBranch(branches.filter((b) => b.pickup), offer.shopId, location);
-  const confirmed = offer.pickup === true;
-  if (!nearest) return confirmed ? t.pickupPossible : t.pickupUnconfirmed;
-  const text = confirmed ? t.pickupAt : t.pickupUnconfirmedAt;
-  return text(nearest.branch.name, formatKm(nearest.km));
-}
+import { formatChf, formatDateTime } from "@/i18n/format";
 
 interface Props {
   entry: CatalogEntry;
   name: string;
   shops: Shop[];
-  branches: Branch[];
 }
 
-export function Offers({ entry, name, shops, branches }: Props) {
-  const { filters, location } = useSettings();
-  const offers = filterOffers(entry.offers, filters, { shops, branches, location, country: COUNTRY });
+export function Offers({ entry, name, shops }: Props) {
+  const { offers } = entry;
   const best = bestOffer(offers);
   const notListed = shops.filter(
     (shop) => shop.id !== DEMO_SHOP && !entry.offers.some((offer) => offer.shopId === shop.id),
   );
-  const empty =
-    entry.offers.length === 0 ? t.noOffers : offers.length === 0 ? t.noFilteredOffers : null;
   // Gilt ein Stand für alle Angebote, steht er einmal oben.
   const times = new Set(offers.map((offer) => formatDateTime(offer.rating.asOf)));
   const sharedTime = times.size === 1 ? [...times][0] : undefined;
@@ -47,13 +31,10 @@ export function Offers({ entry, name, shops, branches }: Props) {
         {t.offers}
       </h2>
       {sharedTime && <p className="text-sm text-ink-3">{t.asOf(sharedTime)}</p>}
-      <div className="border-b border-line pb-1">
-        <LocationSummary />
-      </div>
-      {empty && <p className="mt-4 text-sm text-ink-2">{empty}</p>}
-      {!empty && !best && <p className="mt-4 text-sm text-fair">{t.noneDeliverable}</p>}
+      {offers.length === 0 && <p className="mt-4 text-sm text-ink-2">{t.noOffers}</p>}
+      {offers.length > 0 && !best && <p className="mt-4 text-sm text-fair">{t.noneDeliverable}</p>}
 
-      <ul className="divide-y divide-line">
+      <ul className="mt-2 divide-y divide-line border-t border-line">
         {offers.map((offer) => {
           const shop = shopName(shops, offer.shopId);
           const isBest = offer.id === best?.id;
@@ -61,7 +42,7 @@ export function Offers({ entry, name, shops, branches }: Props) {
             <li key={offer.id} className={`py-4 ${isBest ? "-mx-3 rounded-panel bg-surface px-3" : ""}`}>
               {isBest && (
                 <p className="mb-1 text-xs font-medium text-ink-2">
-                  {offer.id === entry.cheapestOfferId ? t.cheapest : t.cheapestFiltered}
+                  {t.cheapest}
                 </p>
               )}
               <div className="flex items-start justify-between gap-4">
@@ -73,7 +54,6 @@ export function Offers({ entry, name, shops, branches }: Props) {
                       ? t.availability.unavailable
                       : (offer.deliveryNote ?? t.availability[offer.availability])}
                   </p>
-                  <p className="text-sm text-ink-3">{pickupText(offer, branches, location)}</p>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-xl font-medium">{formatChf(offer.totalRappen ?? offer.priceRappen)}</p>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getShopData } from "@/data/queries";
+import { getShops } from "@/data/queries";
 import { compareText as t } from "@/i18n/de/catalog";
 import { CompareView } from "./compare-view";
 
@@ -10,6 +10,5 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: t.title, robots: { index: false } };
 
 export default function ComparePage() {
-  const { shops, branches } = getShopData();
-  return <CompareView shops={shops} branches={branches} />;
+  return <CompareView shops={getShops()} />;
 }

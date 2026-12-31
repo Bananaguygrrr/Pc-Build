@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatChf, formatDateTime, formatDay, formatFrancs, formatKm } from "./format";
+import { formatChf, formatDateTime, formatDay, formatFrancs } from "./format";
 
 describe("Formate", () => {
   it("schreibt Franken wie das Schweizer Format von Intl, mit ’ als Trennzeichen", () => {
@@ -11,9 +11,8 @@ describe("Formate", () => {
     }
   });
 
-  it("schreibt ganze Franken und Kilometer", () => {
+  it("schreibt ganze Franken", () => {
     expect([0, 49, 50, 100_900, 1_234_567].map(formatFrancs)).toEqual(["0", "0", "1", "1’009", "12’346"]);
-    expect([0, 0.04, 2, 12.35].map(formatKm)).toEqual(["0", "0", "2", "12.4"]);
   });
 
   it("zeigt Daten in Schweizer Zeit, auch um die Zeitumstellung", () => {

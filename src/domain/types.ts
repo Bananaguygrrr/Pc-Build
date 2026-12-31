@@ -65,33 +65,12 @@ export interface Shop {
   dataSource: string;
 }
 
-export interface Branch {
-  id: string;
-  shopId: string;
-  name: string;
-  address: string;
-  zip: string;
-  city: string;
-  country: string;
-  lat: number;
-  lon: number;
-  pickup: boolean;
-}
-
-export interface PostalCode {
-  zip: string;
-  city: string;
-  lat: number;
-  lon: number;
-}
-
 export type Availability = "in_stock" | "orderable" | "unknown" | "unavailable";
 
 export interface Offer {
   id: string;
   partSlug: string;
   shopId: string;
-  country: string;
   currency: "CHF";
   priceRappen: number;
   /** Versand bei Einzelbestellung. `null` = unbekannt. */
@@ -101,8 +80,6 @@ export interface Offer {
   deliveryNote: string | null;
   /** Marktplatzhändler. `null`, wenn der Shop selbst verkauft. */
   seller: string | null;
-  /** `null` = Abholung nicht bestätigt. */
-  pickup: boolean | null;
   strikePriceRappen: number | null;
   /** Kalendertag (Europe/Zurich), `YYYY-MM-DD`. */
   saleStartsOn: string | null;
@@ -157,7 +134,7 @@ export interface RatedOffer extends Offer {
 }
 
 /** Was eine Liste von einem Angebot braucht. Der Katalog schickt nur diese Felder an den Browser. */
-export type ListedOffer = Pick<RatedOffer, "shopId" | "seller" | "pickup" | "totalRappen" | "buyable"> & {
+export type ListedOffer = Pick<RatedOffer, "shopId" | "seller" | "totalRappen" | "buyable"> & {
   rating: Pick<Rating, "color" | "provisional" | "reference">;
 };
 
@@ -171,7 +148,6 @@ export interface CatalogEntry {
 export interface Catalog {
   entries: CatalogEntry[];
   shops: Shop[];
-  branches: Branch[];
 }
 
 export interface PartHistory {
@@ -202,22 +178,9 @@ export interface CheckResult {
   clearance?: { label: string; usedMm: number; availableMm: number };
 }
 
-export interface OfferFilters {
-  pickupWithinKm: number | null;
-  deliveryOnly: boolean;
-  domesticOnly: boolean;
-}
-
 export interface FavoriteRule {
   shopId: string;
   thresholdRappen: number;
-}
-
-export interface UserLocation {
-  zip: string;
-  city: string;
-  lat: number;
-  lon: number;
 }
 
 export interface BasketLine {

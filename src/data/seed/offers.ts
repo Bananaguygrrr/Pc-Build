@@ -113,7 +113,6 @@ function toOffer(row: SeedRow): PartOffer {
       id,
       partSlug: row.partSlug,
       shopId: row.shopId,
-      country: "CH",
       currency: "CHF",
       priceRappen: row.priceRappen,
       shippingRappen: row.shippingRappen,
@@ -121,7 +120,6 @@ function toOffer(row: SeedRow): PartOffer {
       deliveryNote: row.fakeSale ? row.status : row.status.replace(/^Hinweis: Maximal \d+ Stück /, ""),
       seller: row.seller,
       // Die Preisliste sagt nichts zur Abholung.
-      pickup: null,
       strikePriceRappen: row.fakeSale?.strikeRappen ?? null,
       saleStartsOn: row.fakeSale?.startsOn ?? null,
       url: row.url,

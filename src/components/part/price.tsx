@@ -4,9 +4,9 @@ import type { ListedOffer, Shop } from "@/domain/types";
 import { part as t } from "@/i18n/de/part";
 import { formatChf } from "@/i18n/format";
 
-/** Günstigster Gesamtpreis mit Shop. `filtered`: Standortfilter haben Angebote ausgeschlossen. */
-export function BestPrice({ offer, shops, filtered }: { offer: ListedOffer | null; shops: Shop[]; filtered: boolean }) {
-  if (offer?.totalRappen == null) return <p className="text-sm text-ink-3">{filtered ? t.noFilteredOffer : t.noOffer}</p>;
+/** Günstigster Gesamtpreis mit Shop. */
+export function BestPrice({ offer, shops }: { offer: ListedOffer | null; shops: Shop[] }) {
+  if (offer?.totalRappen == null) return <p className="text-sm text-ink-3">{t.noOffer}</p>;
   return (
     <>
       <p className="font-medium">{formatChf(offer.totalRappen)}</p>

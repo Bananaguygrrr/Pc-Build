@@ -25,18 +25,17 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 /** Nur was die Liste zeigt und filtert. Jedes weitere Feld bremst das Laden auf dem Handy. */
-function listed({ shopId, seller, pickup, totalRappen, buyable, rating }: RatedOffer): ListedOffer {
+function listed({ shopId, seller, totalRappen, buyable, rating }: RatedOffer): ListedOffer {
   const { color, provisional, reference } = rating;
-  return { shopId, seller, pickup, totalRappen, buyable, rating: { color, provisional, reference } };
+  return { shopId, seller, totalRappen, buyable, rating: { color, provisional, reference } };
 }
 
 export default function CatalogPage() {
-  const { entries, shops, branches } = getCatalog();
+  const { entries, shops } = getCatalog();
   return (
     <CatalogView
       entries={entries.map(({ part, offers }) => ({ part, offers: offers.map(listed) }))}
       shops={shops}
-      branches={branches}
     />
   );
 }

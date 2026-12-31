@@ -1,5 +1,4 @@
 import { Info } from "lucide-react";
-import { LocationPanel } from "@/components/location/location-panel";
 import { common } from "@/i18n/de";
 import { HeaderSearch } from "./header-search";
 import { NavLinks } from "./nav-links";
@@ -18,7 +17,6 @@ export function Header() {
           <NavLinks />
           <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-2">
             <HeaderSearch />
-            <LocationPanel />
           </div>
         </div>
       </div>

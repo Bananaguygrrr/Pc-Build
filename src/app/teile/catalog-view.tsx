@@ -4,7 +4,6 @@ import { SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
-import { LocationSummary } from "@/components/location/location-summary";
 import { ActionBar } from "@/components/part/action-bar";
 import { AddToBuild } from "@/components/part/add-to-build";
 import { fitChecks } from "@/components/part/build-fit";
@@ -12,7 +11,7 @@ import { CompareToggle } from "@/components/part/compare-toggle";
 import { FilterFields } from "@/components/part/filter-fields";
 import { BestPrice, PriceRating } from "@/components/part/price";
 import { useSettings } from "@/components/settings";
-import { COUNTRY, bestOffer } from "@/components/shared/offers";
+import { bestOffer } from "@/components/shared/offers";
 import { keySpecs, partName } from "@/components/shared/specs";
 import { CheckMessage } from "@/components/shared/status";
 import {
@@ -27,7 +26,6 @@ import {
   type Listing,
   type SortKey,
 } from "@/domain/catalog";
-import { filterOffers } from "@/domain/location";
 import { CATEGORIES, type BuildItem, type Catalog, type Category, type ListedOffer, type Part, type Shop } from "@/domain/types";
 import { common } from "@/i18n/de";
 import { catalog as t } from "@/i18n/de/catalog";
@@ -76,19 +74,14 @@ function useCatalogState() {
   return { state, update, cancel };
 }
 
-interface Row extends Listing {
-  /** Angebote gäbe es, nur nicht mit den Standortfiltern. */
-  filteredOut: boolean;
-}
-
 interface RowProps {
-  row: Row;
+  row: Listing;
   parts: Map<string, Part>;
   items: BuildItem[];
   shops: Shop[];
 }
 
-function PartRow({ row: { part, offer, filteredOut }, parts, items, shops }: RowProps) {
+function PartRow({ row: { part, offer }, parts, items, shops }: RowProps) {
   const problems = items.length > 0 ? fitChecks(items, parts, part).problems : [];
   return (
     // Ab Tabletbreite stehen Preis und Knöpfe rechts untereinander.
@@ -98,7 +91,7 @@ function PartRow({ row: { part, offer, filteredOut }, parts, items, shops }: Row
         <p className="text-sm text-ink-3">{keySpecs(part)}</p>
       </Link>
       <div className="max-w-40 justify-self-end text-right">
-        <BestPrice offer={offer} shops={shops} filtered={filteredOut} />
+        <BestPrice offer={offer} shops={shops} />
       </div>
       <div className="col-span-2 sm:col-span-1 sm:self-center">{offer && <PriceRating offer={offer} />}</div>
       <div className="col-span-2 flex flex-wrap items-start justify-end gap-2 sm:col-span-1">
@@ -119,18 +112,15 @@ function PartRow({ row: { part, offer, filteredOut }, parts, items, shops }: Row
 
 type Props = Omit<Catalog, "entries"> & { entries: { part: Part; offers: ListedOffer[] }[] };
 
-export function CatalogView({ entries, shops, branches }: Props) {
+export function CatalogView({ entries, shops }: Props) {
   const { state, update, cancel } = useCatalogState();
-  const { items, location, filters: offerFilters } = useSettings();
+  const { items } = useSettings();
   const filterId = useId();
   const results = useRef<HTMLElement>(null);
   const { query, category, filters, sort } = state;
 
   const parts = new Map(entries.map(({ part }) => [part.slug, part]));
-  const all: Row[] = entries.map(({ part, offers }) => {
-    const offer = bestOffer(filterOffers(offers, offerFilters, { shops, branches, location, country: COUNTRY }));
-    return { part, offer, filteredOut: !offer && bestOffer(offers) !== null };
-  });
+  const all: Listing[] = entries.map(({ part, offers }) => ({ part, offer: bestOffer(offers) }));
   const inCategory = all.filter(({ part }) => !category || part.category === category);
   const facets = facetsOf(category, inCategory.map(({ part }) => part));
   const visible = sortListings(filterListings(inCategory, query, filters), sort);
@@ -249,10 +239,6 @@ export function CatalogView({ entries, shops, branches }: Props) {
               </select>
             </label>
           </div>
-          <div className="mt-2">
-            <LocationSummary />
-          </div>
-
           {visible.length > 0 ? (
             <ul className="mt-2 divide-y divide-line border-t border-line">
               {visible.map((row) => (

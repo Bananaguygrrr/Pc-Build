@@ -4,22 +4,20 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
-import { LocationSummary } from "@/components/location/location-summary";
 import { ActionBar } from "@/components/part/action-bar";
 import { AddToBuild } from "@/components/part/add-to-build";
 import { fitChecks } from "@/components/part/build-fit";
 import { announce } from "@/components/part/notice";
 import { BestPrice } from "@/components/part/price";
 import { MAX_COMPARE, updateSettings, useSettings } from "@/components/settings";
-import { COUNTRY, bestOffer } from "@/components/shared/offers";
+import { bestOffer } from "@/components/shared/offers";
 import { RatingLabel, RatingReference } from "@/components/shared/rating";
 import { partName, specRows } from "@/components/shared/specs";
 import { CheckMessage } from "@/components/shared/status";
 import { useHydrated } from "@/components/shared/use-hydrated";
 import { useCatalog } from "@/components/use-catalog";
 import { compareHref, parseCompare } from "@/domain/catalog";
-import { filterOffers } from "@/domain/location";
-import type { Branch, Part, RatedOffer, Shop } from "@/domain/types";
+import type { Part, RatedOffer, Shop } from "@/domain/types";
 import { categoryNames } from "@/i18n/de";
 import { catalog, compareText as t } from "@/i18n/de/catalog";
 import { part as partTexts } from "@/i18n/de/part";
@@ -31,7 +29,6 @@ const ROW_RANK: Record<string, number> = { lengthMm: 1, widthMm: 1, heightMm: 1,
 interface Column {
   part: Part;
   offer: RatedOffer | null;
-  filteredOut: boolean;
 }
 
 interface Row {
@@ -44,10 +41,10 @@ function verification(part: Part): string {
   return part.specsCheckedOn ? t.verified(formatDay(part.specsCheckedOn)) : partTexts.verifiedUndated;
 }
 
-export function CompareView({ shops, branches }: { shops: Shop[]; branches: Branch[] }) {
+export function CompareView({ shops }: { shops: Shop[] }) {
   const params = useSearchParams();
   const hydrated = useHydrated();
-  const { items, location, filters, compare } = useSettings();
+  const { items, compare } = useSettings();
   const heading = useRef<HTMLHeadingElement>(null);
 
   const value = params.get("teile");
@@ -68,10 +65,7 @@ export function CompareView({ shops, branches }: { shops: Shop[]; branches: Bran
   const category = found[0]?.part.category;
   const columns: Column[] = found
     .filter(({ part }) => part.category === category)
-    .map(({ part, offers }) => {
-      const offer = bestOffer(filterOffers(offers, filters, { shops, branches, location, country: COUNTRY }));
-      return { part, offer, filteredOut: !offer && bestOffer(offers) !== null };
-    });
+    .map(({ part, offers }) => ({ part, offer: bestOffer(offers) }));
   const slugs = columns.map(({ part }) => part.slug);
   const waiting = !hydrated || (loading && found.length < wanted.length);
 
@@ -103,9 +97,9 @@ export function CompareView({ shops, branches }: { shops: Shop[]; branches: Bran
   const rows: Row[] = [
     {
       label: t.price,
-      cell: ({ offer, filteredOut }) => (
+      cell: ({ offer }) => (
         <>
-          <BestPrice offer={offer} shops={shops} filtered={filteredOut} />
+          <BestPrice offer={offer} shops={shops} />
           {offer?.totalRappen != null && offer.totalRappen === cheapest && (
             <p className="mt-1 text-sm font-medium">{t.cheapest}</p>
           )}
@@ -185,10 +179,6 @@ export function CompareView({ shops, branches }: { shops: Shop[]; branches: Bran
               {note}
             </p>
           ))}
-          <div className="mt-2">
-            <LocationSummary />
-          </div>
-
           <table className="mt-4 w-full table-fixed border-collapse text-sm">
             <caption className="sr-only">{t.caption(columns.map(({ part }) => partName(part)).join(", "))}</caption>
             <thead>

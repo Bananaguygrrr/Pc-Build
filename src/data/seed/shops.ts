@@ -1,5 +1,5 @@
 import { DEMO_SHOP } from "@/config/pricing";
-import type { Branch, Shop } from "@/domain/types";
+import type { Shop } from "@/domain/types";
 
 function shop(
   id: string,
@@ -29,34 +29,3 @@ export const shops: Shop[] = [
   // Erfundener Shop, nur um die Erkennung auffälliger Rabatte zu zeigen.
   shop(DEMO_SHOP, "Pixelgipfel (Demo)", "https://pixelgipfel.example", 900, null),
 ];
-
-/** [Shops, Ort, PLZ, Adresse, Breite, Länge]. Koordinaten ungefähr. */
-const locations: [string[], string, string, string, number, number][] = [
-  [["galaxus", "digitec"], "Zürich", "8005", "Pfingstweidstrasse 60b", 47.3888, 8.5173],
-  [["galaxus", "digitec"], "Bern", "3008", "Laupenstrasse 18", 46.9478, 7.4319],
-  [["galaxus", "digitec"], "Basel", "4051", "Markthalle", 47.5482, 7.5878],
-  [["galaxus", "digitec"], "Lausanne", "1007", "Rue du Grand-Pré 2B", 46.5236, 6.6189],
-  [["galaxus", "digitec"], "St. Gallen", "9015", "Bionstrasse 1", 47.4108, 9.3234],
-  [["brack"], "Mägenwil", "5506", "Abholschalter, Lage ungefähr", 47.411, 8.232],
-  [["brack"], "Willisau", "6130", "Abholschalter, Lage ungefähr", 47.123, 7.99],
-  [["interdiscount"], "Bern", "3011", "Innenstadt, Lage ungefähr", 46.9481, 7.4446],
-  [["interdiscount"], "Luzern", "6003", "Innenstadt, Lage ungefähr", 47.0502, 8.3093],
-  [["mediamarkt"], "Dietikon", "8953", "Lage ungefähr", 47.404, 8.402],
-  [["mediamarkt"], "Basel", "4057", "Lage ungefähr", 47.5657, 7.5966],
-  [[DEMO_SHOP], "Winterthur", "8404", "Sulzerallee 80", 47.5021, 8.7605],
-];
-
-export const branches: Branch[] = locations.flatMap(([shopIds, city, zip, address, lat, lon]) =>
-  shopIds.map((shopId) => ({
-    id: `${shopId}-${zip}`,
-    shopId,
-    name: `${shops.find((entry) => entry.id === shopId)?.name} ${city} (Beispiel)`,
-    address,
-    zip,
-    city,
-    country: "CH",
-    lat,
-    lon,
-    pickup: true,
-  })),
-);

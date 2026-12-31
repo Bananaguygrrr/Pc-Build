@@ -2,13 +2,13 @@
 
 PC zusammenstellen, Passform prüfen und Preise bei Schweizer Shops vergleichen, ohne Konto.
 
-**Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. Preisverlauf und Filialen sind Beispiele, technische Daten erst bei 21 von 32 Teilen mit dem Hersteller abgeglichen.** Die Seite sagt das im Banner, beim Teil und auf `/methodik`. Vor einem öffentlichen Start müssen Verlauf und Filialen ersetzt und die übrigen Teile geprüft werden.
+**Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. der Preisverlauf ist ein Beispiel, technische Daten erst bei 21 von 32 Teilen mit dem Hersteller abgeglichen.** Die Seite sagt das im Banner, beim Teil und auf `/methodik`. Vor einem öffentlichen Start muss der Verlauf ersetzt und müssen die übrigen Teile geprüft werden.
 
 ## Was die Seite kann
 
 - **Builder** (`/`): drei Start-Builds, freie Liste oder «Schritt für Schritt», Ersetzen und Entfernen mit «Rückgängig», Budget, mehrere im Browser gespeicherte Builds, Link, Text- und CSV-Export.
 - **Katalog** (`/teile`): Suche, Filter je Kategorie (Preis, Sockel, Kapazität, Farbe, Beleuchtung), Sortierung, Vergleich von bis zu drei Teilen (`/vergleich`).
-- **Preise:** Angebote je Teil, Gesamtpreis mit Versand, günstigste Mischung und Kauf bei einem Shop, Preisampel mit Vergleichswert, Standort und Umkreisfilter.
+- **Preise:** Angebote je Teil, Gesamtpreis mit Versand, günstigste Mischung und Kauf bei einem Shop, Preisampel mit Vergleichswert.
 - **Kompatibilität:** Jeder Befund sagt, wie man ihn behebt, und bietet, wo es welche gibt, passende Ersatzteile an. Fehlt eine Angabe, lautet er «Nicht geprüft», nie «Passt».
 
 ## Voraussetzungen
@@ -65,7 +65,6 @@ Jedes Angebot nennt seine Quelle, jedes geprüfte Teil Adresse und Datum der Her
 | Preise, Versand, Links | Erhoben am 30.12.2026, werden nicht nachgeführt |
 | Preisverlauf | Simuliert um den echten Preis (`src/data/seed/offers.ts`) |
 | Technische Daten und Masse | 21 von 32 Teilen am 31.12.2026 mit Herstellerangaben abgeglichen, 11 sind ungeprüfte Beispiele |
-| Filialen | Beispiele, Abholung überall «nicht bestätigt» |
 
 Adresse und offene Felder jedes geprüften Teils stehen in `VERIFIED` in `src/data/seed/parts.ts`. Werte, die beim Hersteller nicht standen, zeigt die Teilseite als «nicht bestätigt»; die Farbe schwarz stammt dort oft nur aus Name und Herstellernummer. Ungeprüft sind:
 
@@ -82,8 +81,8 @@ Noch ist keine angebunden, und Shops werden nicht ausgelesen. Datenbank und Impo
 
 | Ordner | Inhalt |
 | --- | --- |
-| `src/app` | Seiten und API-Routen (`/api/catalog`, `/api/shops`, `/api/postal-codes`) |
-| `src/components` | Oberfläche, getrennt nach Builder, Teil, Standort, Layout |
+| `src/app` | Seiten und API-Routen (`/api/catalog`) |
+| `src/components` | Oberfläche, getrennt nach Builder, Teil, Layout |
 | `src/domain` | Preisampel, Build-Summen, Kompatibilität, Katalogsuche, Tauschvorschläge, Teilen und Export |
 | `src/data` | Beispieldaten, Abfragen, Start-Builds |
 | `src/i18n` | Alle Texte |
@@ -114,11 +113,11 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 **Technik**
 
 - **Teilen:** Der Build steht versioniert in der Adresse (`?b=1~slug~slug*2`), höchstens 16 Teile. Es gibt keinen Schreib-Endpunkt.
-- **Im Browser:** Build, Standort, Filter, Budget, Vergleich und bis zu 20 gespeicherte Builds liegen in einem `localStorage`-Eintrag, der beim Lesen geprüft wird.
+- **Im Browser:** Build, Budget, Vergleich und bis zu 20 gespeicherte Builds liegen in einem `localStorage`-Eintrag, der beim Lesen geprüft wird.
 - **Laden:** Der Browser bekommt nicht den ganzen Katalog, sondern lädt Teile bei Bedarf über `/api/catalog` (höchstens 32 Teile und 8 Kategorien je Abfrage). Der Server bewertet alle Angebote einmal beim Start, die Teilseiten entstehen schon beim Build.
 - **Keine Routen-Gerüste:** Ein `loading.tsx` verzögerte den ersten Aufbau der Seite. Ladezustände gibt es dort, wo Daten nachkommen.
 - **Schneller Aufbau auf dem Handy:** Im Browser laufen weder Zod noch `Intl`. Gespeicherte Einstellungen, Beträge, Daten und die Sortierung übernimmt eigener, getesteter Code, weil Bibliothek und Sprachdaten beim ersten Aufbau spürbar Zeit kosteten. API-Eingaben und Links mit Build prüft weiterhin Zod auf dem Server. Der Katalog bekommt pro Angebot nur die Felder, die er zeigt. `Suspense`-Grenzen um die Zeilen halfen dabei nicht: Wer schon etwas gespeichert hatte, wartete damit viermal so lange, und ohne JavaScript stand nur eine Zeile da.
-- **Länder:** Angelegt und aktiv ist nur die Schweiz. «Nur Shops aus der Schweiz» erscheint erst, wenn es ausländische Shops gibt, «Nur Lieferung» erst, wenn ein Shop nicht liefert.
+- **Länder:** Erfasst sind nur Schweizer Shops. PLZ, Standort und Filialen gibt es nicht mehr, die Filialen waren erfunden.
 - **3D:** `Build3DView` ist vorbereitet und über `enable3D` ausgeschaltet.
 
 ## Grenzen
@@ -128,21 +127,11 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 - Tauschvorschläge vergleichen nur erfasste Angaben, nicht etwa SSD-Tempo oder WLAN.
 - Der Hinweis «Preise vom 30.12.2026, Verlauf simuliert» in Banner und Export ist fest. Kommt eine echte Quelle dazu, muss er angepasst werden.
 
-## Postleitzahlen
-
-`src/data/postal-codes.json` stammt aus den Daten von [GeoNames](https://www.geonames.org) (CC BY 4.0), bezogen über das npm-Paket `@worldkit/postal-data`. Neu erzeugen:
-
-```bash
-node scripts/build-postal-codes.mjs
-```
-
-Das amtliche Verzeichnis von swisstopo wäre die erste Wahl. Es war beim Bau nicht erreichbar.
-
 ## Vor einem öffentlichen Start
 
 1. Die Momentaufnahme und den simulierten Verlauf durch erlaubte Quellen ersetzen (Händler-Feeds, Affiliate-Feeds oder Partnerschaften, kein Scraping).
 2. Die 11 ungeprüften Teile von Hand gegen die Datenblätter prüfen, dazu die als «nicht bestätigt» markierten Werte.
-3. Filialen, Adressen und Koordinaten ersetzen, Versandregeln prüfen.
+3. Versandregeln prüfen.
 4. Klären, ob die erhobenen Preise und Links veröffentlicht werden dürfen. Galaxus und Digitec untersagen systematisches automatisiertes Abrufen.
 5. Betreiber in `src/config/site.ts` eintragen.
 6. Impressum und Datenschutz rechtlich prüfen lassen. Hoster, Serverstandort und Löschfristen der Protokolle fehlen noch.

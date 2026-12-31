@@ -1,10 +1,8 @@
 "use client";
 
-import { MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 import { updateSettings, useSettings } from "@/components/settings";
 import { BudgetLine } from "@/components/shared/mass-line";
-import { LOCATION_PANEL_ID } from "@/components/shared/offers";
 import type { Basket, CheckResult } from "@/domain/types";
 import { categoryNames } from "@/i18n/de";
 import { builder } from "@/i18n/de/builder";
@@ -12,7 +10,7 @@ import { catalog as catalogTexts } from "@/i18n/de/catalog";
 import { formatChf } from "@/i18n/format";
 import { AmountInput } from "./amount-input";
 import { OverallStatus } from "./compat-panel";
-import { basketPrice, filterSummary, priceLabel, surcharge, type BasketPrice, type View } from "./view";
+import { basketPrice, priceLabel, surcharge, type BasketPrice, type View } from "./view";
 
 interface Props {
   /** `null`, solange nichts gewählt oder noch nicht alles geladen ist. */
@@ -102,7 +100,6 @@ export function Summary({ basket, variantLabel, mix, checks, view, actions, clas
         </div>
       )}
       {actions}
-      <LocationLine />
     </aside>
   );
 }
@@ -128,22 +125,6 @@ function Budget({ price }: { price: BasketPrice | null }) {
       {price && budgetRappen !== null && (
         <BudgetLine spentRappen={price.rappen} budgetRappen={budgetRappen} note={note} />
       )}
-    </div>
-  );
-}
-
-/** Aktueller Standort und Filter, ändern im Feld im Seitenkopf. */
-function LocationLine() {
-  const { location, filters } = useSettings();
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
-      <p className="flex min-w-0 items-center gap-2 text-sm text-ink-2">
-        <MapPin aria-hidden size={16} strokeWidth={1.5} className="shrink-0 text-ink-3" />
-        {filterSummary(location, filters)}
-      </p>
-      <button type="button" className="btn ml-auto" popoverTarget={LOCATION_PANEL_ID}>
-        {builder.locationButton}
-      </button>
     </div>
   );
 }

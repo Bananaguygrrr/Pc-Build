@@ -6,7 +6,6 @@ import { partName } from "@/components/shared/specs";
 import { encodeBuild } from "@/domain/share";
 import {
   CATEGORIES,
-  type Branch,
   type BuildItem,
   type Category,
   type Part,
@@ -37,18 +36,17 @@ import { basketPrice, priceLabel, variantsOf, type StarterSummary } from "./view
 
 interface Props {
   shops: Shop[];
-  branches: Branch[];
   starters: StarterSummary[];
   shared: BuildItem[] | null;
 }
 
-export function Builder({ shops, branches, starters, shared }: Props) {
+export function Builder({ shops, starters, shared }: Props) {
   const [guided, setGuided] = useState(false);
   // Auf dem Handy die aufgeklappte Kategorie, in «Schritt für Schritt» der aktuelle Schritt.
   const [open, setOpen] = useState<Category | null>(null);
   const [picker, setPicker] = useState<{ category: Category; replaces?: string } | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
-  const data = useBuildData({ shops, branches, shared, picking: picker?.category ?? null, variantId });
+  const data = useBuildData({ shops, shared, picking: picker?.category ?? null, variantId });
   const { settings, view, items, parts, buildParts, checks, prices } = data;
   const { change, notice } = useBuildUndo(settings.items);
 
@@ -324,7 +322,7 @@ export function Builder({ shops, branches, starters, shared }: Props) {
           replaces={picker.replaces}
           entries={
             data.ready && !data.picked.loading && !data.picked.failed
-              ? [...data.filtered.values()].filter(({ part }) => part.category === picker.category)
+              ? data.entries.filter(({ part }) => part.category === picker.category)
               : null
           }
           failed={data.build.failed || data.picked.failed}

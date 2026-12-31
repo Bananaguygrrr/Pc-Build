@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getCatalog, getEntries, getPartDetail, getPostalCodes } from "./queries";
+import { getCatalog, getEntries, getPartDetail } from "./queries";
 
 vi.mock("server-only", () => ({}));
 
@@ -11,7 +11,6 @@ describe("Abfragen", () => {
     expect(detail?.history.simulated).toBe(true);
     expect(detail?.history.days.length).toBeGreaterThan(30);
     expect(getPartDetail("gibt-es-nicht")).toBeNull();
-    expect(getPostalCodes().length).toBeGreaterThan(3000);
   });
 
   it("wählt nach Kategorie und einzeln genannten Teilen, ohne Doppelte", () => {

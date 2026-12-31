@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { DEFAULT_FAVORITE_SHOP, DEFAULT_FAVORITE_THRESHOLD } from "@/config/pricing";
-import type { BuildItem, FavoriteRule, OfferFilters, UserLocation } from "@/domain/types";
+import type { BuildItem, FavoriteRule } from "@/domain/types";
 
 export interface SavedBuild {
   id: string;
@@ -14,8 +14,6 @@ export interface SavedBuild {
 
 interface Settings {
   items: BuildItem[];
-  location: UserLocation | null;
-  filters: OfferFilters;
   favorite: FavoriteRule | null;
   budgetRappen: number | null;
   saved: SavedBuild[];
@@ -31,8 +29,6 @@ const STORAGE_KEY = "pc-build";
 
 const defaults: Settings = {
   items: [],
-  location: null,
-  filters: { pickupWithinKm: null, deliveryOnly: false, domesticOnly: false },
   favorite: { shopId: DEFAULT_FAVORITE_SHOP, thresholdRappen: DEFAULT_FAVORITE_THRESHOLD },
   budgetRappen: null,
   saved: [],
@@ -52,7 +48,6 @@ const record = (value: unknown): Record<string, unknown> | undefined =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 
 const isText = (value: unknown, max = Infinity): value is string => typeof value === "string" && value.length <= max;
-const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const isCount = (value: unknown, min: number, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 
@@ -64,21 +59,6 @@ const item: Reader<BuildItem> = (value) => {
   const name = slug(entry?.slug);
   const quantity = entry?.quantity;
   return name !== undefined && isCount(quantity, 1, MAX_QUANTITY) ? { slug: name, quantity } : undefined;
-};
-
-const location: Reader<UserLocation> = (value) => {
-  const { zip, city, lat, lon } = record(value) ?? {};
-  return isText(zip) && /^\d{4}$/.test(zip) && isText(city) && isNumber(lat) && isNumber(lon)
-    ? { zip, city, lat, lon }
-    : undefined;
-};
-
-const filters: Reader<OfferFilters> = (value) => {
-  const { pickupWithinKm: km, deliveryOnly, domesticOnly } = record(value) ?? {};
-  const radius = km === null ? null : isNumber(km) && km > 0 ? km : undefined;
-  return radius !== undefined && typeof deliveryOnly === "boolean" && typeof domesticOnly === "boolean"
-    ? { pickupWithinKm: radius, deliveryOnly, domesticOnly }
-    : undefined;
 };
 
 const favorite: Reader<FavoriteRule> = (value) => {
@@ -128,8 +108,6 @@ export function parseSettings(raw: string | null): Settings {
   }
   return {
     items: items(stored.items),
-    location: field(nullable(location), stored.location, null),
-    filters: field(filters, stored.filters, defaults.filters),
     // `null` heisst: bewusst ohne Lieblingsshop.
     favorite: "favorite" in stored ? field(nullable(favorite), stored.favorite, defaults.favorite) : defaults.favorite,
     budgetRappen: field(nullable(budget), stored.budgetRappen, null),

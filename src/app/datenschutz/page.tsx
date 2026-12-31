@@ -26,7 +26,6 @@ export default function PrivacyPage() {
         <p>{text.storagePurpose}</p>
         <DeleteData />
       </TextSection>
-      <TextSection title={text.locationTitle}>{paragraphs(text.location)}</TextSection>
       <TextSection title={text.sharingTitle}>{paragraphs(text.sharing)}</TextSection>
       <TextSection title={text.logsTitle}>
         <p>{text.logs}</p>

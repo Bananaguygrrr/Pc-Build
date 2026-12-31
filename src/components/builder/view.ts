@@ -11,11 +11,9 @@ import {
   type Category,
   type CheckResult,
   type FavoriteRule,
-  type OfferFilters,
   type Part,
   type RatedOffer,
   type Shop,
-  type UserLocation,
 } from "@/domain/types";
 import { builder } from "@/i18n/de/builder";
 
@@ -126,10 +124,9 @@ export function builderView({
 }
 
 /** Warum ein Teil in der gewählten Kaufvariante kein Angebot hat. */
-export function missingReason(all: RatedOffer[], filtered: RatedOffer[], onlyShop: string | null): string {
-  if (onlyShop && filtered.some((offer) => offer.buyable)) return builder.notAtShop(onlyShop);
-  if (all.some((offer) => offer.buyable) && !filtered.some((offer) => offer.buyable)) return builder.noOffer;
-  return all.length > 0 ? builder.notDeliverable : builder.noAmount;
+export function missingReason(offers: RatedOffer[], onlyShop: string | null): string {
+  if (onlyShop && offers.some((offer) => offer.buyable)) return builder.notAtShop(onlyShop);
+  return offers.length > 0 ? builder.notDeliverable : builder.noAmount;
 }
 
 /** Kategorie, bei der die Lösung eines Befunds angeboten wird. */
@@ -144,19 +141,6 @@ export function swapCategories(items: BuildItem[], parts: Map<string, Part>, pro
     ...problems.flatMap((check) => check.swap ?? []),
   ]);
   return CATEGORIES.filter((category) => wanted.has(category));
-}
-
-/** Eine Zeile zu Standort und Angebotsfiltern. */
-export function filterSummary(location: UserLocation | null, filters: OfferFilters): string {
-  return [
-    location ? `${location.zip} ${location.city}` : builder.noLocation,
-    // Ohne Standort wirkt der Umkreisfilter nicht.
-    location && filters.pickupWithinKm !== null ? builder.pickupWithin(filters.pickupWithinKm) : null,
-    filters.deliveryOnly ? builder.deliveryOnly : null,
-    filters.domesticOnly ? builder.domesticOnly : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 }
 
 /** Budget aus dem Eingabefeld in Rappen. Leer heisst ohne Budget, Ungültiges ändert nichts. */
