@@ -42,7 +42,13 @@ export default function MethodologyPage() {
         <p>{text.power}</p>
         <p>{text.limits}</p>
       </TextSection>
+      <TextSection title={text.swapTitle}>
+        <p>{text.swap}</p>
+        <TextList items={text.swapRules} />
+        {paragraphs(text.swapNotes)}
+      </TextSection>
       <TextSection title={text.dataTitle}>{paragraphs(text.data)}</TextSection>
+      <TextSection title={text.sourcesTitle}>{paragraphs(text.sources)}</TextSection>
       <TextSection title={text.purchaseTitle}>{paragraphs(text.purchase)}</TextSection>
       <TextSection title={text.sourceTitle}>
         <p>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_NOW, DEMO_SHOP } from "@/config/pricing";
 import { starterBuilds } from "@/data/starter-builds";
+import { calculateBuild } from "@/domain/build-totals";
 import { checkCompatibility, overallStatus } from "@/domain/compatibility";
 import { rateEntry } from "@/domain/pricing";
 import { CATEGORIES } from "@/domain/types";
@@ -72,11 +73,36 @@ describe("Seed aus der Preisliste", () => {
     expect(offers.filter((entry) => entry.offer.saleStartsOn).map((entry) => entry.offer.shopId)).toEqual([DEMO_SHOP]);
   });
 
-  it("hat einen kompatiblen Beispiel-Build mit jeder Kategorie", () => {
-    const chosen = build(starterBuilds[0]!.items.map((item) => item.slug));
+  const totals = new Map(
+    starterBuilds.map(({ id, items }) => {
+      const lines = items.map(({ slug, quantity }) => ({
+        slug,
+        quantity,
+        offers: rated.filter((offer) => offer.partSlug === slug),
+      }));
+      return [id, calculateBuild(lines, seed.shops, null).cheapestMix] as const;
+    }),
+  );
+
+  it.each(starterBuilds)("Start-Build $id ist vollständig, kaufbar und kompatibel", ({ id, items }) => {
+    const chosen = build(items.map((item) => item.slug));
     expect(chosen.map(({ part }) => part.category).sort()).toEqual([...CATEGORIES].sort());
-    expect(overallStatus(checkCompatibility(chosen))).not.toBe("incompatible");
-    expect(overallStatus(checkCompatibility(chosen))).not.toBe("unknown");
+    expect(checkCompatibility(chosen).filter((check) => check.status !== "compatible")).toEqual([]);
+    expect(overallStatus(checkCompatibility(chosen))).toBe("compatible");
+    expect(totals.get(id)).toMatchObject({ missingSlugs: [] });
+    expect(totals.get(id)?.totalRappen).not.toBeNull();
+    for (const { part } of chosen) {
+      expect([part.slug, part.color]).not.toContain("white");
+      // Nur die Wasserkühlung darf leuchten.
+      if (part.category !== "cooler") expect([part.slug, part.lighting]).not.toContain(true);
+    }
+  });
+
+  it("staffelt die Start-Builds nach Budget", () => {
+    const total = (id: string) => totals.get(id)!.totalRappen!;
+    expect(new Set(starterBuilds.map((entry) => entry.id)).size).toBe(starterBuilds.length);
+    expect(total("spiele-sparsam")).toBeLessThan(total("spiele-1440p"));
+    expect(total("spiele-1440p")).toBeLessThan(total("spiele-und-schnitt"));
   });
 
   it("erlaubt bewusst inkompatible Kombinationen", () => {

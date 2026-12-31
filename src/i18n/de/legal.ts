@@ -1,4 +1,10 @@
-import { DEFAULT_FAVORITE_THRESHOLD, DEMO_NOW, PSU_HEADROOM, ratingThresholds as t } from "@/config/pricing";
+import {
+  DEFAULT_FAVORITE_THRESHOLD,
+  DEMO_NOW,
+  PSU_HEADROOM,
+  ratingThresholds as t,
+  SWAP_MIN_SAVING_RAPPEN,
+} from "@/config/pricing";
 import { site } from "@/config/site";
 import { formatChf, formatDay } from "@/i18n/format";
 
@@ -32,7 +38,7 @@ export const legal = {
     title: "Datenschutz",
     description: `Welche Daten ${site.name} bearbeitet: lokale Einstellungen, Standort, geteilte Links und Server-Protokolle.`,
     intro: "Kurz gesagt: kein Konto, keine Cookies, kein Tracking, keine externen Schriften.",
-    updated: "Stand: 30. Dezember 2026",
+    updated: "Stand: 31. Dezember 2026",
     controllerTitle: "Verantwortlich",
     storageTitle: "Speicherung im Browser",
     storage:
@@ -42,6 +48,8 @@ export const legal = {
       "PLZ, Ort und die Koordinaten des PLZ-Mittelpunkts, falls ein Standort angegeben wurde",
       "die gewählten Filter",
       "den Lieblingsshop und den dazugehörigen Schwellenwert",
+      "gespeicherte Builds mit Name, Teilen und Zeitpunkt",
+      "das Budget und die Teile im Vergleich",
     ],
     storagePurpose:
       "Die Einträge sind nötig, damit diese Funktionen beim nächsten Besuch noch eingestellt sind. Sie werden nicht zur Wiedererkennung von Personen verwendet.",
@@ -60,7 +68,7 @@ export const legal = {
       "Text- und CSV-Exporte entstehen im Browser.",
     ],
     logsTitle: "Server-Protokolle",
-    logs: "Beim Aufruf einer Website erhält der Server technisch bedingt Angaben wie IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browser-Kennung. Hosting-Anbieter protokollieren solche Angaben, um den Betrieb und die Sicherheit zu gewährleisten. Die Website wertet sie nicht zu Profilen aus. Für Besucher aus der EU stützt sich diese Bearbeitung auf das berechtigte Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).",
+    logs: "Beim Aufruf einer Website erhält der Server technisch bedingt Angaben wie IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browser-Kennung. Dazu gehört, welche Kategorien oder Teile die Website nachlädt, nicht aber PLZ, Filter oder Budget. Hosting-Anbieter protokollieren solche Angaben, um den Betrieb und die Sicherheit zu gewährleisten. Die Website wertet sie nicht zu Profilen aus. Für Besucher aus der EU stützt sich diese Bearbeitung auf das berechtigte Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).",
     linksTitle: "Links zu Shops",
     links:
       "Folgst du einem Link zu einem Shop, verlässt du diese Website. Der Shop erfährt dabei höchstens die Adresse dieser Website, nicht die aufgerufene Seite. Dort gilt seine eigene Datenschutzerklärung.",
@@ -73,12 +81,13 @@ export const legal = {
 
   methodology: {
     title: "Methodik",
-    description: "Wie Preisampel, Sortierung, Gesamtpreis und Kompatibilitätsprüfung funktionieren und wo ihre Grenzen liegen.",
+    description:
+      "Wie Preisampel, Gesamtpreis, Kompatibilitätsprüfung und Tauschvorschläge funktionieren, woher die Daten stammen und wo die Grenzen liegen.",
     intro: "So entstehen die Bewertungen auf dieser Website, und das können sie nicht.",
     ratingTitle: "Preisampel",
     rating: [
       "Für jeden Tag zählt der günstigste lieferbare Gesamtpreis eines Teils in der Schweiz. Fehlende Tage werden nicht aufgefüllt, und der heutige Preis fliesst nicht in den Vergleich ein.",
-      `Der Vergleichswert ist der Median der letzten 30 Tage. Liegen aus 90 Tagen mindestens ${t.minValidDaysLongWindow} gültige Tage vor, gilt der tiefere Median aus 30 und 90 Tagen. Ist der Versand eines Angebots unbekannt, wird nur der Artikelpreis verglichen und das vermerkt.`,
+      `Verglichen wird mit dem üblichen Preis, dem Median der letzten 30 Tage. Liegen aus 90 Tagen mindestens ${t.minValidDaysLongWindow} gültige Tage vor und ist deren Median tiefer, gilt dieser. Beim Angebot steht, welcher Wert es war. Ist der Versand eines Angebots unbekannt, wird nur der Artikelpreis verglichen und das vermerkt.`,
     ],
     ratings: {
       green: `Mindestens ${percent(t.greenFactor)} und ${formatChf(t.greenMinDifference)} unter dem Vergleichswert.`,
@@ -102,21 +111,47 @@ export const legal = {
       "Sockel von Prozessor, Mainboard und Kühler",
       "Typ, Bauform, Anzahl und Kapazität des Arbeitsspeichers",
       "Formfaktor von Mainboard und Netzteil zum Gehäuse",
-      "Länge und Dicke der Grafikkarte, Höhe und Radiator des Kühlers, Länge des Netzteils",
-      "Höhe des Arbeitsspeichers unter dem Kühler",
+      "Länge und Dicke der Grafikkarte, bei einer Wasserkühlung auch mit Radiator vorne",
+      "Höhe und Radiator des Kühlers, Länge des Netzteils",
+      "Höhe des Arbeitsspeichers, wenn der Kühler über die Steckplätze ragt",
       "Leistung und Stromstecker des Netzteils",
-      "M.2-Steckplätze, SATA-Anschlüsse und Laufwerksschächte",
-      "Grafikausgabe und fehlende Teile",
+      "M.2-Steckplätze und Einbauplätze für 2,5-Zoll-Laufwerke",
+      "SATA-Anschlüsse, auch solche, die belegte M.2-Steckplätze abschalten",
+      "Ohne Grafikkarte: Grafikeinheit im Prozessor und Bildausgang am Mainboard",
+      "Fehlende Teile",
     ],
     power: `Die Leistungsaufnahme ist eine Schätzung. Für das Netzteil werden ${share(PSU_HEADROOM)} Reserve dazugerechnet und die Empfehlung des Grafikkartenherstellers berücksichtigt.`,
     limits:
-      "Nicht abgedeckt sind zum Beispiel die installierte BIOS-Version, der Platz für Kabel, Kühlleistung, Lautstärke und Spieleleistung. Fehlt eine Angabe, lautet das Ergebnis «unbekannt», nie «kompatibel». Prüfe vor dem Kauf die Datenblätter der Hersteller.",
+      "Bei jedem Problem und jeder fehlenden Angabe steht, was du tun kannst. Nicht abgedeckt sind zum Beispiel die installierte BIOS-Version, der Platz für Kabel, Kühlleistung, Lautstärke und Spieleleistung. Fehlt eine Angabe, lautet das Ergebnis «Nicht geprüft», nie «Passt». Prüfe vor dem Kauf die Datenblätter der Hersteller.",
+    swapTitle: "Tauschvorschläge",
+    swap: "Als günstigere Variante wird nur ein Teil vorgeschlagen, das in allem Erfassten mindestens gleich viel bietet:",
+    swapRules: [
+      "Mainboard: gleicher Sockel, Chipsatz, Formfaktor und Speichertyp, nicht weniger Steckplätze, SATA-Anschlüsse und möglicher Arbeitsspeicher",
+      "Arbeitsspeicher: gleicher Typ, gleiche Bauform und Modulzahl, nicht weniger Kapazität und Takt, keine höhere Latenz, nicht höher",
+      "Grafikkarte: gleicher Grafikchip, nicht weniger Videospeicher",
+      "SSD: nicht weniger Speicherplatz, gleiche Bauform und gleiches Protokoll",
+      "Netzteil: nicht weniger Watt und Stecker, gleiche Bauform, mindestens gleiche Effizienzklasse",
+    ],
+    swapNotes: [
+      "Prozessoren, Gehäuse und Kühler werden nicht getauscht, weil Leistung, Verarbeitung und Kühlleistung nicht erfasst sind. Auch Lese- und Schreibgeschwindigkeit, WLAN und USB-Anschlüsse werden nicht verglichen.",
+      `Die Farbe bleibt, soweit sie bekannt ist, Beleuchtung kommt nie dazu und kein Vorschlag bringt neue Warnungen, Lücken oder Hinweise. Er muss den Gesamtpreis inklusive Versand um mindestens ${formatChf(SWAP_MIN_SAVING_RAPPEN)} senken. Pro Kategorie wird nur der beste gezeigt.`,
+      "Um ein Problem zu beheben, wird je betroffener Kategorie das günstigste Teil vorgeschlagen, das es löst, ohne ein neues zu schaffen. Es kann mehr kosten oder weniger bieten als das bisherige, etwa weniger Speicher oder Rechenleistung.",
+    ],
     dataTitle: "Woher die Daten stammen",
     data: [
-      "Preise, Versandkosten, Lieferbarkeit und Produktlinks stammen aus einer einmaligen Erhebung auf den Produktseiten der Shops vom 30.12.2026. Sie werden nicht nachgeführt. Ein Preis kann inzwischen anders sein.",
+      "Preise, Versandkosten, Lieferbarkeit und Produktlinks sind eine Momentaufnahme: eine einmalige Erhebung auf den Produktseiten der Shops vom 30.12.2026. Sie werden nicht nachgeführt, ein Preis kann inzwischen anders sein.",
       `Der Preisverlauf ist simuliert, denn die Erhebung enthält keinen. Preisampel und Verlaufswerte zeigen deshalb nur, wie die Bewertung funktioniert. Sie beziehen sich auf den ${formatDay(DEMO_NOW.toISOString())} als festen Zeitpunkt.`,
-      "Masse und technische Daten der Teile sowie die Filialen sind ungeprüfte Beispielangaben. Ob ein Artikel in einer Filiale abholbar ist, wurde nicht erhoben.",
+      "Masse und technische Daten der Teile sind Beispielangaben. Ob sie gegen die Seite des Herstellers geprüft sind, steht beim Teil.",
+      "Die Filialen sind ungeprüfte Beispielangaben. Ob ein Artikel in einer Filiale abholbar ist, wurde nicht erhoben.",
       "«Pixelgipfel (Demo)» ist ein erfundener Shop. An ihm ist gezeigt, wie ein auffälliger Rabatt erkannt wird.",
+    ],
+    sourcesTitle: "Neue Preisquellen",
+    sources: [
+      "Weitere Preise kommen nur aus Quellen, die das erlauben, etwa aus einem Händler-Feed oder einer Partnerschaft. Shops werden nicht ausgelesen. Zurzeit ist keine solche Quelle angebunden.",
+      "Jede Lieferung wird geprüft. Angebote ohne gültigen Preis in Franken, ohne https-Link oder zu unbekannten Teilen und Shops werden übersprungen.",
+      "Ein Verlauf gehört immer zu seiner Quelle, und jeder Abruf hält den Preis als Tageswert fest. Führt eine echte Quelle ein Teil, werden dessen Beispielangebote samt simuliertem Verlauf nicht mehr gezeigt.",
+      "Liefert eine Quelle ein Angebot nicht mehr, verschwindet es aus den Listen, sein Verlauf zählt für vergangene Tage weiter. Kommt gar nichts Brauchbares an, bleibt der bisherige Stand stehen und veraltet.",
+      "Erlaubt eine Quelle das Speichern nur befristet, werden ältere Daten gelöscht, auch wenn ein Abruf scheitert.",
     ],
     purchaseTitle: "Kauf und Affiliate-Links",
     purchase: [

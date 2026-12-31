@@ -6,7 +6,7 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { migrate as migratePglite } from "drizzle-orm/pglite/migrator";
 import { Pool } from "pg";
-import { runImport } from "./import";
+import { seedDatabase } from "./import";
 import { parts } from "./schema";
 
 export type Db = PgDatabase<PgQueryResultHKT>;
@@ -20,7 +20,7 @@ const migrations = { migrationsFolder: path.join(process.cwd(), "drizzle") };
 
 async function seedIfEmpty(db: Db) {
   const existing = await db.select({ slug: parts.slug }).from(parts).limit(1);
-  if (existing.length === 0) await runImport(db);
+  if (existing.length === 0) await seedDatabase(db);
 }
 
 /** Öffnet PostgreSQL bei gesetzter `url`, sonst PGlite im Speicher, und macht die Datenbank startklar. */

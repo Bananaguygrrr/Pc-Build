@@ -1,25 +1,38 @@
 import type { Category, CheckResult, CheckStatus } from "@/domain/types";
 import { compatText as text } from "@/i18n/de/compat";
-import { result, type Build } from "./build";
+import { lacking, result, type Build } from "./build";
 
 interface Fit {
   id: string;
+  /** Zuerst die Kategorie mit dem benötigten, dann die mit dem verfügbaren Mass. */
   categories: Category[];
   label: string;
   usedMm: number | null;
   availableMm: number | null;
   ok: (spare: number) => string;
   over: (over: number) => string;
+  overFix: (usedMm: number, availableMm: number) => string;
+  overSwap: Category[];
   unknown: string;
+  unknownFix: string;
   overStatus?: CheckStatus;
 }
 
-function fit({ id, categories, label, usedMm, availableMm, ok, over, unknown, overStatus }: Fit): CheckResult {
-  if (usedMm === null || availableMm === null) return result(id, "unknown", categories, unknown);
+function fit({ id, categories, label, usedMm, availableMm, ...check }: Fit): CheckResult {
+  if (usedMm === null || availableMm === null) {
+    return result(id, "unknown", categories, check.unknown, {
+      fix: check.unknownFix,
+      swap: lacking({ [categories[0]!]: usedMm, [categories[1]!]: availableMm }),
+    });
+  }
   const clearance = { label, usedMm, availableMm };
   return usedMm > availableMm
-    ? result(id, overStatus ?? "incompatible", categories, over(usedMm - availableMm), clearance)
-    : result(id, "compatible", categories, ok(availableMm - usedMm), clearance);
+    ? result(id, check.overStatus ?? "incompatible", categories, check.over(usedMm - availableMm), {
+        clearance,
+        fix: check.overFix(usedMm, availableMm),
+        swap: check.overSwap,
+      })
+    : result(id, "compatible", categories, check.ok(availableMm - usedMm), { clearance });
 }
 
 function boardForm({ motherboard, case: pcCase }: Build): CheckResult[] {
@@ -29,41 +42,71 @@ function boardForm({ motherboard, case: pcCase }: Build): CheckResult[] {
   const supported = pcCase.specs.boardForms;
 
   if (form === null || supported === null) {
-    return [result("board-form", "unknown", categories, text.boardFormUnknown)];
+    return [
+      result("board-form", "unknown", categories, text.boardFormUnknown, {
+        fix: text.boardFormUnknownFix,
+        swap: lacking({ motherboard: form, case: supported }),
+      }),
+    ];
   }
   return [
     supported.includes(form)
       ? result("board-form", "compatible", categories, text.boardFormOk(form))
-      : result("board-form", "incompatible", categories, text.boardFormMismatch(form, supported)),
+      : result("board-form", "incompatible", categories, text.boardFormMismatch(form, supported), {
+          fix: text.boardFormMismatchFix(form, supported),
+          swap: ["case", "motherboard"],
+        }),
   ];
 }
 
 function gpuLength({ gpu, case: pcCase, cooler }: Build): CheckResult[] {
   if (!gpu || !pcCase) return [];
   const usedMm = gpu.dimensions.lengthMm;
-  const { maxGpuLengthMm: max, maxGpuLengthWithFrontRadiatorMm: reduced } = pcCase.specs;
-  const aio = cooler?.specs.kind === "aio";
+  const { maxGpuLengthMm: full, maxGpuLengthWithFrontRadiatorMm: reduced } = pcCase.specs;
   const base = {
     id: "gpu-length",
     categories: ["gpu", "case"] as Category[],
-    label: text.labels.gpuLength,
     usedMm,
-    ok: text.gpuLengthOk,
-    over: text.gpuTooLong,
     unknown: text.gpuLengthUnknown,
+    unknownFix: text.gpuLengthUnknownFix,
   };
 
   // Ohne AIO und bei Karten, die selbst ohne Radiator nicht passen, zählt das volle Mass.
-  if (!aio || (usedMm !== null && max !== null && usedMm > max)) {
-    return [fit({ ...base, availableMm: max })];
+  if (cooler?.specs.kind !== "aio" || (usedMm !== null && full !== null && usedMm > full)) {
+    return [
+      fit({
+        ...base,
+        label: text.labels.gpuLength,
+        availableMm: full,
+        ok: text.gpuLengthOk,
+        over: text.gpuTooLong,
+        overFix: text.gpuTooLongFix,
+        overSwap: ["case", "gpu"],
+      }),
+    ];
   }
+
+  const categories: Category[] = ["gpu", "case", "cooler"];
+  if (usedMm !== null && full !== null && reduced === null) {
+    return [
+      result("gpu-length", "unknown", categories, text.gpuLengthRadiatorUnknown, {
+        fix: text.gpuLengthRadiatorUnknownFix,
+        swap: ["case", "cooler"],
+      }),
+    ];
+  }
+  // Der Radiator vorne nimmt Platz weg, das sagen Meldung und Masslinie.
+  const shrunk = reduced !== null && full !== null && reduced < full;
   return [
     fit({
       ...base,
+      categories,
+      label: shrunk ? text.labels.gpuLengthRadiator(reduced, full) : text.labels.gpuLength,
       availableMm: reduced,
-      categories: ["gpu", "case", "cooler"],
-      ok: text.gpuLengthOkWithRadiator,
-      over: text.gpuRadiatorNotInFront,
+      ok: shrunk ? (spare) => text.gpuLengthOkReduced(spare, reduced, full) : text.gpuLengthOkRadiator,
+      over: shrunk ? (over) => text.gpuTooLongReduced(over, reduced, full) : text.gpuTooLongRadiator,
+      overFix: () => text.gpuTooLongRadiatorFix,
+      overSwap: ["case", "cooler", "gpu"],
       overStatus: "warning",
     }),
   ];
@@ -76,11 +119,19 @@ function gpuSlots({ gpu, case: pcCase }: Build): CheckResult[] {
   const max = pcCase.specs.maxGpuSlots;
 
   if (slots === null || max === null) {
-    return [result("gpu-slots", "unknown", categories, text.gpuSlotsUnknown)];
+    return [
+      result("gpu-slots", "unknown", categories, text.gpuSlotsUnknown, {
+        fix: text.gpuSlotsUnknownFix,
+        swap: lacking({ gpu: slots, case: max }),
+      }),
+    ];
   }
   return [
     slots > max
-      ? result("gpu-slots", "warning", categories, text.gpuTooThick(slots, max))
+      ? result("gpu-slots", "warning", categories, text.gpuTooThick(slots, max), {
+          fix: text.gpuTooThickFix,
+          swap: ["case", "gpu"],
+        })
       : result("gpu-slots", "compatible", categories, text.gpuSlotsOk(slots, max)),
   ];
 }
@@ -92,12 +143,20 @@ function coolerSocket({ cpu, cooler }: Build): CheckResult[] {
   const { sockets } = cooler.specs;
 
   if (socket === null || sockets === null) {
-    return [result("cooler-socket", "unknown", categories, text.coolerSocketUnknown)];
+    return [
+      result("cooler-socket", "unknown", categories, text.coolerSocketUnknown, {
+        fix: text.coolerSocketUnknownFix,
+        swap: lacking({ cooler: sockets, cpu: socket }),
+      }),
+    ];
   }
   return [
     sockets.includes(socket)
       ? result("cooler-socket", "compatible", categories, text.coolerSocketOk(socket))
-      : result("cooler-socket", "incompatible", categories, text.coolerSocketMismatch(socket)),
+      : result("cooler-socket", "incompatible", categories, text.coolerSocketMismatch(socket), {
+          fix: text.coolerSocketMismatchFix(socket),
+          swap: ["cooler", "cpu"],
+        }),
   ];
 }
 
@@ -112,14 +171,20 @@ function coolerHeight({ cooler, case: pcCase }: Build): CheckResult[] {
       availableMm: pcCase.specs.maxCoolerHeightMm,
       ok: text.coolerHeightOk,
       over: text.coolerTooTall,
+      overFix: (_, available) => text.coolerTooTallFix(available),
+      overSwap: ["cooler", "case"],
       unknown: text.coolerHeightUnknown,
+      unknownFix: text.coolerHeightUnknownFix,
     }),
   ];
 }
 
 function ramClearance({ cooler, ram }: Build): CheckResult[] {
-  // Ein AIO-Pumpenkopf ragt in der Regel nicht über den Speicher; geprüft wird er nur mit Herstellerangabe.
   if (!cooler || !ram.length) return [];
+  if (cooler.specs.coversRam === false) {
+    return [result("ram-clearance", "compatible", ["ram", "cooler"], text.ramNotCovered)];
+  }
+  // Ein AIO-Pumpenkopf ragt in der Regel nicht über den Speicher; geprüft wird er nur mit Herstellerangabe.
   if (cooler.specs.kind === "aio" && cooler.specs.ramClearanceMm === null) return [];
 
   const heights = ram.map(({ part }) => part.specs.heightMm);
@@ -132,7 +197,10 @@ function ramClearance({ cooler, ram }: Build): CheckResult[] {
       availableMm: cooler.specs.ramClearanceMm,
       ok: text.ramClearanceOk,
       over: text.ramTooTall,
+      overFix: (_, available) => text.ramTooTallFix(available),
+      overSwap: ["ram", "cooler"],
       unknown: text.ramClearanceUnknown,
+      unknownFix: text.ramClearanceUnknownFix,
       overStatus: "warning",
     }),
   ];
@@ -145,12 +213,20 @@ function radiator({ cooler, case: pcCase }: Build): CheckResult[] {
   const supported = pcCase.specs.radiatorSizesMm;
 
   if (size === null || supported === null) {
-    return [result("radiator", "unknown", categories, text.radiatorUnknown)];
+    return [
+      result("radiator", "unknown", categories, text.radiatorUnknown, {
+        fix: text.radiatorUnknownFix,
+        swap: lacking({ cooler: size, case: supported }),
+      }),
+    ];
   }
   return [
     supported.includes(size)
       ? result("radiator", "compatible", categories, text.radiatorOk(size))
-      : result("radiator", "incompatible", categories, text.radiatorMismatch(size, supported)),
+      : result("radiator", "incompatible", categories, text.radiatorMismatch(size, supported), {
+          fix: text.radiatorMismatchFix(supported),
+          swap: ["cooler", "case"],
+        }),
   ];
 }
 
@@ -160,12 +236,23 @@ function psuSpace({ psu, case: pcCase }: Build): CheckResult[] {
   const form = psu.specs.formFactor;
   const supported = pcCase.specs.psuForms;
 
+  const formCheck = () => {
+    if (form === null || supported === null) {
+      return result("psu-form", "unknown", categories, text.psuFormUnknown, {
+        fix: text.psuFormUnknownFix,
+        swap: lacking({ psu: form, case: supported }),
+      });
+    }
+    return supported.includes(form)
+      ? result("psu-form", "compatible", categories, text.psuFormOk(form))
+      : result("psu-form", "incompatible", categories, text.psuFormMismatch(form, supported), {
+          fix: text.psuFormMismatchFix(supported),
+          swap: ["psu", "case"],
+        });
+  };
+
   return [
-    form === null || supported === null
-      ? result("psu-form", "unknown", categories, text.psuFormUnknown)
-      : supported.includes(form)
-        ? result("psu-form", "compatible", categories, text.psuFormOk(form))
-        : result("psu-form", "incompatible", categories, text.psuFormMismatch(form, supported)),
+    formCheck(),
     fit({
       id: "psu-length",
       categories,
@@ -174,7 +261,10 @@ function psuSpace({ psu, case: pcCase }: Build): CheckResult[] {
       availableMm: pcCase.specs.maxPsuLengthMm,
       ok: text.psuLengthOk,
       over: text.psuTooLong,
+      overFix: (_, available) => text.psuTooLongFix(available),
+      overSwap: ["psu", "case"],
       unknown: text.psuLengthUnknown,
+      unknownFix: text.psuLengthUnknownFix,
     }),
   ];
 }

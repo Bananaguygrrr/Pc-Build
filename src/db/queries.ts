@@ -1,22 +1,40 @@
 import "server-only";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import { connection } from "next/server";
 import { DEMO_NOW } from "@/config/pricing";
-import type { NormalizedOffer } from "@/domain/price-adapter";
-import { rateEntry } from "@/domain/pricing";
+import { historyStart, rateEntry, type PartOffer } from "@/domain/pricing";
+import { dayOf } from "@/domain/pricing/series";
+import { ratingValidUntil } from "@/domain/pricing/validity";
 import { specSchemas } from "@/domain/specs";
-import type { Branch, Catalog, CatalogEntry, Category, Part, PartHistory, PostalCode, Shop } from "@/domain/types";
+import type {
+  Branch,
+  Catalog,
+  CatalogEntry,
+  Category,
+  HistoryPoint,
+  Part,
+  PartHistory,
+  PostalCode,
+  Shop,
+} from "@/domain/types";
 import { getDb } from "./client";
+import { liveAdapters } from "./import";
 import { offers, parts, postalCodes, priceHistory, shops, storeBranches } from "./schema";
 
 const COUNTRY = "CH";
 
+interface Rated {
+  entry: CatalogEntry;
+  history: PartHistory;
+}
+
+/** Stammdaten und die zuletzt berechneten Bewertungen. Preise und Verlauf bleiben in der Datenbank. */
 interface Store {
   parts: Part[];
   shops: Shop[];
   branches: Branch[];
-  offers: Map<string, NormalizedOffer[]>;
   postalCodes: PostalCode[];
+  ratings: Map<string, Rated & { validUntil: number }>;
 }
 
 const shared = globalThis as typeof globalThis & { pcBuildStore?: Promise<Store> };
@@ -33,29 +51,16 @@ function groupBy<T>(rows: T[], key: (row: T) => string): Map<string, T[]> {
 
 async function load(): Promise<Store> {
   const db = await getDb();
-  const [partRows, shopRows, branchRows, offerRows, historyRows, zipRows] = await Promise.all([
+  const [partRows, shopRows, branchRows, zipRows] = await Promise.all([
     db.select().from(parts).orderBy(asc(parts.category), asc(parts.manufacturer), asc(parts.name)),
     db.select().from(shops).orderBy(asc(shops.name)),
     db.select().from(storeBranches).where(eq(storeBranches.country, COUNTRY)),
-    db.select().from(offers).where(eq(offers.country, COUNTRY)),
-    db.select().from(priceHistory).orderBy(asc(priceHistory.day)),
     db
       .select({ zip: postalCodes.zip, city: postalCodes.city, lat: postalCodes.lat, lon: postalCodes.lon })
       .from(postalCodes)
       .where(eq(postalCodes.country, COUNTRY))
       .orderBy(asc(postalCodes.zip), asc(postalCodes.city)),
   ]);
-
-  const histories = groupBy(historyRows, (row) => row.offerId);
-  const normalized = offerRows.map((row): NormalizedOffer => ({
-    offer: { ...row, observedAt: new Date(row.observedAt).toISOString() },
-    history: (histories.get(row.id) ?? []).map(({ day, priceRappen, shippingRappen, state }) => ({
-      day,
-      priceRappen,
-      shippingRappen,
-      state,
-    })),
-  }));
 
   return {
     parts: partRows.map(({ lengthMm, widthMm, heightMm, specs, ...part }) => {
@@ -64,8 +69,8 @@ async function load(): Promise<Store> {
     }),
     shops: shopRows,
     branches: branchRows,
-    offers: groupBy(normalized, ({ offer }) => offer.partSlug),
     postalCodes: zipRows,
+    ratings: new Map(),
   };
 }
 
@@ -84,21 +89,88 @@ export function invalidateStore(): void {
   shared.pcBuildStore = undefined;
 }
 
-function rate(store: Store, part: Part): { entry: CatalogEntry; history: PartHistory } {
-  const partOffers = store.offers.get(part.slug) ?? [];
+/** Lädt Angebote und Verlauf der Teile und bewertet sie. */
+async function computeRatings(selected: Part[], now: Date): Promise<(Rated & { validUntil: number })[]> {
+  const db = await getDb();
+  const slugs = selected.map((part) => part.slug);
+  const limits = new Map(
+    liveAdapters.flatMap(({ source }) =>
+      source.cacheLimitHours === null ? [] : [[source.id, source.cacheLimitHours * 3_600_000] as const],
+    ),
+  );
+  /** Die älteste Zeit, deren Daten diese Quelle noch gezeigt werden dürfen. */
+  const oldest = (source: string) => now.getTime() - (limits.get(source) ?? Infinity);
+
+  const offerRows = (
+    await db
+      .select()
+      .from(offers)
+      .where(and(eq(offers.country, COUNTRY), inArray(offers.partSlug, slugs)))
+  ).filter((row) => Date.parse(row.observedAt) >= oldest(row.source));
+  const byPart = groupBy(offerRows, (row) => row.partSlug);
   // Beispieldaten beziehen sich auf einen festen Zeitpunkt, sonst wären sie sofort veraltet.
-  const now = partOffers.every(({ offer }) => offer.source === "seed") ? DEMO_NOW : new Date();
-  const { offers, cheapestOfferId, history } = rateEntry(partOffers, now);
-  return { entry: { part, offers, cheapestOfferId }, history };
+  const ratingTime = (rows: typeof offerRows) => (rows.every((row) => row.source === "seed") ? DEMO_NOW : now);
+
+  const starts = [...byPart.values()].flatMap((rows) => {
+    const today = dayOf(ratingTime(rows));
+    return rows.map((row) => historyStart(today, row.saleStartsOn));
+  });
+  const historyRows = starts.length
+    ? await db
+        .select({
+          offerId: priceHistory.offerId,
+          source: priceHistory.source,
+          day: priceHistory.day,
+          priceRappen: priceHistory.priceRappen,
+          shippingRappen: priceHistory.shippingRappen,
+          state: priceHistory.state,
+        })
+        .from(priceHistory)
+        // Ein Angebot bekommt nur den Verlauf seiner eigenen Quelle.
+        .innerJoin(offers, and(eq(priceHistory.offerId, offers.id), eq(priceHistory.source, offers.source)))
+        .where(and(inArray(offers.partSlug, slugs), gte(priceHistory.day, starts.sort()[0]!)))
+        .orderBy(asc(priceHistory.day))
+    : [];
+  const histories = new Map<string, HistoryPoint[]>();
+  for (const { offerId, source, ...point } of historyRows) {
+    const limit = limits.get(source);
+    if (limit !== undefined && point.day <= dayOf(new Date(now.getTime() - limit))) continue;
+    const list = histories.get(offerId);
+    if (list) list.push(point);
+    else histories.set(offerId, [point]);
+  }
+
+  return selected.map((part) => {
+    const rows = byPart.get(part.slug) ?? [];
+    const entries = rows.map(({ removedAt, ...row }): PartOffer => ({
+      offer: { ...row, observedAt: new Date(row.observedAt).toISOString() },
+      history: histories.get(row.id) ?? [],
+      removed: removedAt !== null,
+    }));
+    const { offers: rated, cheapestOfferId, history } = rateEntry(entries, ratingTime(rows));
+    const validUntil = ratingValidUntil(
+      entries.map(({ offer }) => offer),
+      now,
+      limits,
+    );
+    return { entry: { part, offers: rated, cheapestOfferId }, history, validUntil };
+  });
+}
+
+/** Bewertungen der Teile, so lange wiederverwendet, wie sie sich nicht ändern können. */
+async function ratingsOf(store: Store, selected: Part[]): Promise<Rated[]> {
+  const now = new Date();
+  const outdated = selected.filter((part) => (store.ratings.get(part.slug)?.validUntil ?? 0) <= now.getTime());
+  if (outdated.length) {
+    for (const rated of await computeRatings(outdated, now)) store.ratings.set(rated.entry.part.slug, rated);
+  }
+  return selected.map((part) => store.ratings.get(part.slug)!);
 }
 
 export async function getCatalog(): Promise<Catalog> {
   const store = await getStore();
-  return {
-    entries: store.parts.map((part) => rate(store, part).entry),
-    shops: store.shops,
-    branches: store.branches,
-  };
+  const rated = await ratingsOf(store, store.parts);
+  return { entries: rated.map(({ entry }) => entry), shops: store.shops, branches: store.branches };
 }
 
 export async function getShopData(): Promise<{ shops: Shop[]; branches: Branch[] }> {
@@ -115,9 +187,8 @@ export async function getEntries({
   slugs?: string[];
 }): Promise<CatalogEntry[]> {
   const store = await getStore();
-  return store.parts
-    .filter((part) => categories.includes(part.category) || slugs.includes(part.slug))
-    .map((part) => rate(store, part).entry);
+  const selected = store.parts.filter((part) => categories.includes(part.category) || slugs.includes(part.slug));
+  return (await ratingsOf(store, selected)).map(({ entry }) => entry);
 }
 
 export async function getPartDetail(
@@ -125,7 +196,9 @@ export async function getPartDetail(
 ): Promise<{ entry: CatalogEntry; history: PartHistory; shops: Shop[]; branches: Branch[] } | null> {
   const store = await getStore();
   const part = store.parts.find((candidate) => candidate.slug === slug);
-  return part ? { ...rate(store, part), shops: store.shops, branches: store.branches } : null;
+  if (!part) return null;
+  const [{ entry, history }] = (await ratingsOf(store, [part])) as [Rated];
+  return { entry, history, shops: store.shops, branches: store.branches };
 }
 
 export async function getPostalCodes(): Promise<PostalCode[]> {

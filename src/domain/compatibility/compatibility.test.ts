@@ -156,6 +156,98 @@ describe.each(cases)("%s", (id, good, bad, badStatus, missing) => {
   it("meldet passende Teile als kompatibel", () => expect(find(id, ...good)?.status).toBe("compatible"));
   it("meldet das Problem", () => expect(find(id, ...bad)?.status).toBe(badStatus));
   it("wertet fehlende Daten als unbekannt", () => expect(find(id, ...missing)?.status).toBe("unknown"));
+  it("nennt bei Problem und Lücke, was zu tun ist", () => {
+    for (const check of [find(id, ...bad), find(id, ...missing)]) {
+      expect(check?.fix).toBeTruthy();
+      expect(check?.swap?.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("Lösungswege", () => {
+  it("nennt die nötige Netzteilleistung", () => {
+    const check = find("psu-power", part("psu", { wattage: 450 }), part("cpu"), part("gpu"));
+    expect(check).toMatchObject({ fix: "Wähle ein Netzteil mit mindestens 650 W.", swap: ["psu", "gpu"] });
+  });
+
+  it("schlägt zuerst den Tausch vor, der am nächsten liegt", () => {
+    expect(find("gpu-length", part("gpu", {}, { lengthMm: 360 }), part("case"))?.swap).toEqual(["case", "gpu"]);
+    expect(find("cpu-socket", part("cpu", { socket: "LGA1700" }), part("motherboard"))?.swap).toEqual([
+      "motherboard",
+      "cpu",
+    ]);
+  });
+
+  it("nennt bei fehlenden Angaben nur die betroffenen Kategorien", () => {
+    expect(find("gpu-slots", part("gpu"), part("case", { maxGpuSlots: null }))?.swap).toEqual(["case"]);
+    expect(find("psu-plugs", part("psu", { pcie8Pin: null }), part("gpu"))?.swap).toEqual(["psu"]);
+  });
+
+  it("verlangt für fehlende Pflichtteile keine Lösung", () => {
+    expect(find("missing-parts", part("cpu"))).not.toHaveProperty("fix");
+  });
+});
+
+describe("Videoausgang", () => {
+  const board = (videoOutputs: ["HDMI", "DisplayPort"] | [] | null) => part("motherboard", { videoOutputs });
+
+  it("nennt die Ausgänge ohne Grafikkarte", () => {
+    const check = find("video-output", part("cpu"), board(["HDMI", "DisplayPort"]));
+    expect(check).toMatchObject({ status: "compatible", message: "Das Bild kommt über das Mainboard: HDMI und DisplayPort." });
+  });
+
+  it("unterscheidet keinen Ausgang von unbekannt", () => {
+    expect(find("video-output", part("cpu"), board([]))).toMatchObject({
+      status: "incompatible",
+      swap: ["motherboard", "gpu"],
+    });
+    expect(find("video-output", part("cpu"), board(null))).toMatchObject({ status: "unknown" });
+  });
+
+  it("prüft nur, wenn das Bild aus dem Prozessor kommt", () => {
+    expect(find("video-output", part("cpu"), board([]), part("gpu"))).toBeUndefined();
+    expect(find("video-output", part("cpu", { integratedGraphics: false }), board([]))).toBeUndefined();
+    expect(find("video-output", part("cpu", { integratedGraphics: null }), board([]))).toBeUndefined();
+  });
+});
+
+describe("RAM und Kühler", () => {
+  const tall = part("ram", { heightMm: 60 });
+
+  it("begrenzt die Höhe nicht, wenn der Kühler den RAM nicht überragt", () => {
+    const cooler = part("cooler", { coversRam: false, ramClearanceMm: null });
+    expect(find("ram-clearance", tall, cooler)).toMatchObject({ status: "compatible" });
+  });
+
+  it("bleibt ohne Angabe beim Luftkühler unbekannt und bei der AIO ohne Prüfung", () => {
+    const air = part("cooler", { coversRam: null, ramClearanceMm: null });
+    expect(find("ram-clearance", tall, air)?.status).toBe("unknown");
+    expect(find("ram-clearance", tall, aio)).toBeUndefined();
+  });
+});
+
+describe("Radiator vorne", () => {
+  it("erklärt den kleineren Platz in Meldung und Masslinie", () => {
+    const short = part("gpu", {}, { lengthMm: 280 });
+    expect(find("gpu-length", short, part("case"), aio)).toMatchObject({
+      message: "Die Grafikkarte passt, 20 mm bleiben frei. Mit Radiator vorne sind es 300 statt 355 mm Platz.",
+      clearance: { label: "Länge der Grafikkarte, mit Radiator vorne 300 statt 355 mm" },
+    });
+    expect(find("gpu-length", part("gpu"), part("case"), aio)).toMatchObject({
+      message: "Mit Radiator vorne sind es 300 statt 355 mm Platz, die Grafikkarte wäre 4 mm zu lang.",
+      swap: ["case", "cooler", "gpu"],
+    });
+  });
+
+  it("lässt den Hinweis weg, wenn der Radiator keinen Platz kostet", () => {
+    const pcCase = part("case", { maxGpuLengthWithFrontRadiatorMm: 355 });
+    expect(find("gpu-length", part("gpu"), pcCase, aio)?.clearance?.label).toBe("Länge der Grafikkarte");
+  });
+
+  it("meldet eine Karte, die auch ohne Radiator nicht passt, als zu lang", () => {
+    const check = find("gpu-length", part("gpu", {}, { lengthMm: 360 }), part("case"), aio);
+    expect(check).toMatchObject({ status: "incompatible", clearance: { availableMm: 355 } });
+  });
 });
 
 describe("Platzprüfung", () => {
@@ -276,6 +368,53 @@ describe("Laufwerke", () => {
     const long = part("ssd", { m2LengthMm: 110 });
     expect(run([{ part: part("ssd"), quantity: 1 }, { part: long, quantity: 1 }])?.status).toBe("compatible");
     expect(run([{ part: long, quantity: 2 }])?.status).toBe("incompatible");
+  });
+});
+
+describe("SATA-Anschlüsse, die M.2 abschaltet", () => {
+  type Sharing = { slot: number; disables: number; mode: "any" | "sata" }[] | null;
+  const sata = part("ssd", { formFactor: "2.5", protocol: "SATA" });
+  const run = (m2SataSharing: Sharing, m2: Part[], sataCount = 2) =>
+    checkCompatibility([
+      { part: part("motherboard", { m2SataSharing }), quantity: 1 },
+      ...m2.map((drive) => ({ part: drive, quantity: 1 })),
+      { part: sata, quantity: sataCount },
+    ]).find((r) => r.id === "ssd-sata");
+  const first: Sharing = [{ slot: 0, disables: 1, mode: "any" }];
+
+  it("nimmt die günstigste Verteilung der M.2-SSDs", () => {
+    // Eine SSD passt in beide Plätze, im zweiten schaltet sie nichts ab.
+    expect(run(first, [part("ssd")])).toMatchObject({ status: "compatible", message: "SATA-SSDs: 2 von 2 Anschlüssen belegt." });
+  });
+
+  it("zieht abgeschaltete Anschlüsse ab", () => {
+    expect(run(first, [part("ssd"), part("ssd")])).toMatchObject({
+      status: "incompatible",
+      message: "Die M.2-Belegung schaltet 1 SATA-Anschluss ab. SATA-SSDs: 2, nutzbare Anschlüsse: 1.",
+      swap: ["ssd", "motherboard"],
+    });
+    expect(run(first, [part("ssd"), part("ssd")], 1)).toMatchObject({
+      status: "compatible",
+      message: "SATA-SSDs: 1 von 1 nutzbaren Anschlüssen belegt, die M.2-Belegung schaltet 1 SATA-Anschluss ab.",
+    });
+  });
+
+  it("schaltet bei «sata» nur für SATA-SSDs im Platz ab", () => {
+    const only: Sharing = [{ slot: 0, disables: 1, mode: "sata" }];
+    expect(run(only, [part("ssd"), part("ssd")])?.status).toBe("compatible");
+    // Die M.2-SATA-SSD passt nur in den ersten Platz.
+    expect(run(only, [part("ssd", { protocol: "SATA" })])?.status).toBe("incompatible");
+  });
+
+  it("zählt ohne M.2-SSD alle Anschlüsse", () => {
+    expect(run(null, [])?.status).toBe("compatible");
+    expect(run(first, [])?.status).toBe("compatible");
+  });
+
+  it("bleibt unbekannt, wenn das Abschalten nicht erfasst oder nicht bestimmbar ist", () => {
+    expect(run(null, [part("ssd")], 1)).toMatchObject({ status: "unknown", swap: ["motherboard"] });
+    expect(run(first, [part("ssd", { m2LengthMm: null })], 1)?.status).toBe("unknown");
+    expect(run(first, [part("ssd", { m2LengthMm: 42 })], 1)?.status).toBe("unknown");
   });
 });
 

@@ -19,11 +19,13 @@ export const ratingThresholds = {
   fakeMinBaseDays: 7,
 } as const;
 
+/** Ein günstigeres Teil wird erst vorgeschlagen, wenn es so viel auf den Gesamtpreis spart. */
+export const SWAP_MIN_SAVING_RAPPEN = 500;
 
-/** Zeitpunkt, auf den sich die Beispieldaten beziehen. */
 /** Erfundener Shop der Beispieldaten, an dem die Rabatterkennung gezeigt wird. */
 export const DEMO_SHOP = "pixelgipfel";
 
+/** Zeitpunkt, auf den sich die Beispieldaten beziehen. */
 export const DEMO_NOW = new Date("2026-12-30T22:30:00Z");
 
 export const DEFAULT_FAVORITE_SHOP = "galaxus";

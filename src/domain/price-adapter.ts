@@ -9,7 +9,7 @@ export interface PriceSource {
   id: string;
   permission: "granted" | "pending" | "denied";
   termsUrl: string | null;
-  /** Wie lange Daten dieser Quelle gespeichert werden dürfen. `null` = unbeschränkt. */
+  /** Wie lange Daten dieser Quelle gespeichert und gezeigt werden dürfen. `null` = unbeschränkt. */
   cacheLimitHours: number | null;
 }
 

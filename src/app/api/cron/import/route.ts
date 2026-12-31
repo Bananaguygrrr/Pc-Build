@@ -16,8 +16,8 @@ export async function POST(request: Request) {
   // Der Import nimmt keine Parameter an.
   if (new URL(request.url).search || (await request.text())) return new Response(null, { status: 400 });
 
-  const result = await runImport(await getDb());
+  const reports = await runImport(await getDb());
   invalidateStore();
   revalidatePath("/", "layout");
-  return Response.json(result);
+  return Response.json(reports);
 }

@@ -32,12 +32,17 @@ export function toBuild(items: BuildLine[]): Build {
   };
 }
 
+/** Kategorien, denen für eine Prüfung eine Angabe fehlt (`null`), in der genannten Reihenfolge. */
+export function lacking(values: Partial<Record<Category, unknown>>): Category[] {
+  return (Object.keys(values) as Category[]).filter((category) => values[category] === null);
+}
+
 export function result(
   id: string,
   status: CheckStatus,
   categories: Category[],
   message: string,
-  clearance?: CheckResult["clearance"],
+  details?: Pick<CheckResult, "fix" | "swap" | "clearance">,
 ): CheckResult {
-  return { id, status, categories, message, ...(clearance && { clearance }) };
+  return { id, status, categories, message, ...details };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ratingTexts } from "@/i18n/de/pricing";
 import type { NormalizedOffer } from "../price-adapter";
 import type { HistoryPoint, Offer } from "../types";
-import { rateEntry } from ".";
+import { historyStart, rateEntry, type PartOffer } from ".";
 import { addDays } from "./series";
 
 const now = new Date("2026-12-30T11:00:00Z");
@@ -51,8 +51,8 @@ function entry(
   };
 }
 
-const rate = (...offers: NormalizedOffer[]) => rateEntry(offers, now);
-const rating = (...offers: NormalizedOffer[]) =>
+const rate = (...offers: PartOffer[]) => rateEntry(offers, now);
+const rating = (...offers: PartOffer[]) =>
   rate(...offers).offers.find((o) => o.shopId === "a")!.rating;
 
 describe("Grundfarbe", () => {
@@ -196,5 +196,81 @@ describe("Sortierung", () => {
       entry(52_000, [], { shopId: "b" }),
     );
     expect(result.cheapestOfferId).toBe("a");
+  });
+});
+
+describe("Vergleichswert", () => {
+  it("nennt den verwendeten Median und seinen Zeitraum", () => {
+    const risen = days([...Array<number>(60).fill(50_000), ...Array<number>(30).fill(60_000)]);
+    expect(rating(entry(55_000, risen)).reference).toEqual({ rappen: 50_000, days: 90 });
+    expect(rating(entry(50_000)).reference).toEqual({ rappen: 50_000, days: 30 });
+    // Unter 60 gültigen Tagen zählt nur der Median über 30 Tage.
+    const short = days([...Array<number>(25).fill(40_000), ...Array<number>(30).fill(60_000)]);
+    expect(rating(entry(55_000, short)).reference).toEqual({ rappen: 60_000, days: 30 });
+  });
+
+  it("rundet halbe Rappen", () => {
+    const odd = days([...Array<number>(7).fill(1000), ...Array<number>(7).fill(1001)]);
+    expect(rating(entry(1000, odd)).reference).toEqual({ rappen: 1001, days: 30 });
+  });
+
+  it("bleibt ohne Bezug leer", () => {
+    const stale = { observedAt: "2026-12-01T00:00:00Z" };
+    expect(rating(entry(50_000, flat(50_000, 13))).reference).toBeNull();
+    expect(rating(entry(50_000, flat(50_000), { availability: "unavailable" })).reference).toBeNull();
+    expect(rating(entry(50_000, flat(50_000), stale)).reference).toBeNull();
+    expect(rating(entry(10_000)).reference).toBeNull();
+    expect(rating(entry(0)).reference).toBeNull();
+  });
+
+  it("vergleicht ohne Versandangabe mit dem Median der Artikelpreise", () => {
+    const history = days(Array<number>(30).fill(50_000), 1_000);
+    expect(rating(entry(47_000, history, { shippingRappen: null })).reference).toEqual({ rappen: 50_000, days: 30 });
+    expect(rating(entry(47_000, history)).reference).toEqual({ rappen: 51_000, days: 30 });
+  });
+});
+
+describe("Herkunft und entfernte Angebote", () => {
+  const real = (price: number, history: HistoryPoint[]) => entry(price, history, { source: "haendler" });
+
+  it("lässt Beispieldaten weg, sobald eine echte Quelle das Teil führt", () => {
+    const result = rate(entry(10_000, flat(20_000), { shopId: "beispiel" }), real(50_000, flat(50_000, 20)));
+    expect(result.offers.map((o) => o.source)).toEqual(["haendler"]);
+    expect(result.history.stats30).toMatchObject({ min: 50_000, max: 50_000, validDays: 20 });
+    expect(result.history.simulated).toBe(false);
+  });
+
+  it("listet entfernte Angebote nicht, ihr Verlauf zählt weiter", () => {
+    const gone = { ...entry(40_000, flat(40_000), { shopId: "weg" }), removed: true };
+    const result = rate(entry(50_000, flat(50_000, 5)), gone);
+    expect(result.offers.map((o) => o.shopId)).toEqual(["a"]);
+    expect(result.history.stats30?.min).toBe(40_000);
+    expect(result.history.simulated).toBe(true);
+
+    const empty = rate(gone);
+    expect(empty.offers).toEqual([]);
+    expect(empty.cheapestOfferId).toBeNull();
+    expect(empty.history.days).toHaveLength(90);
+    expect(empty.history.simulated).toBe(true);
+  });
+
+  it("nimmt entfernte Angebote aus dem Marktvergleich", () => {
+    const gone = { ...entry(30_000, [], { shopId: "b" }), removed: true };
+    expect(rating(entry(50_000), gone).color).toBe("yellow");
+  });
+
+  it("zeigt auch ohne gelistetes echtes Angebot keine Beispieldaten", () => {
+    const result = rate(entry(50_000), { ...real(45_000, flat(45_000)), removed: true });
+    expect(result.offers).toEqual([]);
+    expect(result.history.stats30?.min).toBe(45_000);
+    expect(result.history.simulated).toBe(false);
+  });
+});
+
+describe("historyStart", () => {
+  it("reicht 90 Tage zurück, bei älteren Aktionen weiter", () => {
+    expect(historyStart(today, null)).toBe("2026-10-01");
+    expect(historyStart(today, "2026-12-23")).toBe("2026-10-01");
+    expect(historyStart(today, "2026-10-10")).toBe("2026-08-27");
   });
 });
