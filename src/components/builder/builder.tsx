@@ -301,12 +301,13 @@ export function Builder({ shops, branches, starters, shared }: Props) {
           className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-line-strong bg-raised px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:hidden"
         >
           <div className="min-w-0">
-            <p className="text-lg font-medium">
+            {/* Auf schmalen Handys rutscht die Einschränkung unter den Betrag statt unter den Knopf. */}
+            <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-medium">
               <span className="whitespace-nowrap max-[374px]:text-base">
                 {price ? formatChf(price.rappen) : builder.noAmount}
               </span>
               {price && (price.partial || !price.withShipping) && (
-                <span className="ml-2 text-xs font-normal text-fair">{priceLabel(price)}</span>
+                <span className="text-xs font-normal text-fair">{priceLabel(price)}</span>
               )}
             </p>
             <OverallStatus checks={checks} className="text-xs" />
