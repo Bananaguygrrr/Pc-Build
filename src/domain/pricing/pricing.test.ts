@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ratingTexts } from "@/i18n/de/pricing";
-import type { NormalizedOffer } from "../price-adapter";
-import type { HistoryPoint, Offer } from "../types";
-import { historyStart, rateEntry, type PartOffer } from ".";
+import type { HistoryPoint, Offer, PartOffer } from "../types";
+import { rateEntry } from ".";
 import { addDays } from "./series";
 
 const now = new Date("2026-12-30T11:00:00Z");
@@ -24,7 +23,7 @@ function entry(
   price: number,
   history: HistoryPoint[] = flat(50_000),
   offer: Partial<Offer> = {},
-): NormalizedOffer {
+): PartOffer {
   const shopId = offer.shopId ?? "a";
   return {
     offer: {
@@ -230,47 +229,15 @@ describe("Vergleichswert", () => {
   });
 });
 
-describe("Herkunft und entfernte Angebote", () => {
-  const real = (price: number, history: HistoryPoint[]) => entry(price, history, { source: "haendler" });
-
-  it("lässt Beispieldaten weg, sobald eine echte Quelle das Teil führt", () => {
-    const result = rate(entry(10_000, flat(20_000), { shopId: "beispiel" }), real(50_000, flat(50_000, 20)));
-    expect(result.offers.map((o) => o.source)).toEqual(["haendler"]);
-    expect(result.history.stats30).toMatchObject({ min: 50_000, max: 50_000, validDays: 20 });
-    expect(result.history.simulated).toBe(false);
+describe("Verlauf", () => {
+  it("gilt nur bei Beispieldaten als simuliert", () => {
+    expect(rate(entry(50_000)).history.simulated).toBe(true);
+    expect(rate(entry(50_000, flat(50_000), { source: "haendler" })).history.simulated).toBe(false);
   });
 
-  it("listet entfernte Angebote nicht, ihr Verlauf zählt weiter", () => {
-    const gone = { ...entry(40_000, flat(40_000), { shopId: "weg" }), removed: true };
-    const result = rate(entry(50_000, flat(50_000, 5)), gone);
-    expect(result.offers.map((o) => o.shopId)).toEqual(["a"]);
-    expect(result.history.stats30?.min).toBe(40_000);
-    expect(result.history.simulated).toBe(true);
-
-    const empty = rate(gone);
-    expect(empty.offers).toEqual([]);
-    expect(empty.cheapestOfferId).toBeNull();
-    expect(empty.history.days).toHaveLength(90);
-    expect(empty.history.simulated).toBe(true);
-  });
-
-  it("nimmt entfernte Angebote aus dem Marktvergleich", () => {
-    const gone = { ...entry(30_000, [], { shopId: "b" }), removed: true };
-    expect(rating(entry(50_000), gone).color).toBe("yellow");
-  });
-
-  it("zeigt auch ohne gelistetes echtes Angebot keine Beispieldaten", () => {
-    const result = rate(entry(50_000), { ...real(45_000, flat(45_000)), removed: true });
-    expect(result.offers).toEqual([]);
-    expect(result.history.stats30?.min).toBe(45_000);
-    expect(result.history.simulated).toBe(false);
-  });
-});
-
-describe("historyStart", () => {
-  it("reicht 90 Tage zurück, bei älteren Aktionen weiter", () => {
-    expect(historyStart(today, null)).toBe("2026-10-01");
-    expect(historyStart(today, "2026-12-23")).toBe("2026-10-01");
-    expect(historyStart(today, "2026-10-10")).toBe("2026-08-27");
+  it("bleibt ohne Angebote leer", () => {
+    const empty = rate();
+    expect(empty).toMatchObject({ offers: [], cheapestOfferId: null });
+    expect(empty.history.days).toEqual([]);
   });
 });

@@ -143,6 +143,12 @@ export interface WindowStats {
   max: number;
 }
 
+/** Angebot eines Teils mit seinem Preisverlauf. */
+export interface PartOffer {
+  offer: Offer;
+  history: HistoryPoint[];
+}
+
 export interface RatedOffer extends Offer {
   totalRappen: number | null;
   rating: Rating;

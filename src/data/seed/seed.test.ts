@@ -6,11 +6,11 @@ import { calculateBuild } from "@/domain/build-totals";
 import { checkCompatibility, overallStatus } from "@/domain/compatibility";
 import { rateEntry } from "@/domain/pricing";
 import { CATEGORIES } from "@/domain/types";
-import { seedAdapter } from "./adapter";
-import { seed } from "./index";
+import { seedOffers as offers } from "./offers";
+import { parts } from "./parts";
+import { branches, shops } from "./shops";
 
-const offers = (await seedAdapter.fetch("CH")).map(seedAdapter.normalize);
-const rated = seed.parts.flatMap((part) =>
+const rated = parts.flatMap((part) =>
   rateEntry(
     offers.filter((entry) => entry.offer.partSlug === part.slug),
     DEMO_NOW,
@@ -22,29 +22,31 @@ function offerOf(id: string) {
 }
 
 function build(slugs: string[]) {
-  return slugs.map((slug) => ({ part: seed.parts.find((part) => part.slug === slug)!, quantity: 1 }));
+  return slugs.map((slug) => ({ part: parts.find((part) => part.slug === slug)!, quantity: 1 }));
 }
 
 describe("Seed aus der Preisliste", () => {
   it("hat eindeutige Schlüssel und gültige Bezüge", () => {
-    const slugs = seed.parts.map((part) => part.slug);
-    const shopIds = seed.shops.map((shop) => shop.id);
+    const slugs = parts.map((part) => part.slug);
+    const shopIds = shops.map((shop) => shop.id);
     const offerIds = offers.map((entry) => entry.offer.id);
 
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(new Set(offerIds).size).toBe(offerIds.length);
+    expect(new Set(shopIds).size).toBe(shopIds.length);
+    expect(new Set(branches.map((branch) => branch.id)).size).toBe(branches.length);
     for (const { offer } of offers) {
       expect(slugs).toContain(offer.partSlug);
       expect(shopIds).toContain(offer.shopId);
     }
-    for (const branch of seed.branches) expect(shopIds).toContain(branch.shopId);
+    for (const branch of branches) expect(shopIds).toContain(branch.shopId);
   });
 
   it("enthält 32 Teile, 4 je Kategorie, und jedes hat Angebote", () => {
     for (const category of CATEGORIES) {
-      expect(seed.parts.filter((part) => part.category === category)).toHaveLength(4);
+      expect(parts.filter((part) => part.category === category)).toHaveLength(4);
     }
-    for (const part of seed.parts) expect(offers.some((entry) => entry.offer.partSlug === part.slug)).toBe(true);
+    for (const part of parts) expect(offers.some((entry) => entry.offer.partSlug === part.slug)).toBe(true);
   });
 
   it("übernimmt Preis, Versand, Lieferbarkeit und Händler", () => {
@@ -60,7 +62,7 @@ describe("Seed aus der Preisliste", () => {
   });
 
   it("belegt geprüfte Angaben mit Adresse und Datum und markiert nur gezeigte Werte als offen", () => {
-    for (const part of seed.parts) {
+    for (const part of parts) {
       if (part.specsSource === null) {
         expect([part.slug, part.specsCheckedOn, part.specsUnverified]).toEqual([part.slug, null, []]);
         continue;
@@ -110,7 +112,7 @@ describe("Seed aus der Preisliste", () => {
         quantity,
         offers: rated.filter((offer) => offer.partSlug === slug),
       }));
-      return [id, calculateBuild(lines, seed.shops, null).cheapestMix] as const;
+      return [id, calculateBuild(lines, shops, null).cheapestMix] as const;
     }),
   );
 

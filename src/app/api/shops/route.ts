@@ -1,9 +1,9 @@
 import { COUNTRY } from "@/components/shared/offers";
-import { getShopData } from "@/db/queries";
+import { getShopData } from "@/data/queries";
 
 /** Welche Shop-Filter überhaupt etwas ausblenden. Ohne Wirkung zeigt die Website sie nicht. */
-export async function GET() {
-  const { shops } = await getShopData();
+export function GET() {
+  const { shops } = getShopData();
   return Response.json(
     {
       foreign: shops.some((shop) => shop.country !== COUNTRY),

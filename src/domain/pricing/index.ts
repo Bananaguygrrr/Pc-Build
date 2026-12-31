@@ -1,26 +1,14 @@
 import { ratingThresholds as t } from "@/config/pricing";
 import { formatChf } from "@/i18n/format";
 import { ratingTexts as text } from "@/i18n/de/pricing";
-import type { NormalizedOffer } from "../price-adapter";
-import type { Offer, PartHistory, RatedOffer, Rating } from "../types";
-import { DISCOUNT_LOOKBACK_DAYS, discountSuspicion } from "./discount";
+import type { Offer, PartHistory, PartOffer, RatedOffer, Rating } from "../types";
+import { discountSuspicion } from "./discount";
 import { addDays, dailyMinima, dayOf, dayRange, median, windowStats, windowValues } from "./series";
 
 /** Vergleiche mit Faktoren wie 1,1 dürfen nicht an Gleitkommaresten scheitern. */
 const EPSILON = 1e-6;
 /** Längster Zeitraum für Vergleichswert und Diagramm. */
 const HISTORY_DAYS = 90;
-
-/** Angebot eines Teils mit Verlauf. `removed`: Die Quelle liefert es nicht mehr. */
-export type PartOffer = NormalizedOffer & { removed?: boolean };
-
-/** Der früheste Tag, dessen Preise `rateEntry` für ein Angebot braucht. */
-export function historyStart(today: string, saleStartsOn: string | null): string {
-  const start = addDays(today, -HISTORY_DAYS);
-  if (!saleStartsOn) return start;
-  const beforeSale = addDays(saleStartsOn, -DISCOUNT_LOOKBACK_DAYS);
-  return beforeSale < start ? beforeSale : start;
-}
 
 interface Reference {
   /** Median, mit dem verglichen wird, und sein Zeitraum in Tagen. */
@@ -45,7 +33,7 @@ function totalOf(offer: Offer): number | null {
   return offer.shippingRappen === null ? null : offer.priceRappen + offer.shippingRappen;
 }
 
-export function isDeliverable(offer: Pick<Offer, "availability">): boolean {
+function isDeliverable(offer: Pick<Offer, "availability">): boolean {
   return offer.availability === "in_stock" || offer.availability === "orderable";
 }
 
@@ -59,14 +47,8 @@ export function rateEntry(
   entries: PartOffer[],
   now: Date,
 ): { offers: RatedOffer[]; cheapestOfferId: string | null; history: PartHistory } {
-  // Führt eine echte Quelle das Teil, zählen seine Beispieldaten nicht mehr.
-  const real = entries.filter((entry) => entry.offer.source !== "seed");
-  const used = real.length > 0 ? real : entries;
-  // Entfernte Angebote werden nicht gelistet, ihr Verlauf zählt für vergangene Tage weiter.
-  const listed = used.filter((entry) => !entry.removed);
-
   const today = dayOf(now);
-  const histories = used.map((entry) => entry.history);
+  const histories = entries.map((entry) => entry.history);
   const totals = dailyMinima(histories, today, true);
   const items = dailyMinima(histories, today, false);
   const totalReference = reference(totals, today);
@@ -74,7 +56,7 @@ export function rateEntry(
 
   const isStale = (offer: Offer) =>
     now.getTime() - Date.parse(offer.observedAt) > t.maxAgeHours * 3_600_000;
-  const current = listed
+  const current = entries
     .map((entry) => entry.offer)
     .filter((offer) => isDeliverable(offer) && offer.priceRappen > 0 && !isStale(offer));
 
@@ -154,7 +136,7 @@ export function rateEntry(
     return rating(color, reason + note, provisional, { rappen: Math.round(ref.value), days: ref.days });
   };
 
-  const rated = listed
+  const rated = entries
     .map((entry): RatedOffer => {
       const { offer } = entry;
       return {
@@ -182,7 +164,7 @@ export function rateEntry(
       days,
       stats30: windowStats(windowValues(totals, today, 30)),
       stats90: windowStats(windowValues(totals, today, HISTORY_DAYS)),
-      simulated: used.some((entry) => entry.offer.source === "seed" && entry.history.length > 0),
+      simulated: entries.some((entry) => entry.offer.source === "seed" && entry.history.length > 0),
     },
   };
 }

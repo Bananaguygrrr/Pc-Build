@@ -1,6 +1,5 @@
 import { DEMO_SHOP } from "@/config/pricing";
-import type { NormalizedOffer, PriceAdapter } from "@/domain/price-adapter";
-import type { Availability, HistoryPoint } from "@/domain/types";
+import type { Availability, HistoryPoint, PartOffer } from "@/domain/types";
 import prices from "./prices.json";
 
 /** Ein Preis aus der Liste, plus was für den simulierten Verlauf gebraucht wird. */
@@ -23,7 +22,7 @@ interface SeedRow {
 
 const HISTORY_DAYS = 90;
 const LAST_HISTORY_DAY = Date.UTC(2026, 11, 29);
-const OBSERVED_AT = "2026-12-30T21:00:00Z";
+const OBSERVED_AT = "2026-12-30T21:00:00.000Z";
 /** So lange vor einer Fake-Aktion liegt der angehobene Preis. */
 const RAISED_DAYS = 12;
 
@@ -106,7 +105,7 @@ function historyOf(row: SeedRow, availability: Availability): HistoryPoint[] {
   });
 }
 
-function normalize(row: SeedRow): NormalizedOffer {
+function toOffer(row: SeedRow): PartOffer {
   const id = `${row.partSlug}-${row.shopId}`;
   const availability = availabilityOf(row.status);
   return {
@@ -134,11 +133,8 @@ function normalize(row: SeedRow): NormalizedOffer {
   };
 }
 
-export const seedAdapter = {
-  source: { id: "seed", permission: "pending", termsUrl: null, cacheLimitHours: null },
-  fetch: async (country) =>
-    country === "CH"
-      ? [...prices.map((row) => ({ ...row, ...scenarios[`${row.partSlug}@${row.shopId}`] })), fakeDiscountDemo]
-      : [],
-  normalize,
-} satisfies PriceAdapter<SeedRow>;
+/** Alle Angebote der Preisliste samt simuliertem Verlauf, dazu das erfundene Demo-Angebot. */
+export const seedOffers: PartOffer[] = [
+  ...prices.map((row) => ({ ...row, ...scenarios[`${row.partSlug}@${row.shopId}`] })),
+  fakeDiscountDemo,
+].map(toOffer);

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { getCatalog } from "@/db/queries";
+import { getCatalog } from "@/data/queries";
 import { CATEGORIES, type ListedOffer, type RatedOffer } from "@/domain/types";
 import { catalog as t } from "@/i18n/de/catalog";
 import { CatalogView } from "./catalog-view";
 
+// Suche und Kategorie stehen in der Adresse. Vorab gerendert käme die Liste erst im Browser.
 export const dynamic = "force-dynamic";
 
 interface Props {
@@ -29,8 +30,8 @@ function listed({ shopId, seller, pickup, totalRappen, buyable, rating }: RatedO
   return { shopId, seller, pickup, totalRappen, buyable, rating: { color, provisional, reference } };
 }
 
-export default async function CatalogPage() {
-  const { entries, shops, branches } = await getCatalog();
+export default function CatalogPage() {
+  const { entries, shops, branches } = getCatalog();
   return (
     <CatalogView
       entries={entries.map(({ part, offers }) => ({ part, offers: offers.map(listed) }))}

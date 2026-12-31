@@ -148,10 +148,6 @@ export const legal = {
     sourcesTitle: "Neue Preisquellen",
     sources: [
       "Weitere Preise kommen nur aus Quellen, die das erlauben, etwa aus einem Händler-Feed oder einer Partnerschaft. Shops werden nicht ausgelesen. Zurzeit ist keine solche Quelle angebunden.",
-      "Jede Lieferung wird geprüft. Angebote ohne gültigen Preis in Franken, ohne https-Link oder zu unbekannten Teilen und Shops werden übersprungen.",
-      "Ein Verlauf gehört immer zu seiner Quelle, und jeder Abruf hält den Preis als Tageswert fest. Führt eine echte Quelle ein Teil, werden dessen Beispielangebote samt simuliertem Verlauf nicht mehr gezeigt.",
-      "Liefert eine Quelle ein Angebot nicht mehr, verschwindet es aus den Listen, sein Verlauf zählt für vergangene Tage weiter. Kommt gar nichts Brauchbares an, bleibt der bisherige Stand stehen und veraltet.",
-      "Erlaubt eine Quelle das Speichern nur befristet, werden ältere Daten gelöscht, auch wenn ein Abruf scheitert.",
     ],
     purchaseTitle: "Kauf und Affiliate-Links",
     purchase: [

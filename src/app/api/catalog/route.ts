@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getEntries } from "@/db/queries";
+import { getEntries } from "@/data/queries";
 import { CATEGORIES } from "@/domain/types";
 
 const query = z
@@ -14,5 +14,5 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const parsed = query.safeParse({ categories: params.getAll("category"), slugs: params.getAll("slug") });
   if (!parsed.success) return new Response(null, { status: 400 });
-  return Response.json(await getEntries(parsed.data), { headers: { "Cache-Control": "public, max-age=60" } });
+  return Response.json(getEntries(parsed.data), { headers: { "Cache-Control": "public, max-age=60" } });
 }

@@ -7,22 +7,24 @@ import { Offers } from "@/components/part/offers";
 import { PartSummary } from "@/components/part/part-summary";
 import { PriceChart } from "@/components/part/price-chart";
 import { keySpecs, partName, specRows } from "@/components/shared/specs";
-import { getPartDetail } from "@/db/queries";
+import { getCatalog, getPartDetail, getShopData } from "@/data/queries";
 import type { Part } from "@/domain/types";
 import { categoryNames } from "@/i18n/de";
 import { catalog } from "@/i18n/de/catalog";
 import { part as t } from "@/i18n/de/part";
 import { formatDay } from "@/i18n/format";
 
-export const dynamic = "force-dynamic";
-
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
+export function generateStaticParams() {
+  return getCatalog().entries.map(({ part }) => ({ slug: part.slug }));
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const detail = await getPartDetail(slug);
+  const detail = getPartDetail(slug);
   if (!detail) return { title: t.notFoundTitle };
   const name = partName(detail.entry.part);
   return { title: name, description: t.description(name), alternates: { canonical: `/teil/${slug}` } };
@@ -72,9 +74,10 @@ function Specs({ part }: { part: Part }) {
 
 export default async function PartPage({ params }: Props) {
   const { slug } = await params;
-  const detail = await getPartDetail(slug);
+  const detail = getPartDetail(slug);
   if (!detail) notFound();
-  const { entry, history, shops, branches } = detail;
+  const { entry, history } = detail;
+  const { shops, branches } = getShopData();
   const { part } = entry;
   const name = partName(part);
 

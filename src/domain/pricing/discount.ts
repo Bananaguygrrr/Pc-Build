@@ -5,8 +5,6 @@ import { addDays, dailyMinima, dayRange, daysBetween, median, windowValues } fro
 /** Zeitraum vor der Aktion, in dem eine Erhöhung gesucht wird, und Tage davor als Vergleich. */
 const SEARCH_DAYS = 30;
 const BASE_DAYS = 14;
-/** So viele Tage vor Aktionsbeginn braucht die Prüfung. */
-export const DISCOUNT_LOOKBACK_DAYS = SEARCH_DAYS + BASE_DAYS;
 
 /**
  * Sucht in den 30 Tagen vor Aktionsbeginn eine Preiserhöhung desselben Händlers,

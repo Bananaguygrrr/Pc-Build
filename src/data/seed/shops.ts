@@ -1,10 +1,5 @@
 import { DEMO_SHOP } from "@/config/pricing";
-import type { countries as countryTable } from "@/db/schema";
 import type { Branch, Shop } from "@/domain/types";
-
-export const countries: (typeof countryTable.$inferSelect)[] = [
-  { code: "CH", currency: "CHF", language: "de", timezone: "Europe/Zurich", vatPermille: 81, postalPattern: "^\\d{4}$", active: true },
-];
 
 function shop(
   id: string,

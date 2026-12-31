@@ -14,7 +14,6 @@ PC zusammenstellen, Passform prüfen und Preise bei Schweizer Shops vergleichen,
 ## Voraussetzungen
 
 - Node.js 22.18 oder neuer
-- optional Docker, falls du PostgreSQL statt der eingebetteten Datenbank willst
 
 ## Installation und Start
 
@@ -23,7 +22,7 @@ npm install
 npm run dev
 ```
 
-Die App läuft auf http://localhost:3000. Ohne `DATABASE_URL` nutzt sie PGlite im Speicher, legt die Tabellen an und lädt die Beispieldaten selbst. Ein Konto oder externer Dienst ist nicht nötig.
+Die App läuft auf http://localhost:3000. Sie braucht weder Datenbank noch Konto oder externen Dienst, die Daten liegen im Code.
 
 Produktions-Build:
 
@@ -40,23 +39,12 @@ npm run typecheck
 npm test
 ```
 
-## PostgreSQL und Seeding
-
-```bash
-cp .env.example .env      # DATABASE_URL darin aktivieren
-docker compose up -d
-npm run db:seed
-```
-
-`db:seed` lädt Stammdaten, Postleitzahlen und Beispielpreise, ist wiederholbar und markiert Angebote, die in der Preisliste fehlen, als entfernt. Eine leere Datenbank wird beim ersten Seitenaufruf befüllt. Nach Schemaänderungen erzeugt `npm run db:generate` die Migration. Eine laufende App übernimmt neue Preise nach spätestens fünf Minuten, neue Teile oder Shops erst nach einem Neustart.
-
 ## Umgebungsvariablen
 
 | Name | Zweck |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL. Fehlt sie, läuft PGlite im Speicher. |
-| `CRON_SECRET` | Schützt `POST /api/cron/import` (Header `Authorization: Bearer …`). Ohne Wert antwortet der Endpunkt mit 404. |
-| `SITE_URL` | Öffentliche Adresse für Metadaten und Sitemap. |
+| `SITE_URL` | Öffentliche Adresse für Metadaten und Sitemap. Wirkt beim Build. |
+| `NOINDEX` | `1` hält die Seiten aus Suchmaschinen heraus (Header `X-Robots-Tag`), etwa für eine Vorschau. Wirkt beim Build. |
 
 ## Daten
 
@@ -70,12 +58,12 @@ node scripts/build-prices.mjs
 
 ### Herkunft und Prüfstatus
 
-Jedes Angebot, jeder Verlaufswert und jede technische Angabe hat eine eigene Herkunft in der Datenbank. Die Teilseite zeigt bei den technischen Daten «Geprüft mit Herstellerangaben» mit Link und Datum oder «Nicht geprüft».
+Jedes Angebot nennt seine Quelle, jedes geprüfte Teil Adresse und Datum der Herstellerangaben. Die Teilseite zeigt bei den technischen Daten «Geprüft mit Herstellerangaben» mit Link und Datum oder «Nicht geprüft».
 
 | Daten | Stand |
 | --- | --- |
 | Preise, Versand, Links | Erhoben am 30.12.2026, werden nicht nachgeführt |
-| Preisverlauf | Simuliert um den echten Preis (`src/data/seed/adapter.ts`) |
+| Preisverlauf | Simuliert um den echten Preis (`src/data/seed/offers.ts`) |
 | Technische Daten und Masse | 21 von 32 Teilen am 31.12.2026 mit Herstellerangaben abgeglichen, 11 sind ungeprüfte Beispiele |
 | Filialen | Beispiele, Abholung überall «nicht bestätigt» |
 
@@ -88,19 +76,16 @@ Im Builder steht bei der Kompatibilität, welche gewählten Teile ungeprüft sin
 
 ### Echte Preisquellen
 
-Eine Quelle ist ein `PriceAdapter` (`src/domain/price-adapter.ts`), eingetragen in `liveAdapters` (`src/db/import.ts`, zurzeit leer). Abgerufen wird nur mit `permission: "granted"`, über `POST /api/cron/import`. Jede Lieferung wird geprüft, Fehlerhaftes übersprungen. Fehlt ein Angebot in der nächsten Lieferung, verschwindet es aus den Listen. `cacheLimitHours` begrenzt, wie lange Daten gespeichert und gezeigt werden. Ein Verlauf zählt nur für die Quelle, die ihn geliefert hat. Sobald eine echte Quelle ein Teil führt, zeigt die Seite dafür keine Beispielangebote mehr.
-
-Shops werden nicht ausgelesen.
+Noch ist keine angebunden, und Shops werden nicht ausgelesen. Datenbank und Import gibt es darum bewusst nicht: Sie hätten nur feste Beispieldaten gehalten. Kommt eine erlaubte Quelle dazu (Händler-Feed, Affiliate-Feed, Partnerschaft), braucht es beides wieder. Der Stand mit Drizzle, PostgreSQL und Import-Job liegt in der Git-Geschichte bei Commit `55aed6c`.
 
 ## Aufbau
 
 | Ordner | Inhalt |
 | --- | --- |
-| `src/app` | Seiten und API-Routen (`/api/catalog`, `/api/shops`, `/api/postal-codes`, `/api/cron/import`) |
+| `src/app` | Seiten und API-Routen (`/api/catalog`, `/api/shops`, `/api/postal-codes`) |
 | `src/components` | Oberfläche, getrennt nach Builder, Teil, Standort, Layout |
 | `src/domain` | Preisampel, Build-Summen, Kompatibilität, Katalogsuche, Tauschvorschläge, Teilen und Export |
-| `src/data` | Beispieldaten, Seed-Adapter, Start-Builds |
-| `src/db` | Schema, Import, Abfragen |
+| `src/data` | Beispieldaten, Abfragen, Start-Builds |
 | `src/i18n` | Alle Texte |
 | `src/config` | Name, Betreiberangaben, Schwellenwerte |
 
@@ -128,9 +113,9 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 
 **Technik**
 
-- **Teilen:** Der Build steht versioniert in der Adresse (`?b=1~slug~slug*2`), höchstens 16 Teile. Es gibt keine Tabelle für Builds und keinen Schreib-Endpunkt.
+- **Teilen:** Der Build steht versioniert in der Adresse (`?b=1~slug~slug*2`), höchstens 16 Teile. Es gibt keinen Schreib-Endpunkt.
 - **Im Browser:** Build, Standort, Filter, Budget, Vergleich und bis zu 20 gespeicherte Builds liegen in einem `localStorage`-Eintrag, der beim Lesen geprüft wird.
-- **Laden:** Der Browser bekommt nicht den ganzen Katalog, sondern lädt Teile bei Bedarf über `/api/catalog` (höchstens 32 Teile und 8 Kategorien je Abfrage). Bewertungen rechnet der Server je Teil und behält sie höchstens fünf Minuten.
+- **Laden:** Der Browser bekommt nicht den ganzen Katalog, sondern lädt Teile bei Bedarf über `/api/catalog` (höchstens 32 Teile und 8 Kategorien je Abfrage). Der Server bewertet alle Angebote einmal beim Start, die Teilseiten entstehen schon beim Build.
 - **Keine Routen-Gerüste:** Ein `loading.tsx` verzögerte den ersten Aufbau der Seite. Ladezustände gibt es dort, wo Daten nachkommen.
 - **Schneller Aufbau auf dem Handy:** Im Browser laufen weder Zod noch `Intl`. Gespeicherte Einstellungen, Beträge, Daten und die Sortierung übernimmt eigener, getesteter Code, weil Bibliothek und Sprachdaten beim ersten Aufbau spürbar Zeit kosteten. API-Eingaben und Links mit Build prüft weiterhin Zod auf dem Server. Der Katalog bekommt pro Angebot nur die Felder, die er zeigt. `Suspense`-Grenzen um die Zeilen halfen dabei nicht: Wer schon etwas gespeichert hatte, wartete damit viermal so lange, und ohne JavaScript stand nur eine Zeile da.
 - **Länder:** Angelegt und aktiv ist nur die Schweiz. «Nur Shops aus der Schweiz» erscheint erst, wenn es ausländische Shops gibt, «Nur Lieferung» erst, wenn ein Shop nicht liefert.
@@ -141,8 +126,7 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 - Nicht geprüft werden BIOS-Version, Platz für Kabel, Kühlleistung, Lautstärke und Spieleleistung.
 - Ebenfalls nicht geprüft: ob ein Radiator oben flachen Arbeitsspeicher verlangt.
 - Tauschvorschläge vergleichen nur erfasste Angaben, nicht etwa SSD-Tempo oder WLAN.
-- Der Hinweis «Preise vom 30.12.2026, Verlauf simuliert» in Banner und Export ist fest. Kommt eine echte Quelle dazu, muss er angepasst werden, und Teile ohne echte Quelle zeigen weiter Beispielangebote.
-- `npm audit` meldet vier mittlere Befunde in `drizzle-kit` (altes `esbuild`). Das Paket wird nur beim Entwickeln gebraucht, eine passende Korrektur gibt es noch nicht.
+- Der Hinweis «Preise vom 30.12.2026, Verlauf simuliert» in Banner und Export ist fest. Kommt eine echte Quelle dazu, muss er angepasst werden.
 
 ## Postleitzahlen
 
