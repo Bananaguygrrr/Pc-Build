@@ -1,15 +1,32 @@
+import type { CategorySpecs } from "@/domain/specs";
 import type { Availability, RatingColor } from "@/domain/types";
 
+/** Alle angezeigten Felder. Ein neues Feld im Schema verlangt hier eine Bezeichnung. */
+type LabelKey =
+  | Exclude<{ [C in keyof CategorySpecs]: keyof CategorySpecs[C] }[keyof CategorySpecs], "biosConfirmedCpus">
+  | "length"
+  | "width"
+  | "thickness"
+  | "height"
+  | "color"
+  | "lighting";
+
+/** Texte zu Teil, Angebot und Preis. */
 export const part = {
   description: (name: string) => `${name}: Angebote von Schweizer Shops, Preisverlauf und technische Daten.`,
   back: "Zum Builder",
+  allOf: (plural: string) => `Alle ${plural}`,
   from: "Ab",
+  at: (shop: string) => `bei ${shop}`,
+  marketplace: "Marktplatz",
   noOffers: "Für dieses Teil gibt es derzeit keine Angebote.",
-  noFilteredOffers: "Kein Angebot passt zu diesen Filtern.",
+  noFilteredOffers: "Kein Angebot passt zu deinen Filtern.",
   noneDeliverable: "Dieses Teil ist derzeit bei keinem Shop lieferbar.",
+  noOffer: "Kein lieferbares Angebot",
+  noFilteredOffer: "Kein Angebot mit deinen Filtern",
   offers: "Angebote",
   cheapest: "Günstigstes lieferbares Angebot",
-  cheapestFiltered: "Günstigstes mit diesen Filtern",
+  cheapestFiltered: "Günstigstes mit deinen Filtern",
   itemPrice: (price: string) => `Artikel ${price}`,
   shipping: (price: string) => `Versand ${price}`,
   freeShipping: "Versand gratis",
@@ -42,18 +59,9 @@ export const part = {
   asOf: (value: string) => `Stand ${value}`,
   reference: (price: string, days: number) => `Üblich: ${price} (Median ${days} Tage)`,
   addToBuild: "Zum Build hinzufügen",
-  replaceInBuild: (name: string) => `${name} im Build ersetzen`,
-  inBuild: "Im Build",
+  replaceInBuild: "Im Build ersetzen",
   openBuild: "Build ansehen",
-  fitsBuild: "Die geprüften Angaben passen zu deinem Build.",
-  filtersHeading: "Standort und Filter",
-  pickupWithin: "Filiale im Umkreis",
-  anyDistance: "Beliebig",
-  km: (value: number) => `${value} km`,
-  pickupNeedsLocation: "Für den Umkreisfilter braucht es deine PLZ.",
-  pickupNotChecked: "Ob ein Artikel dort abholbar ist, ist nicht bestätigt.",
-  filterDeliveryOnly: "Nur Lieferung",
-  filterDomestic: "Nur Shops aus der Schweiz",
+  fitsBuild: "laut erfassten Angaben zu deinem Build",
   history: "Preisverlauf",
   historyScope: "Günstigster lieferbarer Gesamtpreis pro Tag in der Schweiz",
   simulated: "Simulierter Verlauf aus Beispieldaten",
@@ -64,7 +72,9 @@ export const part = {
   min: "Minimum",
   max: "Maximum",
   noHistory: "Für diesen Zeitraum liegen keine Preisdaten vor.",
-  chartLabel: "Preisverlauf, mit den Pfeiltasten Tag für Tag ablesbar",
+  chartLabel: (days: number) => `Liniendiagramm des Preisverlaufs über ${days} Tage`,
+  chooseDay: "Tag wählen",
+  dayValue: (day: string, value: string) => `${day}: ${value}`,
   chartSummary: (from: string, to: string, min: string, max: string, last: string) =>
     `Vom ${from} bis ${to}: tiefster Preis ${min}, höchster ${max}, zuletzt ${last}.`,
   noData: "keine Daten",
@@ -72,9 +82,19 @@ export const part = {
   day: "Tag",
   price: "Gesamtpreis",
   specs: "Technische Daten",
+  verified: (day: string) => `Geprüft mit Herstellerangaben am ${day}`,
+  verifiedUndated: "Geprüft mit Herstellerangaben",
+  verifiedSource: "Angaben beim Hersteller",
+  unconfirmed: "nicht bestätigt",
+  unconfirmedHint: "Mit «nicht bestätigt» markierte Werte waren dort nicht zu finden.",
+  unverified: "Nicht geprüft",
+  unverifiedText: "Masse und technische Daten sind nicht mit Angaben des Herstellers abgeglichen. Prüfe sie vor dem Kauf.",
   unknown: "unbekannt",
+  none: "keine",
   yes: "ja",
   no: "nein",
+  sataSharing: (slot: number, count: number, sataOnly: boolean) =>
+    `M.2-Steckplatz ${slot} schaltet ${count === 1 ? "einen SATA-Anschluss" : `${count} SATA-Anschlüsse`} ab${sataOnly ? " (mit SATA-SSD)" : ""}`,
   labels: {
     socket: "Sockel",
     cores: "Kerne",
@@ -92,6 +112,8 @@ export const part = {
     maxRamGb: "Maximaler Arbeitsspeicher",
     m2Slots: "M.2-Steckplätze",
     sataPorts: "SATA-Anschlüsse",
+    videoOutputs: "Bildausgänge",
+    m2SataSharing: "M.2 belegt SATA",
     modules: "Module",
     capacityGb: "Kapazität",
     speedMts: "Takt",
@@ -120,18 +142,20 @@ export const part = {
     sockets: "Sockel",
     radiatorMm: "Radiator",
     ramClearanceMm: "Platz für Arbeitsspeicher",
+    coversRam: "Ragt über den Arbeitsspeicher",
     length: "Länge",
     width: "Breite",
+    thickness: "Dicke",
     height: "Höhe",
-  },
+    color: "Farbe",
+    lighting: "Beleuchtung",
+  } satisfies Record<LabelKey, string>,
   units: {
     tdpW: "W",
     maxPowerW: "W",
     recommendedPsuW: "W",
     wattage: "W",
     maxRamGb: "GB",
-    capacityGb: "GB",
-    vramGb: "GB",
     speedMts: "MT/s",
     heightMm: "mm",
     m2LengthMm: "mm",

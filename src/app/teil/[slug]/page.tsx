@@ -1,18 +1,18 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ExternalLink, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AddToBuild } from "@/components/part/add-to-build";
+import { ActionBar } from "@/components/part/action-bar";
 import { Offers } from "@/components/part/offers";
+import { PartSummary } from "@/components/part/part-summary";
 import { PriceChart } from "@/components/part/price-chart";
-import { bestOffer } from "@/components/shared/offers";
-import { RatingLabel } from "@/components/shared/rating";
-import { partName, specRows } from "@/components/shared/specs";
-import { getCatalog, getPartDetail } from "@/db/queries";
+import { keySpecs, partName, specRows } from "@/components/shared/specs";
+import { getPartDetail } from "@/db/queries";
+import type { Part } from "@/domain/types";
 import { categoryNames } from "@/i18n/de";
-import { builder } from "@/i18n/de/builder";
+import { catalog } from "@/i18n/de/catalog";
 import { part as t } from "@/i18n/de/part";
-import { formatChf, formatDateTime } from "@/i18n/format";
+import { formatDay } from "@/i18n/format";
 
 export const dynamic = "force-dynamic";
 
@@ -28,59 +28,82 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: name, description: t.description(name), alternates: { canonical: `/teil/${slug}` } };
 }
 
+/** Technische Daten mit ihrem Prüfstand. Ungeprüftes steht deutlich als solches da. */
+function Specs({ part }: { part: Part }) {
+  const source = part.specsSource;
+  return (
+    <section aria-labelledby="specs-title">
+      <h2 id="specs-title" className="text-lg font-medium">
+        {t.specs}
+      </h2>
+      {source ? (
+        <div className="mt-2 text-sm text-ink-2">
+          <p>{part.specsCheckedOn ? t.verified(formatDay(part.specsCheckedOn)) : t.verifiedUndated}</p>
+          <a href={source} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-2">
+            {t.verifiedSource}
+            <ExternalLink aria-hidden size={16} strokeWidth={1.5} />
+          </a>
+          {part.specsUnverified.length > 0 && <p className="text-ink-3">{t.unconfirmedHint}</p>}
+        </div>
+      ) : (
+        <div className="mt-2 flex gap-3 rounded-panel border border-line-strong p-3 text-sm">
+          <TriangleAlert aria-hidden size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-fair" />
+          <p>
+            <span className="font-medium">{t.unverified}.</span> <span className="text-ink-2">{t.unverifiedText}</span>
+          </p>
+        </div>
+      )}
+      <dl className="mt-2 divide-y divide-line text-sm">
+        {specRows(part).map(({ key, label, value }) => (
+          <div key={label} className="flex justify-between gap-4 py-2">
+            <dt className="text-ink-3">{label}</dt>
+            <dd className="min-w-0 text-right">
+              {value}
+              {source && part.specsUnverified.includes(key) && (
+                <span className="block text-xs text-ink-3">{t.unconfirmed}</span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 export default async function PartPage({ params }: Props) {
   const { slug } = await params;
-  const [detail, catalog] = await Promise.all([getPartDetail(slug), getCatalog()]);
+  const detail = await getPartDetail(slug);
   if (!detail) notFound();
   const { entry, history, shops, branches } = detail;
-  const name = partName(entry.part);
-  const best = bestOffer(entry.offers);
+  const { part } = entry;
+  const name = partName(part);
 
   return (
     <>
-      <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-2 hover:text-ink">
-        <ArrowLeft aria-hidden size={16} strokeWidth={1.5} />
-        {t.back}
-      </Link>
-      <header className="mt-2 mb-8">
-        <p className="text-sm text-ink-3">{categoryNames[entry.part.category]}</p>
+      <div className="flex flex-wrap gap-x-6">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-2 hover:text-ink">
+          <ArrowLeft aria-hidden size={16} strokeWidth={1.5} />
+          {t.back}
+        </Link>
+        <Link href={`/teile?kategorie=${part.category}`} className="inline-flex min-h-11 items-center text-sm text-ink-2 hover:text-ink">
+          {t.allOf(catalog.categoryPlurals[part.category])}
+        </Link>
+      </div>
+      <header className="mt-2 mb-10">
+        <p className="text-sm text-ink-3">{categoryNames[part.category]}</p>
         <h1 className="text-[28px] leading-tight font-medium text-balance sm:text-4xl">{name}</h1>
-        {best?.totalRappen != null && (
-          <div className="mt-3">
-            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-ink-2">
-                {t.from} <span className="text-2xl font-medium text-ink">{formatChf(best.totalRappen)}</span>{" "}
-                {builder.at(shops.find((shop) => shop.id === best.shopId)!.name)}
-              </span>
-              <RatingLabel rating={best.rating} />
-            </p>
-            <p className="text-xs text-ink-3">{t.asOf(formatDateTime(best.rating.asOf))}</p>
-          </div>
-        )}
-        <div className="mt-4">
-          <AddToBuild part={entry.part} allParts={catalog.entries.map((other) => other.part)} />
-        </div>
+        <p className="mt-1 text-sm text-ink-2">{keySpecs(part)}</p>
+        <PartSummary entry={entry} shops={shops} branches={branches} />
       </header>
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0 space-y-10">
-          <PriceChart history={history} />
           <Offers entry={entry} name={name} shops={shops} branches={branches} />
+          <PriceChart history={history} />
         </div>
-        <section aria-labelledby="specs-title">
-          <h2 id="specs-title" className="text-lg font-medium">
-            {t.specs}
-          </h2>
-          <dl className="mt-2 divide-y divide-line text-sm">
-            {specRows(entry.part).map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-4 py-2">
-                <dt className="text-ink-3">{label}</dt>
-                <dd className="text-right">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <Specs part={part} />
       </div>
+      <ActionBar />
     </>
   );
 }

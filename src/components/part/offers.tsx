@@ -1,14 +1,15 @@
 "use client";
 
+import { LocationSummary } from "@/components/location/location-summary";
 import { useSettings } from "@/components/settings";
-import { LocationFilters } from "@/components/shared/location-filters";
 import { OfferLink } from "@/components/shared/offer-link";
-import { COUNTRY, bestOffer } from "@/components/shared/offers";
-import { RatingLabel } from "@/components/shared/rating";
+import { COUNTRY, bestOffer, shopName } from "@/components/shared/offers";
+import { RatingLabel, RatingReference } from "@/components/shared/rating";
 import { filterOffers, nearestBranch } from "@/domain/location";
 import type { Branch, CatalogEntry, RatedOffer, Shop, UserLocation } from "@/domain/types";
 import { DEMO_SHOP } from "@/config/pricing";
 import { part as t } from "@/i18n/de/part";
+import { ratingTexts } from "@/i18n/de/pricing";
 import { formatChf, formatDateTime } from "@/i18n/format";
 
 const kilometres = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 1 });
@@ -38,21 +39,25 @@ export function Offers({ entry, name, shops, branches }: Props) {
   );
   const empty =
     entry.offers.length === 0 ? t.noOffers : offers.length === 0 ? t.noFilteredOffers : null;
+  // Gilt ein Stand für alle Angebote, steht er einmal oben.
+  const times = new Set(offers.map((offer) => formatDateTime(offer.rating.asOf)));
+  const sharedTime = times.size === 1 ? [...times][0] : undefined;
 
   return (
     <section aria-labelledby="offers-title">
       <h2 id="offers-title" className="text-lg font-medium">
         {t.offers}
       </h2>
-      <div className="mt-3 border-b border-line pb-3 lg:max-w-md">
-        <LocationFilters />
+      {sharedTime && <p className="text-sm text-ink-3">{t.asOf(sharedTime)}</p>}
+      <div className="border-b border-line pb-1">
+        <LocationSummary />
       </div>
       {empty && <p className="mt-4 text-sm text-ink-2">{empty}</p>}
       {!empty && !best && <p className="mt-4 text-sm text-fair">{t.noneDeliverable}</p>}
 
       <ul className="divide-y divide-line">
         {offers.map((offer) => {
-          const shop = shops.find((candidate) => candidate.id === offer.shopId)?.name ?? offer.shopId;
+          const shop = shopName(shops, offer.shopId);
           const isBest = offer.id === best?.id;
           return (
             <li key={offer.id} className={`py-4 ${isBest ? "-mx-3 rounded-panel bg-surface px-3" : ""}`}>
@@ -91,9 +96,15 @@ export function Offers({ entry, name, shops, branches }: Props) {
               </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div>
-                  <RatingLabel rating={offer.rating} />
-                  <p className="max-w-md text-sm text-ink-2">{offer.rating.reason}</p>
-                  <p className="text-xs text-ink-3">{t.asOf(formatDateTime(offer.rating.asOf))}</p>
+                  <p className="flex flex-wrap items-center gap-x-3">
+                    <RatingLabel rating={offer.rating} />
+                    <RatingReference rating={offer.rating} />
+                  </p>
+                  {/* «Nahe am üblichen Preis» wiederholt nur die Ampel und den üblichen Preis. */}
+                  {offer.rating.reason !== ratingTexts.usual && (
+                    <p className="max-w-md text-sm text-ink-2">{offer.rating.reason}</p>
+                  )}
+                  {!sharedTime && <p className="text-xs text-ink-3">{t.asOf(formatDateTime(offer.rating.asOf))}</p>}
                 </div>
                 <OfferLink offer={offer} shop={shop} name={name} className="btn" />
               </div>

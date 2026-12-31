@@ -1,4 +1,6 @@
-import type { Part } from "@/domain/types";
+import { capacityLabel } from "@/domain/catalog";
+import type { Category, Dimensions, Part } from "@/domain/types";
+import { catalog } from "@/i18n/de/catalog";
 import { part as t } from "@/i18n/de/part";
 
 export function partName(part: Pick<Part, "manufacturer" | "name">): string {
@@ -8,6 +10,7 @@ export function partName(part: Pick<Part, "manufacturer" | "name">): string {
 /** Die wichtigsten Kennwerte in einer Zeile. Unbekannte Werte fehlen hier. */
 export function keySpecs(part: Part): string {
   const unit = (value: number | null, suffix: string) => (value === null ? null : `${value} ${suffix}`);
+  const capacity = (value: number | null) => (value === null ? null : capacityLabel(value));
   const values: (string | null)[] = (() => {
     switch (part.category) {
       case "cpu":
@@ -15,11 +18,11 @@ export function keySpecs(part: Part): string {
       case "motherboard":
         return [part.specs.socket, part.specs.formFactor, part.specs.ramType];
       case "ram":
-        return [unit(part.specs.capacityGb, "GB"), part.specs.ramType, unit(part.specs.speedMts, "MT/s")];
+        return [capacity(part.specs.capacityGb), part.specs.ramType, unit(part.specs.speedMts, "MT/s")];
       case "gpu":
-        return [unit(part.specs.vramGb, "GB"), unit(part.dimensions.lengthMm, t.long)];
+        return [capacity(part.specs.vramGb), unit(part.dimensions.lengthMm, t.long)];
       case "ssd":
-        return [unit(part.specs.capacityGb, "GB"), part.specs.protocol, part.specs.formFactor];
+        return [capacity(part.specs.capacityGb), part.specs.protocol, part.specs.formFactor];
       case "psu":
         return [unit(part.specs.wattage, "W"), part.specs.formFactor, part.specs.efficiency];
       case "case":
@@ -38,27 +41,55 @@ function format(key: string, value: unknown): string {
   if (value === null || value === undefined) return t.unknown;
   if (typeof value === "boolean") return value ? t.yes : t.no;
   if (key === "kind") return value === "aio" ? t.aio : t.air;
+  if (key === "capacityGb" || key === "vramGb") return capacityLabel(value as number);
   const suffix = t.units[key] ? ` ${t.units[key]}` : "";
   if (Array.isArray(value)) {
     if (key === "m2Slots") return String(value.length);
-    return value.length ? `${value.join(", ")}${suffix}` : t.unknown;
+    // Eine leere Liste ist bekannt: Es gibt keine.
+    if (value.length === 0) return t.none;
+    if (key === "m2SataSharing") {
+      return (value as { slot: number; disables: number; mode: "any" | "sata" }[])
+        .map(({ slot, disables, mode }) => t.sataSharing(slot + 1, disables, mode === "sata"))
+        .join("; ");
+    }
+    return `${value.join(", ")}${suffix}`;
   }
   return `${String(value)}${suffix}`;
 }
 
-/** Alle technischen Daten als Bezeichnung und Wert. */
-export function specRows(part: Part): [string, string][] {
-  const specs: [string, string][] = Object.entries(part.specs)
+interface SpecRow {
+  /** Feldname im Schema, wie in `specsUnverified`. */
+  key: string;
+  label: string;
+  value: string;
+}
+
+/** Masse, ohne die sich die Passform nicht prüfen lässt. Fehlen sie, steht «unbekannt». */
+const RELEVANT_DIMENSIONS: Partial<Record<Category, (keyof Dimensions)[]>> = { gpu: ["lengthMm"], psu: ["lengthMm"] };
+
+const DIMENSION_LABELS = [
+  ["lengthMm", t.labels.length],
+  ["widthMm", t.labels.width],
+  ["heightMm", t.labels.height],
+] as const;
+
+/** Alle technischen Daten, Masse, Farbe und Beleuchtung. */
+export function specRows(part: Part): SpecRow[] {
+  const rows: SpecRow[] = Object.entries(part.specs)
     // Interne Teilekennungen und bei Luftkühlern der Radiator sagen Lesern nichts.
     .filter(([key]) => key !== "biosConfirmedCpus" && !(key === "radiatorMm" && part.category === "cooler" && part.specs.kind === "air"))
-    .map(([key, value]) => [t.labels[key as keyof typeof t.labels], format(key, value)]);
-  const { lengthMm, widthMm, heightMm } = part.dimensions;
-  for (const [label, mm] of [
-    [t.labels.length, lengthMm],
-    [t.labels.width, widthMm],
-    [t.labels.height, heightMm],
-  ] as const) {
-    if (mm !== null && !specs.some(([existing]) => existing === label)) specs.push([label, `${mm} mm`]);
+    .map(([key, value]) => ({ key, label: t.labels[key as keyof typeof t.labels], value: format(key, value) }));
+  for (const [key, name] of DIMENSION_LABELS) {
+    const mm = part.dimensions[key];
+    // Bei Grafikkarten ist die Breite die Dicke im Gehäuse.
+    const label = key === "widthMm" && part.category === "gpu" ? t.labels.thickness : name;
+    if ((mm !== null || RELEVANT_DIMENSIONS[part.category]?.includes(key)) && !rows.some((row) => row.label === label)) {
+      rows.push({ key, label, value: mm === null ? t.unknown : `${mm} mm` });
+    }
   }
-  return specs;
+  rows.push(
+    { key: "color", label: t.labels.color, value: part.color ? catalog.colors[part.color] : t.unknown },
+    { key: "lighting", label: t.labels.lighting, value: format("lighting", part.lighting) },
+  );
+  return rows;
 }

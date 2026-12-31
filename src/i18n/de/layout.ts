@@ -7,6 +7,9 @@ export const layout = {
   homeLabel: `${site.name}, Startseite`,
   mainNavLabel: "Hauptnavigation",
   footerNavLabel: "Rechtliches und Methodik",
+  parts: "Teile",
+  search: "Suchen",
+  searchParts: "Teile suchen",
   methodology: "Methodik",
   imprint: "Impressum",
   privacy: "Datenschutz",
@@ -17,11 +20,13 @@ export const layout = {
     title: "Seite nicht gefunden",
     text: "Unter dieser Adresse gibt es nichts. Vielleicht wurde der Link beim Kopieren abgeschnitten.",
     action: "Zum PC-Builder",
+    catalog: "Alle Teile ansehen",
   },
   error: {
     title: "Die Seite konnte nicht geladen werden",
     text: "Dabei ist ein Fehler aufgetreten. Deine Zusammenstellung bleibt in diesem Browser gespeichert.",
     action: "Erneut versuchen",
+    home: "Zur Startseite",
   },
   loading: "Wird geladen",
 };

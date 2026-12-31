@@ -41,7 +41,7 @@ docker compose up -d
 npm run db:seed
 ```
 
-Der Import ist wiederholbar und erzeugt keine Duplikate. Eine leere Datenbank wird auch beim ersten Seitenaufruf befüllt. Nach Änderungen am Schema erzeugt `npm run db:generate` die Migration. Läuft die App während eines `db:seed`, muss sie danach neu starten, weil sie die Daten zwischenspeichert.
+`db:seed` lädt Stammdaten, Postleitzahlen und Beispielpreise, ist wiederholbar und markiert Angebote, die in der Preisliste fehlen, als entfernt. Eine leere Datenbank wird beim ersten Seitenaufruf befüllt. Echte Quellen stehen in `liveAdapters` (`src/db/import.ts`, zurzeit leer) und laufen über `POST /api/cron/import`. Nach Schemaänderungen erzeugt `npm run db:generate` die Migration. Eine laufende App übernimmt neue Preise nach spätestens fünf Minuten, neue Teile oder Shops erst nach einem Neustart.
 
 ## Umgebungsvariablen
 
@@ -85,7 +85,7 @@ Die Regeln für Preisampel, Sortierung und Kompatibilität stehen für Besucher 
 - **Lieblingsshop:** Die Regel gilt pro Teil, die Schwelle eingeschlossen. Galaxus und Digitec zählen beim Marktvergleich als zwei Händler.
 - **Preisampel:** Die Ausnahmen der Recherche für bestätigte starke Preisstürze und für Hinweise zu Streich- und Listenpreisen sind nicht umgesetzt. Ein Rabatt wird nur geprüft, wenn ein Aktionsbeginn bekannt ist.
 - **Netzteil:** Last = Prozessor + Grafikkarte + 150 W für den Rest, plus 20 % Reserve. Fehlt die maximale Leistungsaufnahme des Prozessors, bleibt die Last unbekannt.
-- **Nicht geprüft:** Videoausgänge des Mainboards und SATA-Ports, die durch M.2-Steckplätze abgeschaltet werden. Dafür fehlen Felder im Schema.
+- **Bildausgänge und SATA-Abschaltungen:** werden geprüft, sobald sie zum Mainboard erfasst sind. Sonst lautet das Ergebnis «Nicht geprüft».
 - **«Nur passende»** ist in der Auswahl anfangs aus. Unpassende Teile stehen mit Begründung am Ende.
 - **Länder:** Angelegt und aktiv ist nur die Schweiz.
 - **3D:** `Build3DView` ist vorbereitet und über `enable3D` ausgeschaltet.

@@ -1,0 +1,288 @@
+"use client";
+
+import { SlidersHorizontal, X } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useId, useRef, useState } from "react";
+import { LocationSummary } from "@/components/location/location-summary";
+import { ActionBar } from "@/components/part/action-bar";
+import { AddToBuild } from "@/components/part/add-to-build";
+import { fitChecks } from "@/components/part/build-fit";
+import { CompareToggle } from "@/components/part/compare-toggle";
+import { FilterFields } from "@/components/part/filter-fields";
+import { BestPrice, PriceRating } from "@/components/part/price";
+import { useSettings } from "@/components/settings";
+import { COUNTRY, bestOffer } from "@/components/shared/offers";
+import { keySpecs, partName } from "@/components/shared/specs";
+import { CheckMessage } from "@/components/shared/status";
+import {
+  catalogQuery,
+  facetsOf,
+  filterListings,
+  NO_FILTERS,
+  readCatalogState,
+  SORT_KEYS,
+  sortListings,
+  type CatalogState,
+  type Listing,
+  type SortKey,
+} from "@/domain/catalog";
+import { filterOffers } from "@/domain/location";
+import { CATEGORIES, type BuildItem, type Catalog, type Category, type Part, type Shop } from "@/domain/types";
+import { common } from "@/i18n/de";
+import { catalog as t } from "@/i18n/de/catalog";
+
+const hrefFor = (state: CatalogState) => {
+  const search = catalogQuery(state);
+  return search ? `/teile?${search}` : "/teile";
+};
+
+/**
+ * Suche, Kategorie, Filter und Sortierung stehen in der Adresse, damit Links und «Zurück» funktionieren.
+ * Beim Tippen wird die Adresse verzögert nachgeführt.
+ */
+function useCatalogState() {
+  const params = useSearchParams();
+  const urlSearch = params.toString();
+  const [state, setState] = useState(() => readCatalogState(params));
+  const [seen, setSeen] = useState(urlSearch);
+  const [written, setWritten] = useState(urlSearch);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // Neue Adresse von aussen (Kategorie, Link, Zurück): Zustand daraus lesen.
+  if (urlSearch !== seen) {
+    setSeen(urlSearch);
+    if (urlSearch !== written) {
+      setState(readCatalogState(params));
+      setWritten(urlSearch);
+    }
+  }
+
+  const cancel = () => clearTimeout(timer.current);
+
+  function update(change: Partial<CatalogState>) {
+    const next = { ...state, ...change };
+    setState(next);
+    cancel();
+    const from = window.location.href;
+    timer.current = setTimeout(() => {
+      // Wer inzwischen woanders ist, behält diese Adresse.
+      if (window.location.href !== from) return;
+      setWritten(catalogQuery(next));
+      window.history.replaceState(null, "", hrefFor(next));
+    }, 200);
+  }
+
+  return { state, update, cancel };
+}
+
+interface Row extends Listing {
+  /** Angebote gäbe es, nur nicht mit den Standortfiltern. */
+  filteredOut: boolean;
+}
+
+interface RowProps {
+  row: Row;
+  parts: Map<string, Part>;
+  items: BuildItem[];
+  shops: Shop[];
+}
+
+function PartRow({ row: { part, offer, filteredOut }, parts, items, shops }: RowProps) {
+  const problems = items.length > 0 ? fitChecks(items, parts, part).problems : [];
+  return (
+    // Ab Tabletbreite stehen Preis und Knöpfe rechts untereinander.
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 py-4">
+      <Link href={`/teil/${part.slug}`} className="group min-w-0">
+        <h2 className="font-medium group-hover:underline">{partName(part)}</h2>
+        <p className="text-sm text-ink-3">{keySpecs(part)}</p>
+      </Link>
+      <div className="max-w-40 justify-self-end text-right">
+        <BestPrice offer={offer} shops={shops} filtered={filteredOut} />
+      </div>
+      <div className="col-span-2 sm:col-span-1 sm:self-center">{offer && <PriceRating offer={offer} />}</div>
+      <div className="col-span-2 flex flex-wrap items-start justify-end gap-2 sm:col-span-1">
+        <CompareToggle part={part} parts={parts} />
+        <AddToBuild part={part} parts={parts} />
+      </div>
+      {problems.length > 0 && (
+        <div className="col-span-2 space-y-2">
+          {/* Nur die Meldung, sonst wiederholt jede Zeile denselben Lösungsweg. Er steht auf der Teilseite. */}
+          {problems.map((check) => (
+            <CheckMessage key={check.id} status={check.status} message={check.message} />
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function CatalogView({ entries, shops, branches }: Catalog) {
+  const { state, update, cancel } = useCatalogState();
+  const { items, location, filters: offerFilters } = useSettings();
+  const filterId = useId();
+  const results = useRef<HTMLElement>(null);
+  const { query, category, filters, sort } = state;
+
+  const parts = new Map(entries.map(({ part }) => [part.slug, part]));
+  const all: Row[] = entries.map(({ part, offers }) => {
+    const offer = bestOffer(filterOffers(offers, offerFilters, { shops, branches, location, country: COUNTRY }));
+    return { part, offer, filteredOut: !offer && bestOffer(offers) !== null };
+  });
+  const inCategory = all.filter(({ part }) => !category || part.category === category);
+  const facets = facetsOf(category, inCategory.map(({ part }) => part));
+  const visible = sortListings(filterListings(inCategory, query, filters), sort);
+  const elsewhere =
+    category && query && visible.length === 0
+      ? filterListings(all, query, NO_FILTERS).filter(({ part }) => part.category !== category).length
+      : 0;
+  const activeFilters = Object.values(filters).filter((value) => value !== null).length;
+  const title = category ? t.categoryPlurals[category] : t.title;
+
+  // Beim Wechsel der Kategorie fallen Filter weg, die nur zur alten passen.
+  const categoryHref = (next: Category | null) =>
+    hrefFor({
+      ...state,
+      category: next,
+      filters: { ...filters, manufacturer: null, socket: null, capacityGb: null, minWattage: null },
+    });
+
+  return (
+    <>
+      <h1 className="text-[28px] leading-tight font-medium">{title}</h1>
+      <p className="mt-1 text-sm text-ink-2">{t.intro}</p>
+      <nav aria-label={t.categoriesLabel} className="mt-4">
+        <ul className="flex flex-wrap gap-2">
+          {[null, ...CATEGORIES].map((option) => (
+            <li key={option ?? "all"}>
+              <Link
+                href={categoryHref(option)}
+                scroll={false}
+                onClick={cancel}
+                aria-current={option === category ? "page" : undefined}
+                className="btn px-3! aria-[current=page]:border-accent aria-[current=page]:bg-raised"
+              >
+                {option ? t.categoryPlurals[option] : t.allCategories}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+        <div
+          id={filterId}
+          popover="auto"
+          role="group"
+          aria-labelledby={`${filterId}-title`}
+          className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-panel border border-line-strong bg-surface p-4 text-ink backdrop:bg-black/60 lg:static lg:block lg:max-h-none lg:w-auto lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0"
+        >
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <h2 id={`${filterId}-title`} className="text-lg font-medium">
+              {t.filters}
+            </h2>
+            <button
+              type="button"
+              popoverTarget={filterId}
+              popoverTargetAction="hide"
+              className="btn w-11 shrink-0 px-0! lg:hidden"
+              aria-label={common.close}
+            >
+              <X aria-hidden size={18} strokeWidth={1.5} />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+            <FilterFields category={category} facets={facets} filters={filters} onChange={(next) => update({ filters: next })} />
+          </div>
+          <div className="mt-4 flex flex-col gap-2">
+            <button type="button" className="btn" onClick={() => update({ filters: NO_FILTERS })}>
+              {t.resetFilters}
+            </button>
+            <button type="button" popoverTarget={filterId} popoverTargetAction="hide" className="btn btn-primary lg:hidden">
+              {t.showResults(visible.length)}
+            </button>
+          </div>
+        </div>
+
+        <section ref={results} tabIndex={-1} aria-label={t.resultsLabel} className="min-w-0">
+          <form
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              // Auf dem Handy die Tastatur schliessen, gefiltert wird schon beim Tippen.
+              (document.activeElement as HTMLElement | null)?.blur();
+            }}
+          >
+            <label className="block text-sm text-ink-2">
+              {t.search}
+              <input
+                type="search"
+                className="field mt-1"
+                value={query}
+                placeholder={t.searchPlaceholder}
+                maxLength={100}
+                onChange={(event) => update({ query: event.target.value })}
+              />
+            </label>
+          </form>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button type="button" popoverTarget={filterId} className="btn lg:hidden">
+              <SlidersHorizontal aria-hidden size={16} strokeWidth={1.5} />
+              {activeFilters > 0 ? t.activeFilters(activeFilters) : t.filters}
+            </button>
+            {/* Auf dem Handy unter Filter und Sortierung, sonst bricht die Zeile um. */}
+            <p role="status" className="order-1 w-full text-sm text-ink-2 sm:order-none sm:w-auto">
+              {t.results(visible.length)}
+            </p>
+            <label className="ml-auto flex items-center gap-2 text-sm text-ink-2">
+              <span className="sr-only sm:not-sr-only">{t.sort}</span>
+              <select className="field w-auto!" value={sort} onChange={(event) => update({ sort: event.target.value as SortKey })}>
+                {SORT_KEYS.map((key) => (
+                  <option key={key} value={key}>
+                    {t.sortOptions[key]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="mt-2">
+            <LocationSummary />
+          </div>
+
+          {visible.length > 0 ? (
+            <ul className="mt-2 divide-y divide-line border-t border-line">
+              {visible.map((row) => (
+                <PartRow key={row.part.slug} row={row} parts={parts} items={items} shops={shops} />
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-2 space-y-3 border-t border-line pt-4 text-sm text-ink-2">
+              <p>{inCategory.length === 0 ? t.noParts : t.noResults}</p>
+              {(query || activeFilters > 0) && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    update({ query: "", filters: NO_FILTERS });
+                    // Der Knopf verschwindet, der Fokus geht zu den Ergebnissen.
+                    results.current?.focus();
+                  }}
+                >
+                  {t.resetFilters}
+                </button>
+              )}
+              {elsewhere > 0 && (
+                <p>
+                  <Link href={hrefFor({ ...state, category: null, filters: NO_FILTERS })} onClick={cancel} className="link">
+                    {t.elsewhere(elsewhere)}
+                  </Link>
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+      </div>
+      <ActionBar />
+    </>
+  );
+}

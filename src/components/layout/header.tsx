@@ -1,7 +1,8 @@
 import { Info } from "lucide-react";
-import Link from "next/link";
+import { LocationPanel } from "@/components/location/location-panel";
 import { common } from "@/i18n/de";
-import { layout } from "@/i18n/de/layout";
+import { HeaderSearch } from "./header-search";
+import { NavLinks } from "./nav-links";
 import { Wordmark } from "./wordmark";
 
 export function Header() {
@@ -12,13 +13,13 @@ export function Header() {
         {common.demoBanner}
       </p>
       <div className="border-b border-line">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-1 px-3 sm:gap-3 sm:px-6">
           <Wordmark />
-          <nav aria-label={layout.mainNavLabel}>
-            <Link href="/methodik" className="flex min-h-11 items-center text-sm text-ink-2 hover:text-ink">
-              {layout.methodology}
-            </Link>
-          </nav>
+          <NavLinks />
+          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-2">
+            <HeaderSearch />
+            <LocationPanel />
+          </div>
         </div>
       </div>
     </header>

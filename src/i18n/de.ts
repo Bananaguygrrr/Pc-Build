@@ -13,7 +13,7 @@ export const categoryNames: Record<Category, string> = {
 };
 
 export const common = {
-  demoBanner: "Beispieldaten – keine aktuellen Shoppreise",
+  demoBanner: "Preise vom 30.12.2026, Verlauf simuliert",
   skipToContent: "Zum Inhalt springen",
   close: "Schliessen",
 };

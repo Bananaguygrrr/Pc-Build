@@ -18,4 +18,22 @@ export const locationText = {
     unavailable: "Der Standort liess sich nicht bestimmen. Gib stattdessen deine PLZ ein.",
     abroad: "Dein Standort liegt ausserhalb der Schweiz. Gib eine Schweizer PLZ ein.",
   },
+
+  panelTitle: "Standort und Filter",
+  noPlace: "PLZ eingeben",
+  panelButton: (place: string) => `Standort und Filter: ${place}`,
+  filtersActive: "Filter aktiv",
+  pickupWithin: "Filiale im Umkreis",
+  anyDistance: "Beliebig",
+  km: (value: number) => `${value} km`,
+  pickupNeedsLocation: "Für den Umkreisfilter braucht es deine PLZ.",
+  pickupNotChecked: "Ob ein Artikel dort abholbar ist, ist nicht bestätigt.",
+  filterDeliveryOnly: "Nur Lieferung",
+  filterDomestic: "Nur Shops aus der Schweiz",
+
+  summaryRadius: (km: number, place: string) => `Nur Shops mit Filiale bis ${km} km um ${place}`,
+  summaryDelivery: "Nur Lieferung",
+  summaryPlace: (place: string) => `Standort ${place}`,
+  summaryNone: "Alle Shops",
+  changeLocation: "Standort ändern",
 };

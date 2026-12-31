@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useState, type PointerEvent } from "react";
 import type { PartHistory } from "@/domain/types";
 import { part as t } from "@/i18n/de/part";
 import { formatChf, formatDay } from "@/i18n/format";
@@ -9,11 +9,14 @@ import { segments, ticks, windowDays } from "./chart-scale";
 const HEIGHT = 240;
 const PAD = { top: 8, right: 8, bottom: 24, left: 56 };
 const RANGES = [30, 90] as const;
+/** Halbe Breite des Schiebergriffs, damit er unter der Linie im Diagramm steht. */
+const THUMB = 8;
 const francs = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
 
 export function PriceChart({ history }: { history: PartHistory }) {
   const [range, setRange] = useState<(typeof RANGES)[number]>(90);
-  const [hover, setHover] = useState<number | null>(null);
+  /** Gewählter Tag im Fenster, `null` = der letzte. */
+  const [selected, setSelected] = useState<number | null>(null);
   const [width, setWidth] = useState(320);
   const measure = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
@@ -33,19 +36,14 @@ export function PriceChart({ history }: { history: PartHistory }) {
   const high = axis.at(-1) ?? 1;
   const x = (index: number) => PAD.left + (index / (range - 1)) * (width - PAD.left - PAD.right);
   const y = (rappen: number) => PAD.top + (1 - (rappen - low) / (high - low || 1)) * (HEIGHT - PAD.top - PAD.bottom);
-  const clamp = (index: number) => Math.min(range - 1, Math.max(0, index));
-  const shown = hover === null ? undefined : days[hover];
+  const index = selected ?? range - 1;
+  const shown = days[index];
+  const value = shown?.totalRappen == null ? t.noData : formatChf(shown.totalRappen);
 
   function point(event: PointerEvent<SVGSVGElement>) {
     const offset = event.clientX - event.currentTarget.getBoundingClientRect().left;
-    setHover(clamp(Math.round(((offset - PAD.left) / (width - PAD.left - PAD.right)) * (range - 1))));
-  }
-
-  function step(event: KeyboardEvent) {
-    const move = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
-    if (!move) return;
-    event.preventDefault();
-    setHover((current) => clamp((current ?? range - 1) + move));
+    const day = Math.round(((offset - PAD.left) / (width - PAD.left - PAD.right)) * (range - 1));
+    setSelected(Math.min(range - 1, Math.max(0, day)));
   }
 
   return (
@@ -63,7 +61,7 @@ export function PriceChart({ history }: { history: PartHistory }) {
               className="btn aria-pressed:border-accent aria-pressed:bg-raised"
               onClick={() => {
                 setRange(days);
-                setHover(null);
+                setSelected(null);
               }}
             >
               {t.days(days)}
@@ -78,13 +76,11 @@ export function PriceChart({ history }: { history: PartHistory }) {
         <p className="mt-4 rounded-panel border border-line p-4 text-sm text-ink-2">{t.noHistory}</p>
       ) : (
         <>
-          <p className="mt-3 min-h-5 text-sm" aria-live="polite">
+          <p className="mt-3 min-h-5 text-sm">
             {shown && (
               <>
                 <span className="text-ink-3">{formatDay(shown.day)}: </span>
-                <span className="font-medium">
-                  {shown.totalRappen === null ? t.noData : formatChf(shown.totalRappen)}
-                </span>
+                <span className="font-medium">{value}</span>
               </>
             )}
           </p>
@@ -92,16 +88,12 @@ export function PriceChart({ history }: { history: PartHistory }) {
             <svg
               width={width}
               height={HEIGHT}
-              role="application"
-              aria-label={t.chartLabel}
+              role="img"
+              aria-label={t.chartLabel(range)}
               aria-describedby="history-summary"
-              tabIndex={0}
               className="block max-w-full touch-pan-y"
               onPointerMove={point}
               onPointerDown={point}
-              onPointerLeave={() => setHover(null)}
-              onKeyDown={step}
-              onBlur={() => setHover(null)}
             >
               {axis.map((value) => (
                 <g key={value}>
@@ -153,6 +145,17 @@ export function PriceChart({ history }: { history: PartHistory }) {
                 </g>
               )}
             </svg>
+            <input
+              type="range"
+              min={0}
+              max={range - 1}
+              value={index}
+              onChange={(event) => setSelected(Number(event.target.value))}
+              aria-label={t.chooseDay}
+              aria-valuetext={shown && t.dayValue(formatDay(shown.day), value)}
+              className="block h-11 cursor-pointer accent-accent"
+              style={{ marginLeft: PAD.left - THUMB, width: `calc(100% - ${PAD.left + PAD.right - 2 * THUMB}px)` }}
+            />
           </div>
           <p id="history-summary" className="sr-only">
             {t.chartSummary(

@@ -9,9 +9,14 @@ export default function NotFound() {
     <div className="flex max-w-md flex-col items-start gap-4 py-8">
       <h1 className="text-[28px] leading-tight font-medium">{layout.notFound.title}</h1>
       <p className="text-ink-2">{layout.notFound.text}</p>
-      <Link href="/" className="btn btn-primary">
-        {layout.notFound.action}
-      </Link>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/" className="btn btn-primary">
+          {layout.notFound.action}
+        </Link>
+        <Link href="/teile" className="btn">
+          {layout.notFound.catalog}
+        </Link>
+      </div>
     </div>
   );
 }

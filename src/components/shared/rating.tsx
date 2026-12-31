@@ -13,10 +13,12 @@ const styles = {
 export function RatingLabel({ rating }: { rating: Rating }) {
   const { Icon, color } = styles[rating.color];
   return (
-    <span className="inline-flex items-center gap-2 text-sm font-medium">
-      <Icon aria-hidden size={16} strokeWidth={1.5} className={color} />
-      {part.rating[rating.color]}
-      {rating.provisional && <span className="font-normal text-ink-3">({part.provisional})</span>}
+    <span className="inline-flex items-start gap-2 text-sm font-medium">
+      <Icon aria-hidden size={16} strokeWidth={1.5} className={`mt-0.5 shrink-0 ${color}`} />
+      <span>
+        {part.rating[rating.color]}
+        {rating.provisional && <span className="font-normal text-ink-3"> ({part.provisional})</span>}
+      </span>
     </span>
   );
 }
