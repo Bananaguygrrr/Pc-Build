@@ -1,16 +1,15 @@
 # PC-Build
 
-PC zusammenstellen, Passform prüfen und Preise bei Schweizer Shops vergleichen.
+PC zusammenstellen, Passform prüfen und Preise bei Schweizer Shops vergleichen, ohne Konto.
 
 **Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. Preisverlauf, technische Daten und Filialen sind Beispiele.** Die Seite sagt das in einem Banner und auf `/methodik`. Vor einem öffentlichen Start muss beides ersetzt werden.
 
-## Daten
+## Was die Seite kann
 
-`data/18-beispielpreise.csv` enthält 32 Teile bei Galaxus, Digitec, Brack, MediaMarkt und Interdiscount: Preis, Versand, Lieferbarkeit, Produktlink und Marktplatzhändler. Daraus entstehen 137 Angebote. Zeilen mit «nicht gelistet», «unbekannt» oder «nicht separat» (Microspot leitet auf Interdiscount) ergeben kein Angebot. Nach Änderungen an der CSV:
-
-```bash
-node scripts/build-prices.mjs
-```
+- **Builder** (`/`): drei Start-Builds, freie Liste oder «Schritt für Schritt», Ersetzen und Entfernen mit «Rückgängig», Budget, mehrere im Browser gespeicherte Builds, Link, Text- und CSV-Export.
+- **Katalog** (`/teile`): Suche, Filter je Kategorie (Preis, Sockel, Kapazität, Farbe, Beleuchtung), Sortierung, Vergleich von bis zu drei Teilen (`/vergleich`).
+- **Preise:** Angebote je Teil, Gesamtpreis mit Versand, günstigste Mischung und Kauf bei einem Shop, Preisampel mit Vergleichswert, Standort und Umkreisfilter.
+- **Kompatibilität:** Jeder Befund sagt, wie man ihn behebt, und bietet, wo es welche gibt, passende Ersatzteile an. Fehlt eine Angabe, lautet er «Nicht geprüft», nie «Passt».
 
 ## Voraussetzungen
 
@@ -33,6 +32,14 @@ npm run build
 npm start
 ```
 
+## Prüfen
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+```
+
 ## PostgreSQL und Seeding
 
 ```bash
@@ -41,7 +48,7 @@ docker compose up -d
 npm run db:seed
 ```
 
-`db:seed` lädt Stammdaten, Postleitzahlen und Beispielpreise, ist wiederholbar und markiert Angebote, die in der Preisliste fehlen, als entfernt. Eine leere Datenbank wird beim ersten Seitenaufruf befüllt. Echte Quellen stehen in `liveAdapters` (`src/db/import.ts`, zurzeit leer) und laufen über `POST /api/cron/import`. Nach Schemaänderungen erzeugt `npm run db:generate` die Migration. Eine laufende App übernimmt neue Preise nach spätestens fünf Minuten, neue Teile oder Shops erst nach einem Neustart.
+`db:seed` lädt Stammdaten, Postleitzahlen und Beispielpreise, ist wiederholbar und markiert Angebote, die in der Preisliste fehlen, als entfernt. Eine leere Datenbank wird beim ersten Seitenaufruf befüllt. Nach Schemaänderungen erzeugt `npm run db:generate` die Migration. Eine laufende App übernimmt neue Preise nach spätestens fünf Minuten, neue Teile oder Shops erst nach einem Neustart.
 
 ## Umgebungsvariablen
 
@@ -51,44 +58,80 @@ npm run db:seed
 | `CRON_SECRET` | Schützt `POST /api/cron/import` (Header `Authorization: Bearer …`). Ohne Wert antwortet der Endpunkt mit 404. |
 | `SITE_URL` | Öffentliche Adresse für Metadaten und Sitemap. |
 
-## Prüfen
+## Daten
+
+### Beispielpreise
+
+`data/18-beispielpreise.csv` enthält 32 Teile bei Galaxus, Digitec, Brack, MediaMarkt und Interdiscount: Preis, Versand, Lieferbarkeit, Produktlink und Marktplatzhändler. Daraus entstehen 137 Angebote. Zeilen mit «nicht gelistet», «unbekannt» oder «nicht separat» (Microspot leitet auf Interdiscount) ergeben kein Angebot. Nach Änderungen an der CSV:
 
 ```bash
-npm run lint
-npm run typecheck
-npm test
+node scripts/build-prices.mjs
 ```
+
+### Herkunft und Prüfstatus
+
+Jedes Angebot, jeder Verlaufswert und jede technische Angabe hat eine eigene Herkunft in der Datenbank. Die Teilseite zeigt bei den technischen Daten «Geprüft mit Herstellerangaben» mit Link und Datum oder «Nicht geprüft».
+
+| Daten | Stand |
+| --- | --- |
+| Preise, Versand, Links | Erhoben am 30.12.2026, werden nicht nachgeführt |
+| Preisverlauf | Simuliert um den echten Preis (`src/data/seed/adapter.ts`) |
+| Technische Daten und Masse | Beispielangaben, nicht mit Datenblättern abgeglichen |
+| Filialen | Beispiele, Abholung überall «nicht bestätigt» |
+
+### Echte Preisquellen
+
+Eine Quelle ist ein `PriceAdapter` (`src/domain/price-adapter.ts`), eingetragen in `liveAdapters` (`src/db/import.ts`, zurzeit leer). Abgerufen wird nur mit `permission: "granted"`, über `POST /api/cron/import`. Jede Lieferung wird geprüft, Fehlerhaftes übersprungen. Fehlt ein Angebot in der nächsten Lieferung, verschwindet es aus den Listen. `cacheLimitHours` begrenzt, wie lange Daten gespeichert und gezeigt werden. Ein Verlauf zählt nur für die Quelle, die ihn geliefert hat. Sobald eine echte Quelle ein Teil führt, zeigt die Seite dafür keine Beispielangebote mehr.
+
+Shops werden nicht ausgelesen.
 
 ## Aufbau
 
 | Ordner | Inhalt |
 | --- | --- |
-| `src/app` | Seiten und API-Routen |
-| `src/components` | Oberfläche |
-| `src/domain` | Preisampel, Build-Summen, Kompatibilität, Standort, Teilen und Export |
-| `src/data` | Beispieldaten und Seed-Adapter |
+| `src/app` | Seiten und API-Routen (`/api/catalog`, `/api/shops`, `/api/postal-codes`, `/api/cron/import`) |
+| `src/components` | Oberfläche, getrennt nach Builder, Teil, Standort, Layout |
+| `src/domain` | Preisampel, Build-Summen, Kompatibilität, Katalogsuche, Tauschvorschläge, Teilen und Export |
+| `src/data` | Beispieldaten, Seed-Adapter, Start-Builds |
 | `src/db` | Schema, Import, Abfragen |
-| `src/i18n` | Texte |
+| `src/i18n` | Alle Texte |
 | `src/config` | Name, Betreiberangaben, Schwellenwerte |
 
 ## Entscheidungen
 
-Die Regeln für Preisampel, Sortierung und Kompatibilität stehen für Besucher auf `/methodik`. Darüber hinaus gilt:
+Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge stehen für Besucher auf `/methodik`. Darüber hinaus gilt:
 
-- **Preisverlauf:** Die Preisliste hat keinen, er wird um den echten Preis simuliert (`src/data/seed/adapter.ts`). Einzelne Teile haben dort gezielt gesunkene Preise oder kurzen Verlauf, damit alle Ampelfarben vorkommen. Die Ampel rechnet mit dem festen Zeitpunkt aus `DEMO_NOW`, solange die Quelle `seed` ist.
-- **Demo-Shop:** Den verlangten Fake-Rabatt zeigt der erfundene Shop «Pixelgipfel (Demo)» an einem Netzteil. Keinem echten Shop wird einer angedichtet. Sein Angebot ist teurer als die echten.
-- **Abholung:** Die Preisliste sagt nichts dazu. Überall steht «nicht bestätigt», der Umkreisfilter rechnet mit den Beispiel-Filialen der Shops.
-- **Marktplatz:** Der Versand eines Marktplatzhändlers kommt zur Bestellung beim Shop dazu und kennt keine Freigrenze.
-- **Shops:** Alternate hat keine Preise in der Liste und fehlt deshalb. Damit wirkt «nur Shops aus der Schweiz» zurzeit nicht.
-- **Teilen:** Der Build steht versioniert in der Adresse (`?b=1~slug~slug*2`), höchstens 16 Teile. Es gibt keine Tabelle für Builds und keinen Schreib-Endpunkt.
+**Preise**
+
+- **Lieblingsshop:** Voreingestellt Galaxus und CHF 5. Die Regel gilt pro Teil, die Schwelle eingeschlossen. Galaxus und Digitec zählen beim Marktvergleich als zwei Händler.
 - **Günstigste Mischung:** Versand zählt einmal pro Shop-Bestellung. Ein Angebot mit unbekanntem Versand wird nur genommen, wenn es kein anderes gibt; die Summe bleibt dann unbekannt. Unbekannte Verfügbarkeit gilt nicht als kaufbar.
-- **Lieblingsshop:** Die Regel gilt pro Teil, die Schwelle eingeschlossen. Galaxus und Digitec zählen beim Marktvergleich als zwei Händler.
-- **Preisampel:** Die Ausnahmen der Recherche für bestätigte starke Preisstürze und für Hinweise zu Streich- und Listenpreisen sind nicht umgesetzt. Ein Rabatt wird nur geprüft, wenn ein Aktionsbeginn bekannt ist.
+- **Teilsumme:** Fehlen Teile ohne Angebot oder ganze Kategorien, heisst die Summe überall «Teilsumme», auch im Export.
+- **Preisampel:** Die Ausnahmen der Recherche für bestätigte starke Preisstürze und für Hinweise zu Streich- und Listenpreisen sind nicht umgesetzt. Ein Rabatt wird nur geprüft, wenn ein Aktionsbeginn bekannt ist. Die Beispieldaten rechnen mit dem festen Zeitpunkt `DEMO_NOW`.
+- **Marktplatz:** Der Versand eines Marktplatzhändlers kommt zur Bestellung beim Shop dazu und kennt keine Freigrenze.
+- **Demo-Shop:** Den verlangten Fake-Rabatt zeigt der erfundene Shop «Pixelgipfel (Demo)» an einem Netzteil. Keinem echten Shop wird einer angedichtet. Sein Angebot ist teurer als die echten, er lässt sich nicht als Lieblingsshop wählen.
+
+**Teile und Kompatibilität**
+
 - **Netzteil:** Last = Prozessor + Grafikkarte + 150 W für den Rest, plus 20 % Reserve. Fehlt die maximale Leistungsaufnahme des Prozessors, bleibt die Last unbekannt.
-- **Bildausgänge und SATA-Abschaltungen:** werden geprüft, sobald sie zum Mainboard erfasst sind. Sonst lautet das Ergebnis «Nicht geprüft».
+- **Ohne Grafikkarte:** Dann braucht das Mainboard einen Bildausgang. Die Ausgänge sind noch nicht erfasst, solche Builds zeigen deshalb «Nicht alles prüfbar».
+- **Start-Builds:** Alle Teile schwarz und ohne Beleuchtung, ausser der Wasserkühlung. Sie ist im Katalog die einzige, bei der der Platz für den Arbeitsspeicher geklärt ist.
 - **«Nur passende»** ist in der Auswahl anfangs aus. Unpassende Teile stehen mit Begründung am Ende.
-- **Länder:** Angelegt und aktiv ist nur die Schweiz.
+
+**Technik**
+
+- **Teilen:** Der Build steht versioniert in der Adresse (`?b=1~slug~slug*2`), höchstens 16 Teile. Es gibt keine Tabelle für Builds und keinen Schreib-Endpunkt.
+- **Im Browser:** Build, Standort, Filter, Budget, Vergleich und bis zu 20 gespeicherte Builds liegen in einem `localStorage`-Eintrag, der beim Lesen geprüft wird.
+- **Laden:** Der Browser bekommt nicht den ganzen Katalog, sondern lädt Teile bei Bedarf über `/api/catalog` (höchstens 32 Teile und 8 Kategorien je Abfrage). Bewertungen rechnet der Server je Teil und behält sie höchstens fünf Minuten.
+- **Keine Routen-Gerüste:** Ein `loading.tsx` verzögerte den ersten Aufbau der Seite. Ladezustände gibt es dort, wo Daten nachkommen.
+- **Länder:** Angelegt und aktiv ist nur die Schweiz. «Nur Shops aus der Schweiz» erscheint erst, wenn es ausländische Shops gibt.
 - **3D:** `Build3DView` ist vorbereitet und über `enable3D` ausgeschaltet.
+
+## Grenzen
+
+- Nicht geprüft werden BIOS-Version, Platz für Kabel, Kühlleistung, Lautstärke und Spieleleistung.
+- Tauschvorschläge vergleichen nur erfasste Angaben, nicht etwa SSD-Tempo oder WLAN.
+- Der Hinweis «Preise vom 30.12.2026, Verlauf simuliert» in Banner und Export ist fest. Kommt eine echte Quelle dazu, muss er angepasst werden, und Teile ohne echte Quelle zeigen weiter Beispielangebote.
+- `npm audit` meldet vier mittlere Befunde in `drizzle-kit` (altes `esbuild`). Das Paket wird nur beim Entwickeln gebraucht, eine passende Korrektur gibt es noch nicht.
 
 ## Postleitzahlen
 
@@ -102,15 +145,13 @@ Das amtliche Verzeichnis von swisstopo wäre die erste Wahl. Es war beim Bau nic
 
 ## Vor einem öffentlichen Start
 
-1. Die Momentaufnahme und den simulierten Verlauf durch erlaubte Quellen ersetzen (Händler-Feeds, Affiliate-Feeds oder Partnerschaften, kein Scraping). Dafür einen `PriceAdapter` schreiben.
+1. Die Momentaufnahme und den simulierten Verlauf durch erlaubte Quellen ersetzen (Händler-Feeds, Affiliate-Feeds oder Partnerschaften, kein Scraping).
 2. Technische Daten und Masse der Teile gegen die Datenblätter der Hersteller prüfen.
 3. Filialen, Adressen und Koordinaten ersetzen, Versandregeln prüfen.
 4. Klären, ob die erhobenen Preise und Links veröffentlicht werden dürfen. Galaxus und Digitec untersagen systematisches automatisiertes Abrufen.
 5. Betreiber in `src/config/site.ts` eintragen.
 6. Impressum und Datenschutz rechtlich prüfen lassen. Hoster, Serverstandort und Löschfristen der Protokolle fehlen noch.
-7. Den Hinweis «Beispieldaten» aus Banner, Chart und Export entfernen, sobald keine Beispiele mehr drin sind, und den Demo-Shop löschen.
-
-`npm audit` meldet vier mittlere Befunde in `drizzle-kit` (altes `esbuild`). Das Paket wird nur beim Entwickeln gebraucht, eine passende Korrektur gibt es noch nicht.
+7. Den Hinweis auf Beispieldaten aus Banner, Chart und Export entfernen, sobald keine Beispiele mehr drin sind, und den Demo-Shop löschen.
 
 ## Namensideen
 
