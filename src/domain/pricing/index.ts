@@ -72,6 +72,7 @@ export function rateEntry(
       reason,
       provisional,
       asOf: offer.observedAt,
+      reference: null,
     });
     if (offer.priceRappen <= 0) return rating("gray", text.invalid);
     if (offer.availability === "unavailable") return rating("gray", text.unavailable);

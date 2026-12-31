@@ -34,6 +34,15 @@ export const specSchemas = {
     maxRamGb: int,
     m2Slots: z.array(z.strictObject({ lengthsMm: z.array(z.number()), protocols: z.array(m2Protocol) })).nullable(),
     sataPorts: int,
+    /** Bildausgänge für die Grafikeinheit im Prozessor. Leer = keine. */
+    videoOutputs: z.array(z.enum(["HDMI", "DisplayPort", "USB-C", "VGA", "DVI"])).nullable(),
+    /**
+     * M.2-Steckplätze (Index in `m2Slots`), die belegt SATA-Anschlüsse abschalten,
+     * immer (`any`) oder nur mit einer SATA-SSD (`sata`). Leer = keiner.
+     */
+    m2SataSharing: z
+      .array(z.strictObject({ slot: z.number().int().nonnegative(), disables: z.number().int().positive(), mode: z.enum(["any", "sata"]) }))
+      .nullable(),
     /** CPUs, für die der Hersteller die Unterstützung ab Werk bestätigt. */
     biosConfirmedCpus: z.array(z.string()),
   }),
@@ -87,6 +96,8 @@ export const specSchemas = {
     radiatorMm: int,
     /** Maximale Höhe der RAM-Module unter dem Kühler. */
     ramClearanceMm: int,
+    /** Ragt der Kühler über die Speichersteckplätze? `false` = keine Höhengrenze. */
+    coversRam: bool,
   }),
 };
 

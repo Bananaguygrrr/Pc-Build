@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { updateSettings, useSettings } from "@/components/settings";
 import { LocationFilters } from "@/components/shared/location-filters";
 import { COUNTRY } from "@/components/shared/offers";
-import { exampleBuild } from "@/data/example-build";
+import { starterBuilds } from "@/data/starter-builds";
 import { calculateBuild } from "@/domain/build-totals";
 import { checkCompatibility } from "@/domain/compatibility";
 import { filterOffers } from "@/domain/location";
@@ -107,7 +107,7 @@ export function Builder({ catalog, shared }: { catalog: Catalog; shared: BuildIt
           {items.length === 0 ? (
             <div className="mt-4 rounded-panel border border-line bg-surface p-4">
               <p className="text-sm text-ink-2">{builder.emptyHint}</p>
-              <button type="button" className="btn btn-primary mt-3" onClick={() => setItems(() => exampleBuild)}>
+              <button type="button" className="btn btn-primary mt-3" onClick={() => setItems(() => starterBuilds[0]!.items)}>
                 {builder.loadExample}
               </button>
             </div>
@@ -241,6 +241,8 @@ export function Builder({ catalog, shared }: { catalog: Catalog; shared: BuildIt
           category={picker.category}
           replaces={picker.replaces}
           entries={[...filtered.values()].filter(({ part }) => part.category === picker.category)}
+          failed={false}
+          onRetry={() => {}}
           items={items}
           parts={parts}
           shops={shops}

@@ -5,7 +5,7 @@ import { DEMO_NOW } from "@/config/pricing";
 import type { NormalizedOffer } from "@/domain/price-adapter";
 import { rateEntry } from "@/domain/pricing";
 import { specSchemas } from "@/domain/specs";
-import type { Branch, Catalog, CatalogEntry, Part, PartHistory, PostalCode, Shop } from "@/domain/types";
+import type { Branch, Catalog, CatalogEntry, Category, Part, PartHistory, PostalCode, Shop } from "@/domain/types";
 import { getDb } from "./client";
 import { offers, parts, postalCodes, priceHistory, shops, storeBranches } from "./schema";
 
@@ -99,6 +99,25 @@ export async function getCatalog(): Promise<Catalog> {
     shops: store.shops,
     branches: store.branches,
   };
+}
+
+export async function getShopData(): Promise<{ shops: Shop[]; branches: Branch[] }> {
+  const { shops, branches } = await getStore();
+  return { shops, branches };
+}
+
+/** Teile der genannten Kategorien und die einzeln genannten, mit bewerteten Angeboten. */
+export async function getEntries({
+  categories = [],
+  slugs = [],
+}: {
+  categories?: Category[];
+  slugs?: string[];
+}): Promise<CatalogEntry[]> {
+  const store = await getStore();
+  return store.parts
+    .filter((part) => categories.includes(part.category) || slugs.includes(part.slug))
+    .map((part) => rate(store, part).entry);
 }
 
 export async function getPartDetail(

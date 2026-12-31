@@ -40,6 +40,7 @@ export const part = {
   } satisfies Record<RatingColor, string>,
   provisional: "vorläufig",
   asOf: (value: string) => `Stand ${value}`,
+  reference: (price: string, days: number) => `Üblich: ${price} (Median ${days} Tage)`,
   addToBuild: "Zum Build hinzufügen",
   replaceInBuild: (name: string) => `${name} im Build ersetzen`,
   inBuild: "Im Build",

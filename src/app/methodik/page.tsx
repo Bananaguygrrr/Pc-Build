@@ -24,7 +24,7 @@ export default function MethodologyPage() {
           {colors.map((color) => (
             <div key={color} className="grid gap-1 p-4 sm:grid-cols-[10rem_1fr] sm:gap-4">
               <dt className="text-ink">
-                <RatingLabel rating={{ color, provisional: false, reason: "", asOf: "" }} />
+                <RatingLabel rating={{ color, provisional: false, reason: "", asOf: "", reference: null }} />
               </dt>
               <dd>{text.ratings[color]}</dd>
             </div>

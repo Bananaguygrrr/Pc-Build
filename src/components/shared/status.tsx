@@ -15,7 +15,7 @@ export function StatusIcon({ status }: { status: CheckStatus }) {
   return <Icon aria-hidden size={16} strokeWidth={1.5} className={`shrink-0 ${color}`} />;
 }
 
-export function CheckMessage({ status, message }: { status: CheckStatus; message: string }) {
+export function CheckMessage({ status, message, fix }: { status: CheckStatus; message: string; fix?: string }) {
   return (
     <p className="flex gap-2 text-sm leading-5">
       <span className="flex h-5 items-center">
@@ -23,6 +23,7 @@ export function CheckMessage({ status, message }: { status: CheckStatus; message
       </span>
       <span>
         <span className="font-medium">{builder.status[status]}:</span> {message}
+        {fix && <span className="block text-ink-2">{fix}</span>}
       </span>
     </p>
   );

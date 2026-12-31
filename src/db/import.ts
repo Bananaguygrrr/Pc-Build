@@ -31,7 +31,9 @@ async function fetchOffers<Raw>(adapter: PriceAdapter<Raw>): Promise<NormalizedO
 /** Übernimmt Stammdaten und Angebote. Erneutes Ausführen aktualisiert, ohne zu duplizieren. */
 export async function runImport(db: Db): Promise<{ offers: number; historyPoints: number }> {
   const fetched = await fetchOffers(seedAdapter);
-  const history = fetched.flatMap(({ offer, history }) => history.map((point) => ({ offerId: offer.id, ...point })));
+  const history = fetched.flatMap(({ offer, history }) =>
+    history.map((point) => ({ offerId: offer.id, source: offer.source, ...point })),
+  );
 
   await db.transaction(async (tx) => {
     await upsert(tx, countries, seed.countries, [countries.code]);
@@ -55,7 +57,7 @@ export async function runImport(db: Db): Promise<{ offers: number; historyPoints
       fetched.map(({ offer }) => offer),
       [offers.id],
     );
-    await upsert(tx, priceHistory, history, [priceHistory.offerId, priceHistory.day]);
+    await upsert(tx, priceHistory, history, [priceHistory.offerId, priceHistory.source, priceHistory.day]);
   });
 
   return { offers: fetched.length, historyPoints: history.length };

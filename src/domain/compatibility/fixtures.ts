@@ -25,6 +25,8 @@ const specs: CategorySpecs = {
       { lengthsMm: [80], protocols: ["NVMe"] },
     ],
     sataPorts: 2,
+    videoOutputs: ["HDMI"],
+    m2SataSharing: [],
     biosConfirmedCpus: ["test-cpu"],
   },
   ram: {
@@ -50,7 +52,7 @@ const specs: CategorySpecs = {
     radiatorSizesMm: [240, 360],
     driveBays25: 2,
   },
-  cooler: { kind: "air", sockets: ["AM5", "LGA1700"], heightMm: 155, radiatorMm: null, ramClearanceMm: 40 },
+  cooler: { kind: "air", sockets: ["AM5", "LGA1700"], heightMm: 155, radiatorMm: null, ramClearanceMm: 40, coversRam: true },
 };
 
 const lengths: Partial<Record<Category, number>> = { gpu: 304, psu: 150 };
@@ -69,6 +71,11 @@ export function part<C extends Category>(
     mpn: null,
     specs: { ...specs[category], ...overrides },
     dimensions: { lengthMm: lengths[category] ?? null, widthMm: null, heightMm: null, ...dimensions },
+    color: "black",
+    lighting: false,
+    specsSource: null,
+    specsCheckedOn: null,
+    specsUnverified: [],
     source: "test",
     license: null,
     modelUrl: null,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_NOW, DEMO_SHOP } from "@/config/pricing";
-import { exampleBuild } from "@/data/example-build";
+import { starterBuilds } from "@/data/starter-builds";
 import { checkCompatibility, overallStatus } from "@/domain/compatibility";
 import { rateEntry } from "@/domain/pricing";
 import { CATEGORIES } from "@/domain/types";
@@ -73,7 +73,7 @@ describe("Seed aus der Preisliste", () => {
   });
 
   it("hat einen kompatiblen Beispiel-Build mit jeder Kategorie", () => {
-    const chosen = build(exampleBuild.map((item) => item.slug));
+    const chosen = build(starterBuilds[0]!.items.map((item) => item.slug));
     expect(chosen.map(({ part }) => part.category).sort()).toEqual([...CATEGORIES].sort());
     expect(overallStatus(checkCompatibility(chosen))).not.toBe("incompatible");
     expect(overallStatus(checkCompatibility(chosen))).not.toBe("unknown");

@@ -11,14 +11,17 @@ import { checkCompatibility } from "@/domain/compatibility";
 import type { BuildItem, CatalogEntry, Category, Part, Shop } from "@/domain/types";
 import { categoryNames, common } from "@/i18n/de";
 import { builder } from "@/i18n/de/builder";
+import { catalog as catalogTexts } from "@/i18n/de/catalog";
 import { formatChf } from "@/i18n/format";
 import { putPart, withParts } from "./items";
 
 interface Props {
   category: Category;
   replaces?: string;
-  /** Teile der Kategorie mit bereits gefilterten Angeboten. */
-  entries: CatalogEntry[];
+  /** Teile der Kategorie mit bereits gefilterten Angeboten, `null` solange sie laden. */
+  entries: CatalogEntry[] | null;
+  failed: boolean;
+  onRetry: () => void;
   items: BuildItem[];
   parts: Map<string, Part>;
   shops: Shop[];
@@ -27,7 +30,7 @@ interface Props {
 }
 
 /** Teileauswahl: auf dem Handy als Bottom Sheet, sonst als Dialog. */
-export function Picker({ category, replaces, entries, items, parts, shops, onSelect, onClose }: Props) {
+export function Picker({ category, replaces, entries, failed, onRetry, items, parts, shops, onSelect, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const [manufacturer, setManufacturer] = useState("");
@@ -37,7 +40,7 @@ export function Picker({ category, replaces, entries, items, parts, shops, onSel
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);
 
-  const candidates = entries
+  const candidates = (entries ?? [])
     .map((entry) => {
       const simulated = putPart(items, parts, entry.part, replaces);
       const problem = checkCompatibility(withParts(simulated, parts)).find(
@@ -59,7 +62,7 @@ export function Picker({ category, replaces, entries, items, parts, shops, onSel
       (!manufacturer || part.manufacturer === manufacturer) &&
       (!compatibleOnly || problem?.status !== "incompatible"),
   );
-  const manufacturers = [...new Set(entries.map(({ part }) => part.manufacturer))].sort();
+  const manufacturers = [...new Set((entries ?? []).map(({ part }) => part.manufacturer))].sort();
   const title = builder.pickerTitle(categoryNames[category]);
 
   return (
@@ -154,7 +157,17 @@ export function Picker({ category, replaces, entries, items, parts, shops, onSel
             </li>
           );
         })}
-        {visible.length === 0 && (
+        {!entries && (
+          <li className="space-y-3 p-4 text-sm text-ink-2">
+            <p role="status">{failed ? catalogTexts.loadFailed : catalogTexts.loading}</p>
+            {failed && (
+              <button type="button" className="btn" onClick={onRetry}>
+                {catalogTexts.retry}
+              </button>
+            )}
+          </li>
+        )}
+        {entries && visible.length === 0 && (
           <li className="space-y-3 p-4 text-sm text-ink-2">
             <p>{builder.noResults}</p>
             <button

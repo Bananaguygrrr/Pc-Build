@@ -2,6 +2,7 @@ import {
   boolean,
   date,
   doublePrecision,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -37,6 +38,11 @@ export const parts = pgTable("parts", {
   license: text(),
   modelUrl: text("model_url"),
   imageUrl: text("image_url"),
+  color: text().$type<"black" | "white" | "silver" | "other">(),
+  lighting: boolean(),
+  specsSource: text("specs_source"),
+  specsCheckedOn: date("specs_checked_on", { mode: "string" }),
+  specsUnverified: jsonb("specs_unverified").$type<string[]>().notNull().default([]),
 });
 
 export const shops = pgTable("shops", {
@@ -75,7 +81,9 @@ export const postalCodes = pgTable(
   (t) => [primaryKey({ columns: [t.country, t.zip, t.city] })],
 );
 
-export const offers = pgTable("offers", {
+export const offers = pgTable(
+  "offers",
+  {
   id: text().primaryKey(),
   partSlug: text("part_slug").notNull().references(() => parts.slug),
   shopId: text("shop_id").notNull().references(() => shops.id),
@@ -93,16 +101,22 @@ export const offers = pgTable("offers", {
   affiliate: boolean().notNull(),
   source: text().notNull(),
   observedAt: utc("observed_at").notNull(),
-});
+  /** Gesetzt, sobald die Quelle das Angebot nicht mehr liefert. */
+  removedAt: utc("removed_at"),
+  },
+  (t) => [index("offers_part_slug_idx").on(t.partSlug), index("offers_source_idx").on(t.source)],
+);
 
 export const priceHistory = pgTable(
   "price_history",
   {
     offerId: text("offer_id").notNull().references(() => offers.id, { onDelete: "cascade" }),
+    /** Herkunft des Verlaufs, getrennt von der des aktuellen Preises. */
+    source: text().notNull(),
     day: date({ mode: "string" }).notNull(),
     priceRappen: integer("price_rappen"),
     shippingRappen: integer("shipping_rappen"),
     state: text().$type<"available" | "unavailable" | "missing">().notNull(),
   },
-  (t) => [primaryKey({ columns: [t.offerId, t.day] })],
+  (t) => [primaryKey({ columns: [t.offerId, t.source, t.day] })],
 );

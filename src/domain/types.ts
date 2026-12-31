@@ -16,6 +16,8 @@ export type Category = (typeof CATEGORIES)[number];
 /** Nur von diesen Kategorien passen mehrere gleiche Teile in einen Build. */
 export const MULTI_CATEGORIES: ReadonlySet<Category> = new Set(["ram", "ssd"]);
 
+export type Color = "black" | "white" | "silver" | "other";
+
 export interface Dimensions {
   lengthMm: number | null;
   widthMm: number | null;
@@ -32,6 +34,16 @@ export type Part = {
     mpn: string | null;
     specs: CategorySpecs[C];
     dimensions: Dimensions;
+    /** `null` = unbekannt. */
+    color: Color | null;
+    /** Ob das Teil selbst leuchtet. `null` = unbekannt. */
+    lighting: boolean | null;
+    /** Herstellerseite, gegen die Masse und technische Daten geprüft wurden. `null` = ungeprüft. */
+    specsSource: string | null;
+    /** Tag der Prüfung, `YYYY-MM-DD`. */
+    specsCheckedOn: string | null;
+    /** Felder, die auf der Herstellerseite nicht bestätigt werden konnten. */
+    specsUnverified: string[];
     source: string;
     license: string | null;
     modelUrl: string | null;
@@ -119,6 +131,8 @@ export interface Rating {
   reason: string;
   /** ISO-Zeitstempel des bewerteten Preises. */
   asOf: string;
+  /** Üblicher Preis, mit dem verglichen wurde: Median der letzten 30 oder 90 Tage. */
+  reference: { rappen: number; days: 30 | 90 } | null;
 }
 
 export interface WindowStats {
@@ -169,6 +183,10 @@ export interface CheckResult {
   status: CheckStatus;
   message: string;
   categories: Category[];
+  /** Was zu tun ist. Fehlt bei erfüllten Prüfungen. */
+  fix?: string;
+  /** Kategorien, deren Austausch das Problem lösen kann, die naheliegendste zuerst. */
+  swap?: Category[];
   /** Platzprüfung in Millimetern, für die Masslinie. */
   clearance?: { label: string; usedMm: number; availableMm: number };
 }
@@ -214,4 +232,12 @@ export interface BuildPrices {
   singleShops: (Basket & { shopId: string })[];
   /** Mischung nach der Lieblingsshop-Regel, `null` ohne Regel. */
   preferred: Basket | null;
+}
+
+/** Ein vorgeschlagener Tausch im Build. */
+export interface SwapSuggestion {
+  from: string;
+  to: string;
+  /** Um so viel sinkt der Gesamtpreis. Negativ, wenn der Tausch mehr kostet. */
+  savingRappen: number;
 }

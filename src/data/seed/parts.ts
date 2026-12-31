@@ -1,5 +1,5 @@
 import { specSchemas, type CategorySpecs } from "@/domain/specs";
-import type { Category, Part } from "@/domain/types";
+import type { Category, Color, Part } from "@/domain/types";
 
 const SOURCE = "Beispieldaten PC-Build (Masse und Spezifikationen ungeprüft)";
 
@@ -11,6 +11,44 @@ type Size = [number | null, number | null, number | null];
 
 /** EAN/GTIN ohne führende Nullen und Herstellernummer, wie in der Preisliste. */
 type Ids = [gtin: string, mpn: string];
+
+/** Farbe und Beleuchtung nach Produktname und Herstellernummer, ungeprüft. Unklares bleibt `null`. */
+const COLORS: Record<string, Color> = {
+  "msi-geforce-rtx-5070-ventus-2x-oc-12gb": "black",
+  "msi-geforce-rtx-5070-ti-ventus-3x-oc-16gb": "black",
+  "asus-tuf-gaming-radeon-rx-9070-xt-oc-16gb": "black",
+  "asus-tuf-gaming-b850-plus-wifi": "black",
+  "msi-mag-b850-tomahawk-max-wifi": "black",
+  "kingston-fury-beast-ddr5-6000-2x16gb": "black",
+  "kingston-fury-beast-rgb-ddr5-6000-2x16gb": "black",
+  "kingston-fury-beast-ddr5-5600-2x16gb": "black",
+  "kingston-fury-beast-ddr5-6000-2x32gb": "black",
+  "corsair-rm850e-2025-850w": "black",
+  "corsair-rm850x-850w": "black",
+  "seasonic-focus-gx-850-v4-atx-3-1": "black",
+  "be-quiet-pure-power-13-m-850w": "black",
+  "fractal-design-north-charcoal-black": "black",
+  "nzxt-h5-flow-schwarz": "black",
+  "lian-li-o11-dynamic-evo-rgb-schwarz": "black",
+  "be-quiet-pure-base-501-airflow-schwarz": "black",
+  "noctua-nh-d15": "other",
+  "arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz": "black",
+  "be-quiet-dark-rock-pro-6": "black",
+};
+const LIT = new Set([
+  "kingston-fury-beast-rgb-ddr5-6000-2x16gb",
+  "lian-li-o11-dynamic-evo-rgb-schwarz",
+  "arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz",
+]);
+/** Mainboards mit unbekannter Beleuchtung. */
+const LIGHTING_UNKNOWN = new Set<Category>(["motherboard"]);
+
+function looks(slug: string, category: Category): { color: Color | null; lighting: boolean | null } {
+  return {
+    color: COLORS[slug] ?? null,
+    lighting: LIT.has(slug) ? true : LIGHTING_UNKNOWN.has(category) ? null : false,
+  };
+}
 
 function part<C extends Category>(
   category: C,
@@ -30,6 +68,10 @@ function part<C extends Category>(
     mpn,
     specs: specSchemas[category].parse(specs),
     dimensions: { lengthMm, widthMm, heightMm },
+    ...looks(slug, category),
+    specsSource: null,
+    specsCheckedOn: null,
+    specsUnverified: [],
     source: SOURCE,
     license: null,
     modelUrl: null,
@@ -78,6 +120,9 @@ function board(
     maxRamGb,
     m2Slots: Array.from({ length: m2Count }, () => ({ lengthsMm: [60, 80], protocols: ["NVMe"] })),
     sataPorts,
+    // Erst mit Herstellerangabe erfasst, bis dahin unbekannt.
+    videoOutputs: null,
+    m2SataSharing: null,
     // B650-Boards können je nach Auslieferung für neuere CPUs ein BIOS-Update brauchen.
     biosConfirmedCpus: chipset === "B850" ? AM5_CPUS : ["amd-ryzen-7-7800x3d"],
   }, ids);
@@ -202,15 +247,15 @@ export const parts: Part[] = [
   }),
 
   cooler("noctua-nh-d15", "Noctua", "NH-D15", ["4716123315360", "NH-D15"], {
-    kind: "air", sockets: SOCKETS, heightMm: 165, radiatorMm: null, ramClearanceMm: 32,
+    kind: "air", sockets: SOCKETS, heightMm: 165, radiatorMm: null, ramClearanceMm: 32, coversRam: true,
   }),
   cooler("arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz", "Arctic", "Liquid Freezer III Pro 360 A-RGB", ["4895265000256", "ACFRE00184A"], {
-    kind: "aio", sockets: SOCKETS, heightMm: null, radiatorMm: 360, ramClearanceMm: null,
+    kind: "aio", sockets: SOCKETS, heightMm: null, radiatorMm: 360, ramClearanceMm: null, coversRam: null,
   }),
   cooler("arctic-freezer-36", "Arctic", "Freezer 36", ["4895213704120", "ACFRE00121A"], {
-    kind: "air", sockets: SOCKETS, heightMm: 159, radiatorMm: null, ramClearanceMm: null,
+    kind: "air", sockets: SOCKETS, heightMm: 159, radiatorMm: null, ramClearanceMm: null, coversRam: null,
   }),
   cooler("be-quiet-dark-rock-pro-6", "be quiet!", "Dark Rock Pro 6", ["4260052193938", "BK048"], {
-    kind: "air", sockets: SOCKETS, heightMm: 168, radiatorMm: null, ramClearanceMm: null,
+    kind: "air", sockets: SOCKETS, heightMm: 168, radiatorMm: null, ramClearanceMm: null, coversRam: null,
   }),
 ];
