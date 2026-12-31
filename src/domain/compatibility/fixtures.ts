@@ -49,10 +49,14 @@ const specs: CategorySpecs = {
     maxGpuSlots: 3,
     maxCoolerHeightMm: 170,
     maxPsuLengthMm: 200,
-    radiatorSizesMm: [240, 360],
+    radiatorMounts: { front: [240, 360] },
+    fanMounts: { rear: { "120": 1 }, top: { "120": 3, "140": 2 }, front: { "120": 3, "140": 2 } },
+    includedFans: [],
+    verticalGpu: "built-in",
     driveBays25: 2,
   },
   cooler: { kind: "air", sockets: ["AM5", "LGA1700"], heightMm: 155, radiatorMm: null, ramClearanceMm: 40, coversRam: true },
+  fan: { sizeMm: 120, maxRpm: 1600, airflowM3h: 85 },
 };
 
 const lengths: Partial<Record<Category, number>> = { gpu: 304, psu: 150 };

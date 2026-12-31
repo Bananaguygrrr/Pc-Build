@@ -39,8 +39,8 @@ const efficientEnough = (current: string | null, other: string | null) =>
   (current !== null && other !== null && EFFICIENCY.includes(current) && EFFICIENCY.indexOf(other) > EFFICIENCY.indexOf(current));
 
 /**
- * Ob `other` in allem, was erfasst ist, mindestens so viel bietet wie `current`. Prozessoren, Gehäuse
- * und Kühler nie: Leistung, Verarbeitung und Kühlleistung stehen nicht in den Daten.
+ * Ob `other` in allem, was erfasst ist, mindestens so viel bietet wie `current`. Prozessoren, Gehäuse,
+ * Kühler und Lüfter nie: Leistung, Verarbeitung, Kühlleistung und Lautstärke stehen nicht in den Daten.
  */
 function isEquivalent(current: Part, other: Part): boolean {
   switch (current.category) {
@@ -101,6 +101,7 @@ function isEquivalent(current: Part, other: Part): boolean {
     case "cpu":
     case "case":
     case "cooler":
+    case "fan":
       return false;
   }
 }

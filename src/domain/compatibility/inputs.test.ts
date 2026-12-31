@@ -11,13 +11,15 @@ const pcCase = part("case", {
   coolerHeightWithSideBracketMm: 145,
   psuLengthWithTwoTraysMm: 160,
   radiatorsWithExtraBracketMm: [360],
+  topRadiatorMaxMm: 70,
+  maxVerticalGpuSlots: 4,
 });
 const aio = part("cooler", { kind: "aio", radiatorMm: 360, heightMm: null });
 const sata = { ...part("ssd", { formFactor: "2.5", protocol: "SATA", m2LengthMm: null }), slug: "test-sata" };
 
 const BUILDS: Part[][] = [
   [part("cpu"), board, part("ram"), part("ssd"), sata, part("psu"), pcCase, part("cooler")],
-  [part("cpu"), board, part("ram"), part("gpu"), part("psu"), pcCase, aio],
+  [part("cpu"), board, part("ram"), part("gpu"), part("psu"), pcCase, aio, part("fan")],
   [part("cpu"), board],
 ];
 
@@ -32,7 +34,7 @@ describe("Angaben hinter den Prüfungen", () => {
           new Proxy(values, { get: (target, key) => (seen.add(String(key)), Reflect.get(target, key)) });
         return { part: { ...entry, specs: spy(entry.specs), dimensions: spy(entry.dimensions) } as Part, quantity: 1 };
       });
-      checkCompatibility(items);
+      checkCompatibility(items, { gpuVertical: true });
       estimatePower(items);
     }
 
@@ -42,7 +44,7 @@ describe("Angaben hinter den Prüfungen", () => {
       const used = all.filter((key) => read.get(entry.category)!.has(key));
       expect({ [entry.category]: listed }).toEqual({ [entry.category]: used });
     }
-    expect([...read.keys()].sort()).toEqual(["case", "cooler", "cpu", "gpu", "motherboard", "psu", "ram", "ssd"]);
+    expect([...read.keys()].sort()).toEqual(["case", "cooler", "cpu", "fan", "gpu", "motherboard", "psu", "ram", "ssd"]);
   });
 
   it("nennt nur unbestätigte Angaben, die eine Prüfung braucht", () => {

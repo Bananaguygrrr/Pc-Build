@@ -14,9 +14,11 @@ const INPUTS: Record<Category, string[]> = {
   case: [
     "boardForms", "eAtxMaxWidthMm", "psuForms", "maxGpuLengthMm", "maxGpuLengthWithFrontRadiatorMm",
     "maxGpuSlots", "maxCoolerHeightMm", "coolerHeightWithSideBracketMm", "maxPsuLengthMm",
-    "psuLengthWithTwoTraysMm", "radiatorSizesMm", "radiatorsWithExtraBracketMm", "driveBays25",
+    "psuLengthWithTwoTraysMm", "radiatorMounts", "radiatorsWithExtraBracketMm", "topRadiatorMaxMm", "fanMounts",
+    "includedFans", "verticalGpu", "maxVerticalGpuSlots", "driveBays25",
   ],
   cooler: ["kind", "sockets", "heightMm", "radiatorMm", "ramClearanceMm", "coversRam"],
+  fan: ["sizeMm"],
 };
 
 /** Unbestätigte Angaben, auf die sich Prüfungen stützen. `null`: Das Teil ist gar nicht abgeglichen. */

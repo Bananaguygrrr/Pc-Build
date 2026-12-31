@@ -7,7 +7,9 @@ type NoRow =
   | "eAtxMaxWidthMm"
   | "radiatorsWithExtraBracketMm"
   | "coolerHeightWithSideBracketMm"
-  | "psuLengthWithTwoTraysMm";
+  | "psuLengthWithTwoTraysMm"
+  | "topRadiatorMaxMm"
+  | "maxVerticalGpuSlots";
 
 /** Alle angezeigten Felder. Ein neues Feld im Schema verlangt hier eine Bezeichnung. */
 type LabelKey =
@@ -92,6 +94,11 @@ export const part = {
   radiatorsWithExtraBracket: (sizes: number[]) => `${sizes.join(", ")} mm nur mit zusätzlicher Halterung`,
   coolerWithSideBracket: (mm: number) => `${mm} mm mit seitlicher Lüfterhalterung`,
   psuWithTwoTrays: (mm: number) => `${mm} mm mit zwei Festplattenschlitten`,
+  topRadiatorMax: (mm: number) => `oben samt Lüftern höchstens ${mm} mm dick`,
+  verticalGpuSlots: (slots: number) => `bis ${slots} Steckplätze`,
+  verticalModes: { "built-in": "ja", kit: "mit Zubehör", none: "nein" },
+  /** Ein Platz nimmt eine der Grössen auf: «3 × 120 oder 2 × 140 mm». */
+  or: " oder ",
   unknown: "unbekannt",
   none: "keine",
   yes: "ja",
@@ -139,7 +146,13 @@ export const part = {
     maxGpuSlots: "Maximale Steckplätze für die Grafikkarte",
     maxCoolerHeightMm: "Maximale Kühlerhöhe",
     maxPsuLengthMm: "Maximale Netzteillänge",
-    radiatorSizesMm: "Radiatorgrössen",
+    radiatorMounts: "Radiatorplätze",
+    fanMounts: "Lüfterplätze",
+    includedFans: "Mitgelieferte Lüfter",
+    verticalGpu: "Grafikkarte hochkant",
+    sizeMm: "Grösse",
+    maxRpm: "Höchste Drehzahl",
+    airflowM3h: "Luftdurchsatz",
     driveBays25: "2,5-Zoll-Plätze",
     kind: "Bauart",
     sockets: "Sockel",
@@ -166,8 +179,10 @@ export const part = {
     maxGpuLengthWithFrontRadiatorMm: "mm",
     maxCoolerHeightMm: "mm",
     maxPsuLengthMm: "mm",
-    radiatorSizesMm: "mm",
     radiatorMm: "mm",
+    sizeMm: "mm",
+    maxRpm: "U/min",
+    airflowM3h: "m³/h",
     ramClearanceMm: "mm",
   } as Record<string, string>,
   long: "mm lang",

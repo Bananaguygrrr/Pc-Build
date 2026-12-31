@@ -12,6 +12,13 @@ const boardForm = z.enum(["E-ATX", "ATX", "mATX", "ITX"]);
 const psuForm = z.enum(["ATX", "SFX", "SFX-L"]);
 const m2Protocol = z.enum(["NVMe", "SATA"]);
 
+/** Einbauplätze für Lüfter und Radiatoren im Gehäuse. */
+export const MOUNT_POSITIONS = ["rear", "top", "front", "side", "bottom"] as const;
+export type MountPosition = (typeof MOUNT_POSITIONS)[number];
+const position = z.enum(MOUNT_POSITIONS);
+const fanSize = z.enum(["120", "140"]);
+const count = z.number().int().positive();
+
 export const specSchemas = {
   cpu: z.strictObject({
     socket: text,
@@ -92,9 +99,20 @@ export const specSchemas = {
     maxPsuLengthMm: int,
     /** Nur wenn der Hersteller es nennt: Netzteillänge mit zwei Festplattenschlitten. */
     psuLengthWithTwoTraysMm: z.number().int().positive().optional(),
-    radiatorSizesMm: z.array(z.number()).nullable(),
+    /** Radiatorgrössen je Einbauplatz. */
+    radiatorMounts: z.partialRecord(position, z.array(z.number())).nullable(),
     /** Nur wenn der Hersteller es nennt: Radiatorgrössen, die eine zusätzliche Halterung brauchen. */
     radiatorsWithExtraBracketMm: z.array(z.number()).optional(),
+    /** Nur wenn der Hersteller es nennt: Dicke von Radiator samt Lüftern, die oben höchstens Platz hat. */
+    topRadiatorMaxMm: z.number().int().positive().optional(),
+    /** Höchstzahl Lüfter je Einbauplatz und Grösse. Ein Platz nimmt entweder 120er oder 140er auf. */
+    fanMounts: z.partialRecord(position, z.partialRecord(fanSize, count)).nullable(),
+    /** Ab Werk eingebaute Lüfter. Leer = keine. */
+    includedFans: z.array(z.strictObject({ position, sizeMm: count, count })).nullable(),
+    /** Grafikkarte hochkant: ab Werk, mit Zubehör oder gar nicht. */
+    verticalGpu: z.enum(["built-in", "kit", "none"]).nullable(),
+    /** Nur wenn der Hersteller es nennt: Steckplätze, die eine hochkant montierte Karte höchstens belegt. */
+    maxVerticalGpuSlots: z.number().positive().optional(),
     driveBays25: int,
   }),
   cooler: z.strictObject({
@@ -106,6 +124,11 @@ export const specSchemas = {
     ramClearanceMm: int,
     /** Ragt der Kühler über die Speichersteckplätze? `false` = keine Höhengrenze. */
     coversRam: bool,
+  }),
+  fan: z.strictObject({
+    sizeMm: int,
+    maxRpm: int,
+    airflowM3h: num,
   }),
 };
 

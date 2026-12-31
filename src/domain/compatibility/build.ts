@@ -4,6 +4,12 @@ export type BuildLine = { part: Part; quantity: number };
 
 type Line<C extends Category> = { part: PartOf<C>; quantity: number };
 
+/** Einbauwünsche, die nicht an einem Teil hängen. */
+export interface BuildOptions {
+  /** Die Grafikkarte steht hochkant, mit den Lüftern zum Seitenfenster. */
+  gpuVertical?: boolean;
+}
+
 export interface Build {
   cpu?: PartOf<"cpu">;
   motherboard?: PartOf<"motherboard">;
@@ -13,9 +19,11 @@ export interface Build {
   cooler?: PartOf<"cooler">;
   ram: Line<"ram">[];
   ssd: Line<"ssd">[];
+  fan: Line<"fan">[];
+  gpuVertical: boolean;
 }
 
-export function toBuild(items: BuildLine[]): Build {
+export function toBuild(items: BuildLine[], { gpuVertical = false }: BuildOptions = {}): Build {
   const lines = <C extends Category>(category: C) =>
     items.filter((item) => item.part.category === category && item.quantity > 0) as Line<C>[];
   const one = <C extends Category>(category: C) => lines(category)[0]?.part;
@@ -29,6 +37,8 @@ export function toBuild(items: BuildLine[]): Build {
     cooler: one("cooler"),
     ram: lines("ram"),
     ssd: lines("ssd"),
+    fan: lines("fan"),
+    gpuVertical,
   };
 }
 

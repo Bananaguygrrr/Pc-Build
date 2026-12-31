@@ -1,3 +1,4 @@
+import { placeFans, radiatorFit, radiatorSizes, RADIATOR_FAN_MM } from "@/domain/mounts";
 import type { Category, CheckResult, CheckStatus } from "@/domain/types";
 import { compatText as text } from "@/i18n/de/compat";
 import { lacking, result, type Build } from "./build";
@@ -112,8 +113,10 @@ function gpuLength({ gpu, case: pcCase, cooler }: Build): CheckResult[] {
     unknownFix: text.gpuLengthUnknownFix,
   };
 
-  // Ohne AIO und bei Karten, die selbst ohne Radiator nicht passen, zählt das volle Mass.
-  if (cooler?.specs.kind !== "aio" || (usedMm !== null && full !== null && usedMm > full)) {
+  // Ohne AIO, mit Radiator anderswo als vorne und bei Karten, die auch ohne Radiator nicht passen, zählt das volle Mass.
+  const radiatorAt = cooler?.specs.kind === "aio" ? radiatorFit(pcCase, cooler) : undefined;
+  const elsewhere = radiatorAt?.status === "ok" && radiatorAt.position !== "front";
+  if (cooler?.specs.kind !== "aio" || elsewhere || (usedMm !== null && full !== null && usedMm > full)) {
     return [
       fit({
         ...base,
@@ -261,31 +264,107 @@ function radiator({ cooler, case: pcCase }: Build): CheckResult[] {
   if (cooler?.specs.kind !== "aio" || !pcCase) return [];
   const categories: Category[] = ["cooler", "case"];
   const size = cooler.specs.radiatorMm;
-  const supported = pcCase.specs.radiatorSizesMm;
+  const fit = radiatorFit(pcCase, cooler);
 
-  if (size === null || supported === null) {
+  if (fit.status === "unknown") {
     return [
       result("radiator", "unknown", categories, text.radiatorUnknown, {
         fix: text.radiatorUnknownFix,
-        swap: lacking({ cooler: size, case: supported }),
+        swap: lacking({ cooler: size, case: radiatorSizes(pcCase) }),
       }),
     ];
   }
-  if (!supported.includes(size)) {
+  if (fit.status === "size") {
+    const supported = radiatorSizes(pcCase)!;
     return [
-      result("radiator", "incompatible", categories, text.radiatorMismatch(size, supported), {
+      result("radiator", "incompatible", categories, text.radiatorMismatch(size!, supported), {
         fix: text.radiatorMismatchFix(supported),
         swap: ["cooler", "case"],
       }),
     ];
   }
+  if (fit.status === "thick") {
+    return [
+      result("radiator", "incompatible", categories, text.radiatorTooThick(fit.thicknessMm, fit.maxMm), {
+        clearance: { label: text.labels.radiatorTop, usedMm: fit.thicknessMm, availableMm: fit.maxMm },
+        fix: text.radiatorTooThickFix,
+        swap: ["cooler", "case"],
+      }),
+    ];
+  }
+  if (pcCase.specs.radiatorsWithExtraBracketMm?.includes(size!)) {
+    return [
+      result("radiator", "warning", categories, text.radiatorExtraBracket(size!), {
+        fix: text.radiatorExtraBracketFix,
+        swap: ["cooler", "case"],
+      }),
+    ];
+  }
+  const max = pcCase.specs.topRadiatorMaxMm;
+  const thickness = cooler.dimensions.heightMm;
   return [
-    pcCase.specs.radiatorsWithExtraBracketMm?.includes(size)
-      ? result("radiator", "warning", categories, text.radiatorExtraBracket(size), {
-          fix: text.radiatorExtraBracketFix,
-          swap: ["cooler", "case"],
+    result("radiator", "compatible", categories, text.radiatorOk(size!, fit.position), {
+      clearance:
+        fit.position === "top" && max !== undefined && thickness !== null
+          ? { label: text.labels.radiatorTop, usedMm: thickness + RADIATOR_FAN_MM, availableMm: max }
+          : undefined,
+    }),
+  ];
+}
+
+/** Zusätzliche Gehäuselüfter brauchen freie Plätze neben Radiator und ab Werk eingebauten Lüftern. */
+function fanMounts({ fan, cooler, case: pcCase }: Build): CheckResult[] {
+  if (!fan.length || !pcCase) return [];
+  const categories: Category[] = ["fan", "case"];
+  const wanted = fan.flatMap(({ part, quantity }) =>
+    part.specs.sizeMm === null ? [] : [{ sizeMm: part.specs.sizeMm, count: quantity }],
+  );
+  if (wanted.length < fan.length) {
+    return [result("fan-mounts", "unknown", categories, text.fanSizeUnknown, { swap: ["fan"] })];
+  }
+  if (pcCase.specs.fanMounts === null || pcCase.specs.includedFans === null) {
+    return [
+      result("fan-mounts", "unknown", categories, text.fanMountsUnknown, {
+        fix: text.fanMountsUnknownFix,
+        swap: ["case"],
+      }),
+    ];
+  }
+  const radiatorAt = cooler?.specs.kind === "aio" ? radiatorFit(pcCase, cooler) : undefined;
+  const { left } = placeFans(pcCase, radiatorAt?.status === "ok" ? radiatorAt.position : null, wanted);
+  return [
+    left > 0
+      ? result("fan-mounts", "warning", categories, text.fansTooMany(left), {
+          fix: text.fansTooManyFix,
+          swap: ["case"],
         })
-      : result("radiator", "compatible", categories, text.radiatorOk(size)),
+      : result("fan-mounts", "compatible", categories, text.fanMountsOk),
+  ];
+}
+
+function verticalGpu({ gpu, case: pcCase, gpuVertical }: Build): CheckResult[] {
+  if (!gpuVertical || !gpu || !pcCase) return [];
+  const categories: Category[] = ["gpu", "case"];
+  const { verticalGpu: mode, maxVerticalGpuSlots: max } = pcCase.specs;
+  const { slots } = gpu.specs;
+
+  if (mode === null) {
+    return [
+      result("gpu-vertical", "unknown", categories, text.verticalUnknown, { fix: text.verticalUnknownFix }),
+    ];
+  }
+  if (mode === "none") {
+    return [result("gpu-vertical", "incompatible", categories, text.verticalMissing, { fix: text.verticalMissingFix })];
+  }
+  if (max !== undefined && slots !== null && slots > max) {
+    return [
+      result("gpu-vertical", "warning", categories, text.verticalTooThick(slots, max), { fix: text.verticalMissingFix }),
+    ];
+  }
+  return [
+    mode === "kit"
+      ? result("gpu-vertical", "info", categories, text.verticalNeedsKit)
+      : result("gpu-vertical", "compatible", categories, text.verticalOk),
   ];
 }
 
@@ -344,5 +423,7 @@ export const spaceRules = [
   coolerHeight,
   ramClearance,
   radiator,
+  fanMounts,
+  verticalGpu,
   psuSpace,
 ];

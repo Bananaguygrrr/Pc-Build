@@ -13,6 +13,7 @@ export const catalog = {
     psu: "Netzteile",
     case: "Gehäuse",
     cooler: "CPU-Kühler",
+    fan: "Gehäuselüfter",
   } satisfies Record<Category, string>,
   description: (what: string) =>
     `${what} suchen, filtern und vergleichen: Preise bei Schweizer Shops inklusive Versand, Preisampel und technische Daten.`,

@@ -5,7 +5,7 @@ import { starterBuilds } from "@/data/starter-builds";
 import { calculateBuild } from "@/domain/build-totals";
 import { checkCompatibility, overallStatus } from "@/domain/compatibility";
 import { rateEntry } from "@/domain/pricing";
-import { CATEGORIES } from "@/domain/types";
+import { CATEGORIES, OPTIONAL_CATEGORIES } from "@/domain/types";
 import { seedOffers as offers } from "./offers";
 import { parts } from "./parts";
 import { shops } from "./shops";
@@ -40,11 +40,30 @@ describe("Seed aus der Preisliste", () => {
     }
   });
 
-  it("enthält 32 Teile, 4 je Kategorie, und jedes hat Angebote", () => {
-    for (const category of CATEGORIES) {
-      expect(parts.filter((part) => part.category === category)).toHaveLength(4);
+  /** Teile ohne Eintrag in der Preisliste. Für sie gibt es keine Angebote, erfunden wird nichts. */
+  const unpriced = new Set([
+    "gigabyte-b850-aorus-elite-wifi7",
+    "be-quiet-light-base-500-black",
+    "be-quiet-silent-loop-3-360mm",
+    "be-quiet-pure-wings-3-120mm-pwm",
+    "be-quiet-silent-wings-4-120mm-pwm",
+    "be-quiet-light-wings-lx-120mm-pwm",
+    "be-quiet-pure-wings-3-140mm-pwm",
+  ]);
+  const hasOffer = (slug: string) => offers.some((entry) => entry.offer.partSlug === slug);
+
+  it("enthält die 32 Teile der Preisliste, 4 je Kategorie, und jedes hat Angebote", () => {
+    const priced = parts.filter((part) => !unpriced.has(part.slug));
+    expect(priced).toHaveLength(32);
+    for (const category of CATEGORIES.filter((category) => !OPTIONAL_CATEGORIES.has(category))) {
+      expect(priced.filter((part) => part.category === category)).toHaveLength(4);
     }
-    for (const part of parts) expect(offers.some((entry) => entry.offer.partSlug === part.slug)).toBe(true);
+    for (const part of priced) expect([part.slug, hasOffer(part.slug)]).toEqual([part.slug, true]);
+  });
+
+  it("führt die übrigen Teile ohne erfundene Angebote", () => {
+    expect(parts.map((part) => part.slug)).toEqual(expect.arrayContaining([...unpriced]));
+    for (const slug of unpriced) expect([slug, hasOffer(slug)]).toEqual([slug, false]);
   });
 
   it("übernimmt Preis, Versand, Lieferbarkeit und Händler", () => {
@@ -116,7 +135,8 @@ describe("Seed aus der Preisliste", () => {
 
   it.each(starterBuilds)("Start-Build $id ist vollständig, kaufbar und kompatibel", ({ id, items }) => {
     const chosen = build(items.map((item) => item.slug));
-    expect(chosen.map(({ part }) => part.category).sort()).toEqual([...CATEGORIES].sort());
+    const needed = CATEGORIES.filter((category) => !OPTIONAL_CATEGORIES.has(category));
+    expect(chosen.map(({ part }) => part.category).sort()).toEqual([...needed].sort());
     // Offen bleibt nur der Hinweis, dass bei der Wasserkühlung die RAM-Höhe nicht geprüft ist.
     const notes = checkCompatibility(chosen).filter((check) => check.status !== "compatible");
     expect(notes.map((check) => [check.id, check.status])).toEqual([["ram-clearance", "info"]]);

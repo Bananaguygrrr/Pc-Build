@@ -63,6 +63,30 @@ const VERIFIED: Record<string, [source: string, unverified: string[]]> = {
     "https://download.semiconductor.samsung.com/resources/data-sheet/samsung_nvme_ssd_990_evo_plus_datasheet_rev.1.0.pdf",
     ["lighting"],
   ],
+  "be-quiet-light-base-500-black": [
+    "https://www.bequiet.com/en-row/products/light-base-500-black",
+    [],
+  ],
+  "be-quiet-silent-loop-3-360mm": [
+    "https://www.bequiet.com/en-row/products/silent-loop-3-360mm",
+    [],
+  ],
+  "be-quiet-pure-wings-3-120mm-pwm": [
+    "https://www.bequiet.com/en-row/products/pure-wings-3-120mm-pwm",
+    [],
+  ],
+  "be-quiet-silent-wings-4-120mm-pwm": [
+    "https://www.bequiet.com/en-row/products/silent-wings-4-120mm-pwm",
+    [],
+  ],
+  "be-quiet-light-wings-lx-120mm-pwm": [
+    "https://www.bequiet.com/en-row/products/bl120",
+    [],
+  ],
+  "be-quiet-pure-wings-3-140mm-pwm": [
+    "https://www.bequiet.com/en-row/products/pure-wings-3-140mm-pwm",
+    [],
+  ],
   "be-quiet-pure-power-13-m-850w": [
     "https://www.bequiet.com/en-eur/products/pure-power-13-m-850w",
     ["lighting"],
@@ -103,8 +127,8 @@ const VERIFIED: Record<string, [source: string, unverified: string[]]> = {
  */
 type Size = [number | null, number | null, number | null];
 
-/** EAN/GTIN ohne führende Nullen und Herstellernummer, wie in der Preisliste. */
-type Ids = [gtin: string, mpn: string];
+/** EAN/GTIN ohne führende Nullen und Herstellernummer. `null`, wenn keine vorliegt. */
+type Ids = [gtin: string | null, mpn: string | null];
 
 /** Farbe nach Produktname und Herstellernummer. Unklares bleibt `null`. */
 const COLORS: Record<string, Color> = {
@@ -128,12 +152,21 @@ const COLORS: Record<string, Color> = {
   "noctua-nh-d15": "other",
   "arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz": "black",
   "be-quiet-dark-rock-pro-6": "black",
+  "gigabyte-b850-aorus-elite-wifi7": "black",
+  "be-quiet-light-base-500-black": "black",
+  "be-quiet-silent-loop-3-360mm": "black",
+  "be-quiet-pure-wings-3-120mm-pwm": "black",
+  "be-quiet-silent-wings-4-120mm-pwm": "black",
+  "be-quiet-light-wings-lx-120mm-pwm": "black",
+  "be-quiet-pure-wings-3-140mm-pwm": "black",
 };
 const LIT = new Set([
   "asus-tuf-gaming-radeon-rx-9070-xt-oc-16gb",
   "kingston-fury-beast-rgb-ddr5-6000-2x16gb",
   "lian-li-o11-dynamic-evo-rgb-schwarz",
   "arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz",
+  "be-quiet-silent-loop-3-360mm",
+  "be-quiet-light-wings-lx-120mm-pwm",
 ]);
 /** Mainboards mit unbekannter Beleuchtung. */
 const LIGHTING_UNKNOWN = new Set<Category>(["motherboard"]);
@@ -206,8 +239,8 @@ function board(
   known: {
     maxRamGb: number;
     sataPorts: number;
-    /** Je M.2-Platz die Längen in mm, für die er ausgelegt ist. */
-    m2: number[][];
+    /** Je M.2-Platz die Längen in mm, für die er ausgelegt ist. `null`, wenn unbekannt. */
+    m2: number[][] | null;
     videoOutputs: CategorySpecs["motherboard"]["videoOutputs"];
   },
 ): Part {
@@ -219,7 +252,7 @@ function board(
     moduleType: "DIMM",
     ramSlots: 4,
     maxRamGb: known.maxRamGb,
-    m2Slots: known.m2.map((lengthsMm) => ({ lengthsMm, protocols: ["NVMe"] })),
+    m2Slots: known.m2?.map((lengthsMm) => ({ lengthsMm, protocols: ["NVMe"] })) ?? null,
     sataPorts: known.sataPorts,
     videoOutputs: known.videoOutputs,
     // Ob M.2-Plätze SATA-Anschlüsse abschalten, sagt keine der Quellen ausdrücklich.
@@ -284,15 +317,26 @@ function pcCase(slug: string, manufacturer: string, name: string, ids: Ids, size
   return part("case", slug, manufacturer, name, size, specs, ids);
 }
 
+/** Masse bei Luftkühlern vom ganzen Kühler, bei Wasserkühlungen vom Radiator ohne Lüfter. */
 function cooler(
   slug: string,
   manufacturer: string,
   name: string,
   ids: Ids,
   specs: CategorySpecs["cooler"],
-  [lengthMm, widthMm]: [number | null, number | null] = [null, null],
+  [lengthMm, widthMm, heightMm = specs.heightMm]: [number | null, number | null, (number | null)?] = [null, null],
 ): Part {
-  return part("cooler", slug, manufacturer, name, [lengthMm, widthMm, specs.heightMm], specs, ids);
+  return part("cooler", slug, manufacturer, name, [lengthMm, widthMm, heightMm], specs, ids);
+}
+
+function fan(
+  slug: string,
+  manufacturer: string,
+  name: string,
+  ids: Ids,
+  [sizeMm, maxRpm, airflowM3h]: [number, number, number],
+): Part {
+  return part("fan", slug, manufacturer, name, [sizeMm, sizeMm, 25], { sizeMm, maxRpm, airflowM3h }, ids);
 }
 
 const SOCKETS = ["AM4", "AM5", "LGA1700", "LGA1851"];
@@ -328,6 +372,10 @@ export const parts: Part[] = [
   board("asus-prime-b650-plus-wifi", "ASUS", "Prime B650-Plus WiFi", ["4711387760895", "90MB1KP0-M0EAY0"], "B650", {
     maxRamGb: 192, sataPorts: 4, m2: [[42, 60, 80, 110], [42, 60, 80, 110]], videoOutputs: ["HDMI", "DisplayPort"],
   }),
+  // Die Herstellerseite lehnt automatische Abrufe ab, die Angaben gelten darum als ungeprüft.
+  board("gigabyte-b850-aorus-elite-wifi7", "Gigabyte", "B850 AORUS ELITE WIFI7", [null, null], "B850", {
+    maxRamGb: 256, sataPorts: 4, m2: null, videoOutputs: ["DisplayPort"],
+  }),
 
   ram("kingston-fury-beast-ddr5-6000-2x16gb", "Kingston", "FURY Beast DDR5-6000, 2 × 16 GB", ["740617345841", "KF560C36BBE2K2-32"], 32, 6000, 35),
   ram("kingston-fury-beast-rgb-ddr5-6000-2x16gb", "Kingston", "FURY Beast RGB DDR5-6000, 2 × 16 GB", ["740617345902", "KF560C36BBE2AK2-32"], 32, 6000, 42),
@@ -347,19 +395,41 @@ export const parts: Part[] = [
   pcCase("fractal-design-north-charcoal-black", "Fractal Design", "North Charcoal Black Mesh", ["7340172704706", "FD-C-NOR1C-01"], [447, 215, 469], {
     boardForms: ["ATX", "mATX", "ITX"], psuForms: ["ATX"], maxGpuLengthMm: 355, maxGpuLengthWithFrontRadiatorMm: 300,
     maxGpuSlots: 7, maxCoolerHeightMm: 170, coolerHeightWithSideBracketMm: 145, maxPsuLengthMm: 255,
-    psuLengthWithTwoTraysMm: 155, radiatorSizesMm: [120, 140, 240, 280, 360], driveBays25: 4,
+    psuLengthWithTwoTraysMm: 155,
+    radiatorMounts: { rear: [120], top: [120, 240], front: [120, 140, 240, 280, 360], side: [240, 280] },
+    fanMounts: { rear: { "120": 1 }, top: { "120": 2, "140": 2 }, front: { "120": 3, "140": 2 }, side: { "120": 2, "140": 2 } },
+    includedFans: [{ position: "front", sizeMm: 140, count: 2 }], verticalGpu: null, driveBays25: 4,
   }),
   pcCase("nzxt-h5-flow-schwarz", "NZXT", "H5 Flow Schwarz", ["5056547205854", "CC-H52FB-01"], [430, 225, 465], {
     boardForms: ["E-ATX", "ATX", "mATX", "ITX"], eAtxMaxWidthMm: 277, psuForms: ["ATX"], maxGpuLengthMm: 410, maxGpuLengthWithFrontRadiatorMm: null,
-    maxGpuSlots: 7, maxCoolerHeightMm: 170, maxPsuLengthMm: 200, radiatorSizesMm: [120, 140, 240, 280, 360], driveBays25: 2,
+    maxGpuSlots: 7, maxCoolerHeightMm: 170, maxPsuLengthMm: 200,
+    radiatorMounts: { top: [120, 140, 240, 280], front: [120, 140, 240, 280, 360] }, topRadiatorMaxMm: 55,
+    fanMounts: { rear: { "120": 1 }, top: { "120": 2, "140": 2 }, front: { "120": 3, "140": 2 }, bottom: { "120": 2 } },
+    includedFans: [{ position: "front", sizeMm: 120, count: 1 }, { position: "rear", sizeMm: 120, count: 1 }],
+    verticalGpu: "kit", driveBays25: 2,
   }),
   pcCase("lian-li-o11-dynamic-evo-rgb-schwarz", "Lian Li", "O11 Dynamic EVO RGB Schwarz", ["4718466014153", "O11DERGBX"], [478, 290, 471], {
     boardForms: ["E-ATX", "ATX", "mATX", "ITX"], eAtxMaxWidthMm: 280, psuForms: ["ATX"], maxGpuLengthMm: 455, maxGpuLengthWithFrontRadiatorMm: null,
-    maxGpuSlots: 7, maxCoolerHeightMm: 167, maxPsuLengthMm: 220, radiatorSizesMm: [240, 280, 360, 420], radiatorsWithExtraBracketMm: [420], driveBays25: 8,
+    maxGpuSlots: 7, maxCoolerHeightMm: 167, maxPsuLengthMm: 220,
+    radiatorMounts: { top: [240, 360, 420], side: [240, 280, 360], bottom: [240, 280, 360] }, radiatorsWithExtraBracketMm: [420],
+    fanMounts: { rear: { "120": 1 }, top: { "120": 3, "140": 3 }, side: { "120": 3, "140": 3 }, bottom: { "120": 3, "140": 3 } },
+    includedFans: null, verticalGpu: "kit", maxVerticalGpuSlots: 4, driveBays25: 8,
   }),
   pcCase("be-quiet-pure-base-501-airflow-schwarz", "be quiet!", "Pure Base 501 Airflow Schwarz", ["4260052191804", "BG074"], [450, 231, 463], {
     boardForms: ["ATX", "mATX", "ITX"], psuForms: ["ATX"], maxGpuLengthMm: 368, maxGpuLengthWithFrontRadiatorMm: null,
-    maxGpuSlots: 7, maxCoolerHeightMm: 178, maxPsuLengthMm: 180, radiatorSizesMm: [120, 140, 240, 280, 360], driveBays25: 5,
+    maxGpuSlots: 7, maxCoolerHeightMm: 178, maxPsuLengthMm: 180,
+    radiatorMounts: { rear: [120, 140], top: [120, 240], front: [120, 140, 240, 280, 360] },
+    fanMounts: { rear: { "120": 1, "140": 1 }, top: { "120": 2, "140": 2 }, front: { "120": 3, "140": 2 } },
+    includedFans: [{ position: "front", sizeMm: 140, count: 1 }, { position: "rear", sizeMm: 140, count: 1 }],
+    verticalGpu: "kit", maxVerticalGpuSlots: 5, driveBays25: 5,
+  }),
+  pcCase("be-quiet-light-base-500-black", "be quiet!", "Light Base 500 Black", ["4260052193808", "BGW83"], [432, 305, 436], {
+    boardForms: ["ATX", "mATX", "ITX"], psuForms: ["ATX"], maxGpuLengthMm: 400, maxGpuLengthWithFrontRadiatorMm: null,
+    maxGpuSlots: 7, maxCoolerHeightMm: 185, maxPsuLengthMm: 200,
+    radiatorMounts: { rear: [120], top: [120, 240, 280, 360], side: [120, 240] },
+    fanMounts: { rear: { "120": 1, "140": 1 }, top: { "120": 3, "140": 2 }, side: { "120": 3 }, bottom: { "120": 3 } },
+    includedFans: [{ position: "side", sizeMm: 120, count: 3 }, { position: "rear", sizeMm: 120, count: 1 }],
+    verticalGpu: "kit", maxVerticalGpuSlots: 4, driveBays25: 2,
   }),
 
   cooler("noctua-nh-d15", "Noctua", "NH-D15", ["4716123315360", "NH-D15"], {
@@ -367,11 +437,20 @@ export const parts: Part[] = [
   }),
   cooler("arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz", "Arctic", "Liquid Freezer III Pro 360 A-RGB", ["4895265000256", "ACFRE00184A"], {
     kind: "aio", sockets: SOCKETS, heightMm: null, radiatorMm: 360, ramClearanceMm: null, coversRam: null,
-  }),
+  }, [398, 120, 38]),
   cooler("arctic-freezer-36", "Arctic", "Freezer 36", ["4895213704120", "ACFRE00121A"], {
     kind: "air", sockets: SOCKETS, heightMm: 159, radiatorMm: null, ramClearanceMm: null, coversRam: null,
   }, [104, 126]),
   cooler("be-quiet-dark-rock-pro-6", "be quiet!", "Dark Rock Pro 6", ["4260052193938", "BK048"], {
     kind: "air", sockets: [...SOCKETS, "LGA1200", "LGA1155", "LGA1151", "LGA1150"], heightMm: 169, radiatorMm: null, ramClearanceMm: null, coversRam: null,
   }, [147, 140]),
+  cooler("be-quiet-silent-loop-3-360mm", "be quiet!", "Silent Loop 3 360mm", ["4260052192542", "BW025"], {
+    kind: "aio", sockets: [...SOCKETS, "LGA1200", "LGA1155", "LGA1151", "LGA1150", "TR5", "TR4"], heightMm: null,
+    radiatorMm: 360, ramClearanceMm: null, coversRam: null,
+  }, [397, 120, 27]),
+
+  fan("be-quiet-pure-wings-3-120mm-pwm", "be quiet!", "Pure Wings 3 120mm PWM", ["4260052190777", "BL105"], [120, 1600, 84.8]),
+  fan("be-quiet-silent-wings-4-120mm-pwm", "be quiet!", "Silent Wings 4 120mm PWM", ["4260052188859", "BL093"], [120, 1600, 82.7]),
+  fan("be-quiet-light-wings-lx-120mm-pwm", "be quiet!", "Light Wings LX 120mm PWM", ["4260052191583", "BL120"], [120, 1600, 87.5]),
+  fan("be-quiet-pure-wings-3-140mm-pwm", "be quiet!", "Pure Wings 3 140mm PWM", ["4260052190807", "BL108"], [140, 1200, 97.5]),
 ];

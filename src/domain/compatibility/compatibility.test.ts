@@ -97,9 +97,9 @@ const cases: [string, Part[], Part[], "incompatible" | "warning", Part[]][] = [
   [
     "radiator",
     [aio, part("case")],
-    [aio, part("case", { radiatorSizesMm: [240] })],
+    [aio, part("case", { radiatorMounts: { front: [240] } })],
     "incompatible",
-    [aio, part("case", { radiatorSizesMm: null })],
+    [aio, part("case", { radiatorMounts: null })],
   ],
   [
     "psu-power",
@@ -345,9 +345,85 @@ describe("Grenzen mancher Gehäuse", () => {
   });
 
   it("weist auf die zusätzliche Halterung für einen Radiator hin", () => {
-    const bracket = part("case", { radiatorSizesMm: [280, 360], radiatorsWithExtraBracketMm: [360] });
+    const bracket = part("case", { radiatorMounts: { front: [280, 360] }, radiatorsWithExtraBracketMm: [360] });
     expect(find("radiator", aio, bracket)).toMatchObject({ status: "warning", swap: ["cooler", "case"] });
     expect(find("radiator", part("cooler", { kind: "aio", radiatorMm: 280 }), bracket)?.status).toBe("compatible");
+  });
+});
+
+describe("Radiator, Lüfter und Grafikkarte hochkant", () => {
+  const radiator = (thicknessMm: number | null) =>
+    part("cooler", { kind: "aio", heightMm: null, radiatorMm: 240 }, { heightMm: thicknessMm });
+  // Wie beim NZXT H5 Flow: oben nur 55 mm für Radiator samt Lüftern.
+  const lowTop = part("case", { radiatorMounts: { top: [240] }, topRadiatorMaxMm: 55 });
+
+  it("lehnt Radiatoren ab, die oben zu dick sind", () => {
+    expect(find("radiator", radiator(38), lowTop)).toMatchObject({
+      status: "incompatible",
+      clearance: { usedMm: 63, availableMm: 55 },
+    });
+    expect(find("radiator", radiator(27), lowTop)).toMatchObject({
+      status: "compatible",
+      clearance: { usedMm: 52, availableMm: 55 },
+    });
+    expect(find("radiator", radiator(null), lowTop)?.status).toBe("unknown");
+  });
+
+  it("legt dicke Radiatoren vorne hin, wenn das Gehäuse auch dort Platz hat", () => {
+    const both = part("case", { radiatorMounts: { top: [240], front: [240] }, topRadiatorMaxMm: 55 });
+    expect(find("radiator", radiator(38), both)?.message).toContain("vorne");
+    expect(find("radiator", radiator(27), both)?.message).toContain("oben");
+  });
+
+  it("zieht den Radiator nur ab, wenn er vorne sitzt", () => {
+    const top = part("case", { radiatorMounts: { top: [360], front: [360] } });
+    const long = part("gpu", {}, { lengthMm: 340 });
+    expect(find("gpu-length", long, top, aio)).toMatchObject({
+      status: "compatible",
+      clearance: { availableMm: 355 },
+    });
+    expect(find("gpu-length", long, part("case"), aio)?.status).toBe("warning");
+  });
+
+  const fans = (quantity: number) => ({ part: part("fan"), quantity });
+  const check = (items: { part: Part; quantity: number }[], id: string) =>
+    checkCompatibility(items).find((r) => r.id === id);
+
+  it("zählt Radiator und mitgelieferte Lüfter bei den Lüfterplätzen", () => {
+    const pcCase = part("case", {
+      radiatorMounts: { top: [360] },
+      fanMounts: { rear: { "120": 1 }, top: { "120": 3 }, bottom: { "120": 3 } },
+      includedFans: [{ position: "rear", sizeMm: 120, count: 1 }],
+    });
+    const items = [...lines(pcCase, aio)];
+    expect(check([...items, fans(3)], "fan-mounts")?.status).toBe("compatible");
+    expect(check([...items, fans(4)], "fan-mounts")).toMatchObject({
+      status: "warning",
+      message: "Für 1 Lüfter bleibt kein freier Platz. Radiator und mitgelieferte Lüfter sind eingerechnet.",
+    });
+    expect(check([...lines(part("case", { includedFans: null })), fans(1)], "fan-mounts")?.status).toBe("unknown");
+  });
+
+  it("legt bei gemischten Grössen die grossen Lüfter zuerst", () => {
+    const pcCase = part("case", {
+      radiatorMounts: {},
+      fanMounts: { front: { "120": 3, "140": 2 }, rear: { "120": 1 } },
+    });
+    const big = { part: part("fan", { sizeMm: 140 }), quantity: 2 };
+    const small = { part: { ...part("fan"), slug: "klein" }, quantity: 1 };
+    expect(check([...lines(pcCase), small, big], "fan-mounts")?.status).toBe("compatible");
+  });
+
+  it("prüft den Einbau hochkant nur, wenn er gewählt ist", () => {
+    const vertical = (pcCase: Part, gpu: Part = part("gpu")) =>
+      checkCompatibility(lines(gpu, pcCase), { gpuVertical: true }).find((r) => r.id === "gpu-vertical");
+
+    expect(find("gpu-vertical", part("gpu"), part("case", { verticalGpu: "none" }))).toBeUndefined();
+    expect(vertical(part("case", { verticalGpu: "none" }))?.status).toBe("incompatible");
+    expect(vertical(part("case", { verticalGpu: null }))?.status).toBe("unknown");
+    expect(vertical(part("case", { verticalGpu: "kit" }))?.status).toBe("info");
+    expect(vertical(part("case"))?.status).toBe("compatible");
+    expect(vertical(part("case", { maxVerticalGpuSlots: 2 }))?.status).toBe("warning");
   });
 });
 

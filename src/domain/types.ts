@@ -9,12 +9,16 @@ export const CATEGORIES = [
   "psu",
   "case",
   "cooler",
+  "fan",
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number];
 
 /** Nur von diesen Kategorien passen mehrere gleiche Teile in einen Build. */
-export const MULTI_CATEGORIES: ReadonlySet<Category> = new Set(["ram", "ssd"]);
+export const MULTI_CATEGORIES: ReadonlySet<Category> = new Set(["ram", "ssd", "fan"]);
+
+/** Gehäuselüfter braucht ein Build nicht: Viele Gehäuse haben welche dabei. */
+export const OPTIONAL_CATEGORIES: ReadonlySet<Category> = new Set(["fan"]);
 
 export type Color = "black" | "white" | "silver" | "other";
 

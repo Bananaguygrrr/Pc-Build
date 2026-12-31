@@ -1,5 +1,6 @@
+import type { MountPosition } from "@/domain/specs";
 import type { Category } from "@/domain/types";
-import { categoryNames } from "@/i18n/de";
+import { categoryNames, mountNames } from "@/i18n/de";
 
 const list = (items: string[]) =>
   items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} und ${items.at(-1)}`;
@@ -19,6 +20,7 @@ export const compatText = {
     psuLengthTwoTrays: (reduced: number, full: number) =>
       `Länge des Netzteils, mit zwei Festplattenschlitten ${reduced} statt ${full} mm`,
     ramHeight: "Höhe des Arbeitsspeichers",
+    radiatorTop: "Radiator samt Lüftern oben",
   },
 
   socketOk: (socket: string) => `Prozessor und Mainboard haben beide den Sockel ${socket}.`,
@@ -153,7 +155,30 @@ export const compatText = {
   ramNotCheckedAio: "Bei dieser Wasserkühlung ist die RAM-Höhe nicht geprüft. Der Kühlkopf ragt in der Regel nicht über die Module.",
   ramClearanceUnknownFix: "Prüfe beim Hersteller des Kühlers, wie hoch die Module sein dürfen.",
 
-  radiatorOk: (size: number) => `Das Gehäuse nimmt den ${size}-mm-Radiator auf.`,
+  radiatorOk: (size: number, position: MountPosition) =>
+    `Das Gehäuse nimmt den ${size}-mm-Radiator ${mountNames[position]} auf.`,
+  radiatorTooThick: (thickness: number, max: number) =>
+    `Radiator und Lüfter sind zusammen ${thickness} mm dick, oben haben höchstens ${max} mm Platz.`,
+  radiatorTooThickFix: "Wähle eine Wasserkühlung mit dünnerem Radiator oder ein anderes Gehäuse.",
+
+  fanMountsOk: "Alle gewählten Lüfter finden einen freien Platz im Gehäuse.",
+  fansTooMany: (count: number) =>
+    count === 1
+      ? "Für 1 Lüfter bleibt kein freier Platz. Radiator und mitgelieferte Lüfter sind eingerechnet."
+      : `Für ${count} Lüfter bleibt kein freier Platz. Radiator und mitgelieferte Lüfter sind eingerechnet.`,
+  fansTooManyFix: "Nimm weniger Lüfter oder ersetze mitgelieferte.",
+  fanSizeUnknown: "Die Grösse eines Lüfters ist nicht erfasst.",
+  fanMountsUnknown: "Welche Lüfterplätze das Gehäuse hat oder was mitgeliefert wird, ist nicht erfasst.",
+  fanMountsUnknownFix: "Prüfe die Lüfterplätze in den Angaben zum Gehäuse.",
+
+  verticalOk: "Das Gehäuse nimmt die Grafikkarte auch hochkant auf.",
+  verticalNeedsKit: "Für den Einbau hochkant brauchst du eine Riser-Halterung, sie liegt dem Gehäuse nicht bei.",
+  verticalTooThick: (slots: number, max: number) =>
+    `Die Grafikkarte belegt ${slots} Steckplätze, hochkant sind höchstens ${max} vorgesehen.`,
+  verticalMissing: "Das Gehäuse sieht keinen Einbau hochkant vor.",
+  verticalMissingFix: "Baue die Grafikkarte liegend ein oder wähle ein anderes Gehäuse.",
+  verticalUnknown: "Ob das Gehäuse die Grafikkarte hochkant aufnimmt, ist nicht erfasst.",
+  verticalUnknownFix: "Prüfe das beim Gehäuse, oder baue die Grafikkarte liegend ein.",
   radiatorMismatch: (size: number, supported: number[]) =>
     supported.length
       ? `Der ${size}-mm-Radiator passt nicht. Das Gehäuse unterstützt ${list(supported.map((mm) => `${mm} mm`))}.`

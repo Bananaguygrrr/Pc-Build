@@ -132,6 +132,8 @@ function searchFields(part: Part): (string | null)[] {
         return [part.specs.chip];
       case "ssd":
         return [part.specs.protocol, part.specs.formFactor];
+      case "fan":
+        return [unit(part.specs.sizeMm, "mm")];
       case "psu":
         return [unit(part.specs.wattage, "W"), part.specs.formFactor, part.specs.efficiency];
       case "case":
