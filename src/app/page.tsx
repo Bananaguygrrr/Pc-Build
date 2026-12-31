@@ -3,7 +3,7 @@ import { Builder } from "@/components/builder/builder";
 import { summarizeStarter } from "@/components/builder/view";
 import { starterBuilds } from "@/data/starter-builds";
 import { getEntries, getShopData } from "@/db/queries";
-import { decodeBuild } from "@/domain/share";
+import { decodeBuild } from "@/domain/share-decode";
 import { builder } from "@/i18n/de/builder";
 
 export const dynamic = "force-dynamic";

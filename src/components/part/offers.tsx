@@ -10,9 +10,7 @@ import type { Branch, CatalogEntry, RatedOffer, Shop, UserLocation } from "@/dom
 import { DEMO_SHOP } from "@/config/pricing";
 import { part as t } from "@/i18n/de/part";
 import { ratingTexts } from "@/i18n/de/pricing";
-import { formatChf, formatDateTime } from "@/i18n/format";
-
-const kilometres = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 1 });
+import { formatChf, formatDateTime, formatKm } from "@/i18n/format";
 
 function pickupText(offer: RatedOffer, branches: Branch[], location: UserLocation | null): string {
   if (offer.pickup === false) return t.deliveryOnly;
@@ -20,7 +18,7 @@ function pickupText(offer: RatedOffer, branches: Branch[], location: UserLocatio
   const confirmed = offer.pickup === true;
   if (!nearest) return confirmed ? t.pickupPossible : t.pickupUnconfirmed;
   const text = confirmed ? t.pickupAt : t.pickupUnconfirmedAt;
-  return text(nearest.branch.name, kilometres.format(nearest.km));
+  return text(nearest.branch.name, formatKm(nearest.km));
 }
 
 interface Props {

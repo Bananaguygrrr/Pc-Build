@@ -59,6 +59,20 @@ describe("gespeicherte Einstellungen", () => {
     expect(settings.saved.map((build) => build.id)).toEqual(["1"]);
   });
 
+  it("prüft Standort, Filter, Lieblingsshop und gespeicherte Builds im Einzelnen", () => {
+    const settings = parseSettings(
+      // 1e999 liest JSON als Infinity.
+      '{"location":{"zip":"8001","city":"Zürich","lat":1e999,"lon":8},' +
+        '"filters":{"pickupWithinKm":0,"deliveryOnly":false,"domesticOnly":false},' +
+        '"favorite":{"shopId":"galaxus","thresholdRappen":12.5},' +
+        '"items":[["a"],{"slug":"a","quantity":17}],"compare":[1,"ok"],' +
+        '"saved":[{"id":"1","name":"Ohne Teile","savedAt":"2026-12-31T10:00:00Z"}]}',
+    );
+    expect(settings).toMatchObject({ location: null, items: [], compare: ["ok"], saved: [] });
+    expect(settings.filters.pickupWithinKm).toBeNull();
+    expect(settings.favorite).toEqual({ shopId: "galaxus", thresholdRappen: 500 });
+  });
+
   it("fällt bei beschädigtem Inhalt auf die Standardwerte zurück", () => {
     for (const raw of [null, "{", "42", "null"]) {
       expect(parseSettings(raw)).toMatchObject({ items: [], favorite: { shopId: "galaxus" } });

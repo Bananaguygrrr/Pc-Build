@@ -60,11 +60,11 @@ export function nearestBranch(
   return found && { branch: found.point, km: found.km };
 }
 
-export function filterOffers(
-  offers: RatedOffer[],
+export function filterOffers<T extends Pick<RatedOffer, "shopId" | "pickup">>(
+  offers: T[],
   filters: OfferFilters,
   context: { shops: Shop[]; branches: Branch[]; location: UserLocation | null; country: string },
-): RatedOffer[] {
+): T[] {
   const { shops, branches, location, country } = context;
   const shopById = new Map(shops.map((shop) => [shop.id, shop]));
   const pickupBranches = branches.filter((branch) => branch.pickup);

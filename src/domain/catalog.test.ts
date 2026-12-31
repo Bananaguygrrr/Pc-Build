@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parts } from "@/data/seed/parts";
 import {
   capacityLabel,
   catalogQuery,
@@ -186,6 +187,19 @@ describe("Sortierung", () => {
   it("sortiert nach Preisampel und Name", () => {
     expect(sorted("rating")).toEqual(["ram", "gpu", "cpu", "psu"]);
     expect(sorted("name")).toEqual(["cpu", "psu", "ram", "gpu"]);
+  });
+
+  it("ordnet Namen und Hersteller wie Intl für Deutsch in der Schweiz", () => {
+    const collator = new Intl.Collator("de-CH", { numeric: true });
+    const label = (value: Part) => `${value.manufacturer} ${value.name}`;
+    const made = ["Ärger 10", "Arger 9", "Özel", "Ozean", "zeta", "Alpha 2", "Alpha 10", "X-1", "X1", "X 1", "B650M", "B650 Plus"];
+    const samples = [...parts, ...made.map((name) => ({ ...cpu, slug: name, manufacturer: "Muster", name }))];
+    const expected = samples.toSorted((a, b) => collator.compare(label(a), label(b)));
+    const byName = sortListings(samples.map((value) => listing(value, null)), "name");
+    expect(byName.map(({ part }) => part.slug)).toEqual(expected.map((value) => value.slug));
+
+    const manufacturers = [...new Set(parts.map((value) => value.manufacturer))];
+    expect(facetsOf(null, parts).manufacturers).toEqual(manufacturers.toSorted(collator.compare));
   });
 });
 

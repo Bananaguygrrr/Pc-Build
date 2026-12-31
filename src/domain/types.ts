@@ -150,6 +150,11 @@ export interface RatedOffer extends Offer {
   buyable: boolean;
 }
 
+/** Was eine Liste von einem Angebot braucht. Der Katalog schickt nur diese Felder an den Browser. */
+export type ListedOffer = Pick<RatedOffer, "shopId" | "seller" | "pickup" | "totalRappen" | "buyable"> & {
+  rating: Pick<Rating, "color" | "provisional" | "reference">;
+};
+
 export interface CatalogEntry {
   part: Part;
   /** Bereits sortiert: günstigster Gesamtpreis zuerst. */

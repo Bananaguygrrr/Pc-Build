@@ -3,7 +3,7 @@
 import { SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { Suspense, useId, useRef, useState } from "react";
 import { LocationSummary } from "@/components/location/location-summary";
 import { ActionBar } from "@/components/part/action-bar";
 import { AddToBuild } from "@/components/part/add-to-build";
@@ -28,7 +28,7 @@ import {
   type SortKey,
 } from "@/domain/catalog";
 import { filterOffers } from "@/domain/location";
-import { CATEGORIES, type BuildItem, type Catalog, type Category, type Part, type Shop } from "@/domain/types";
+import { CATEGORIES, type BuildItem, type Catalog, type Category, type ListedOffer, type Part, type Shop } from "@/domain/types";
 import { common } from "@/i18n/de";
 import { catalog as t } from "@/i18n/de/catalog";
 
@@ -117,7 +117,9 @@ function PartRow({ row: { part, offer, filteredOut }, parts, items, shops }: Row
   );
 }
 
-export function CatalogView({ entries, shops, branches }: Catalog) {
+type Props = Omit<Catalog, "entries"> & { entries: { part: Part; offers: ListedOffer[] }[] };
+
+export function CatalogView({ entries, shops, branches }: Props) {
   const { state, update, cancel } = useCatalogState();
   const { items, location, filters: offerFilters } = useSettings();
   const filterId = useId();
@@ -253,8 +255,11 @@ export function CatalogView({ entries, shops, branches }: Catalog) {
 
           {visible.length > 0 ? (
             <ul className="mt-2 divide-y divide-line border-t border-line">
+              {/* Je Zeile eine Grenze: So übernimmt React die Liste in kleinen Schritten und blockiert das Handy nicht. */}
               {visible.map((row) => (
-                <PartRow key={row.part.slug} row={row} parts={parts} items={items} shops={shops} />
+                <Suspense key={row.part.slug}>
+                  <PartRow row={row} parts={parts} items={items} shops={shops} />
+                </Suspense>
               ))}
             </ul>
           ) : (

@@ -10,7 +10,7 @@ const styles = {
   gray: { Icon: CircleDashed, color: "text-none" },
 } satisfies Record<RatingColor, unknown>;
 
-export function RatingLabel({ rating }: { rating: Rating }) {
+export function RatingLabel({ rating }: { rating: Pick<Rating, "color" | "provisional"> }) {
   const { Icon, color } = styles[rating.color];
   return (
     <span className="inline-flex items-start gap-2 text-sm font-medium">
@@ -24,7 +24,7 @@ export function RatingLabel({ rating }: { rating: Rating }) {
 }
 
 /** Der übliche Preis, mit dem die Ampel verglichen hat. */
-export function RatingReference({ rating }: { rating: Rating }) {
+export function RatingReference({ rating }: { rating: Pick<Rating, "reference"> }) {
   if (!rating.reference) return null;
   return (
     <span className="text-xs text-ink-3">

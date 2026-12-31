@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getCatalog } from "@/db/queries";
-import { CATEGORIES, type RatedOffer } from "@/domain/types";
+import { CATEGORIES, type ListedOffer, type RatedOffer } from "@/domain/types";
 import { catalog as t } from "@/i18n/de/catalog";
 import { CatalogView } from "./catalog-view";
 
@@ -23,16 +23,17 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   };
 }
 
-/** Ohne die langen Texte und Links, die die Liste nicht zeigt. */
-function slim(offer: RatedOffer): RatedOffer {
-  return { ...offer, url: "", source: "", deliveryNote: null, rating: { ...offer.rating, reason: "" } };
+/** Nur was die Liste zeigt und filtert. Jedes weitere Feld bremst das Laden auf dem Handy. */
+function listed({ shopId, seller, pickup, totalRappen, buyable, rating }: RatedOffer): ListedOffer {
+  const { color, provisional, reference } = rating;
+  return { shopId, seller, pickup, totalRappen, buyable, rating: { color, provisional, reference } };
 }
 
 export default async function CatalogPage() {
   const { entries, shops, branches } = await getCatalog();
   return (
     <CatalogView
-      entries={entries.map((entry) => ({ ...entry, offers: entry.offers.map(slim) }))}
+      entries={entries.map(({ part, offers }) => ({ part, offers: offers.map(listed) }))}
       shops={shops}
       branches={branches}
     />

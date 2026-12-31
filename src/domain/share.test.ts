@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decodeBuild, encodeBuild } from "./share";
+import { encodeBuild } from "./share";
+import { decodeBuild } from "./share-decode";
 
 describe("Share-Link", () => {
   it("stellt Teile und Mengen wieder her", () => {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import * as z from "zod/mini";
 import { DEFAULT_FAVORITE_SHOP, DEFAULT_FAVORITE_THRESHOLD } from "@/config/pricing";
 import type { BuildItem, FavoriteRule, OfferFilters, UserLocation } from "@/domain/types";
 
@@ -27,6 +26,7 @@ export interface Settings {
 export const MAX_SAVED_BUILDS = 20;
 export const MAX_COMPARE = 3;
 const MAX_ITEMS = 16;
+const MAX_QUANTITY = 16;
 const STORAGE_KEY = "pc-build";
 
 const defaults: Settings = {
@@ -39,41 +39,78 @@ const defaults: Settings = {
   compare: [],
 };
 
-const slug = z.string().check(z.maxLength(80), z.regex(/^[a-z0-9]+(-[a-z0-9]+)*$/));
-const item = z.object({ slug, quantity: z.int().check(z.gte(1), z.lte(16)) });
-const location = z.nullable(
-  z.object({ zip: z.string().check(z.regex(/^\d{4}$/)), city: z.string(), lat: z.number(), lon: z.number() }),
-);
-const filters = z.object({
-  pickupWithinKm: z.nullable(z.number().check(z.positive())),
-  deliveryOnly: z.boolean(),
-  domesticOnly: z.boolean(),
-});
-const favorite = z.nullable(
-  z.object({ shopId: z.string().check(z.maxLength(40)), thresholdRappen: z.int().check(z.gte(0), z.lte(100_000)) }),
-);
-const budget = z.nullable(z.int().check(z.gte(0), z.lte(10_000_000)));
-const savedBuild = z.object({
-  id: z.string().check(z.maxLength(40)),
-  name: z.string().check(z.minLength(1), z.maxLength(60)),
-  items: z.unknown(),
-  savedAt: z.string(),
-});
+// Die Prüfung steht hier von Hand: Eine Bibliothek dafür wäre der grösste Teil des eigenen Codes im Browser.
+/** Liest einen gespeicherten Wert, `undefined` heisst ungültig. */
+type Reader<T> = (value: unknown) => T | undefined;
 
-function field<T>(schema: z.ZodMiniType<T>, value: unknown, fallback: T): T {
-  const result = schema.safeParse(value);
-  return result.success ? result.data : fallback;
+const nullable =
+  <T>(read: Reader<T>): Reader<T | null> =>
+  (value) =>
+    value === null ? null : read(value);
+
+const record = (value: unknown): Record<string, unknown> | undefined =>
+  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+
+const isText = (value: unknown, max = Infinity): value is string => typeof value === "string" && value.length <= max;
+const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const isCount = (value: unknown, min: number, max: number): value is number =>
+  Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+
+const slug: Reader<string> = (value) =>
+  isText(value, 80) && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) ? value : undefined;
+
+const item: Reader<BuildItem> = (value) => {
+  const entry = record(value);
+  const name = slug(entry?.slug);
+  const quantity = entry?.quantity;
+  return name !== undefined && isCount(quantity, 1, MAX_QUANTITY) ? { slug: name, quantity } : undefined;
+};
+
+const location: Reader<UserLocation> = (value) => {
+  const { zip, city, lat, lon } = record(value) ?? {};
+  return isText(zip) && /^\d{4}$/.test(zip) && isText(city) && isNumber(lat) && isNumber(lon)
+    ? { zip, city, lat, lon }
+    : undefined;
+};
+
+const filters: Reader<OfferFilters> = (value) => {
+  const { pickupWithinKm: km, deliveryOnly, domesticOnly } = record(value) ?? {};
+  const radius = km === null ? null : isNumber(km) && km > 0 ? km : undefined;
+  return radius !== undefined && typeof deliveryOnly === "boolean" && typeof domesticOnly === "boolean"
+    ? { pickupWithinKm: radius, deliveryOnly, domesticOnly }
+    : undefined;
+};
+
+const favorite: Reader<FavoriteRule> = (value) => {
+  const { shopId, thresholdRappen } = record(value) ?? {};
+  return isText(shopId, 40) && isCount(thresholdRappen, 0, 100_000) ? { shopId, thresholdRappen } : undefined;
+};
+
+const budget: Reader<number> = (value) => (isCount(value, 0, 10_000_000) ? value : undefined);
+
+/** Die Teile eines gespeicherten Builds werden erst danach geprüft. */
+const savedBuild: Reader<Omit<SavedBuild, "items"> & { items: unknown }> = (value) => {
+  const entry = record(value) ?? {};
+  const { id, name, items, savedAt } = entry;
+  return isText(id, 40) && isText(name, 60) && name.length > 0 && isText(savedAt) && "items" in entry
+    ? { id, name, items, savedAt }
+    : undefined;
+};
+
+function field<T>(read: Reader<T>, value: unknown, fallback: T): T {
+  const result = read(value);
+  return result === undefined ? fallback : result;
 }
 
 /** Nur die gültigen Einträge, ohne Doppelte. */
-function list<T>(schema: z.ZodMiniType<T>, value: unknown, key: (entry: T) => string, max: number): T[] {
+function list<T>(read: Reader<T>, value: unknown, key: (entry: T) => string, max: number): T[] {
   const seen = new Set<string>();
   return (Array.isArray(value) ? value : [])
     .flatMap((entry) => {
-      const result = schema.safeParse(entry);
-      if (!result.success || seen.has(key(result.data))) return [];
-      seen.add(key(result.data));
-      return [result.data];
+      const result = read(entry);
+      if (result === undefined || seen.has(key(result))) return [];
+      seen.add(key(result));
+      return [result];
     })
     .slice(0, max);
 }
@@ -91,11 +128,11 @@ export function parseSettings(raw: string | null): Settings {
   }
   return {
     items: items(stored.items),
-    location: field(location, stored.location, null),
+    location: field(nullable(location), stored.location, null),
     filters: field(filters, stored.filters, defaults.filters),
     // `null` heisst: bewusst ohne Lieblingsshop.
-    favorite: "favorite" in stored ? field(favorite, stored.favorite, defaults.favorite) : defaults.favorite,
-    budgetRappen: field(budget, stored.budgetRappen, null),
+    favorite: "favorite" in stored ? field(nullable(favorite), stored.favorite, defaults.favorite) : defaults.favorite,
+    budgetRappen: field(nullable(budget), stored.budgetRappen, null),
     saved: list(savedBuild, stored.saved, (build) => build.id, MAX_SAVED_BUILDS)
       .map((build) => ({ ...build, items: items(build.items) }))
       .filter((build) => build.items.length > 0),

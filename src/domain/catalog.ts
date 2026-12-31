@@ -2,12 +2,12 @@
 import { categoryNames } from "@/i18n/de";
 import { catalog as texts } from "@/i18n/de/catalog";
 import { part as partTexts } from "@/i18n/de/part";
-import { CATEGORIES, type Category, type Color, type Part, type RatedOffer, type RatingColor } from "./types";
+import { CATEGORIES, type Category, type Color, type Part, type ListedOffer, type RatingColor } from "./types";
 
 /** Ein Teil in einer Liste, mit seinem günstigsten Angebot nach den Standortfiltern. */
 export interface Listing {
   part: Part;
-  offer: RatedOffer | null;
+  offer: ListedOffer | null;
 }
 
 /** `null` = nicht gefiltert. Ein unbekannter Wert passt nie zu einem aktiven Filter. */
@@ -58,11 +58,34 @@ function wattageOf(part: Part): number | null {
   return part.category === "psu" ? part.specs.wattage : null;
 }
 
+const sortTokens = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .match(/\d+|\D/g) ?? [];
+
+/**
+ * Sortiert wie im Telefonbuch, Zahlen nach ihrem Wert. Von Hand, weil `localeCompare` mit Sprache beim ersten
+ * Aufruf die Sprachdaten lädt und ein Handy spürbar aufhält.
+ */
+function compareText(a: string, b: string): number {
+  const left = sortTokens(a);
+  const right = sortTokens(b);
+  for (let i = 0; i < left.length && i < right.length; i++) {
+    const x = left[i]!;
+    const y = right[i]!;
+    const difference = /^\d/.test(x) && /^\d/.test(y) ? Number(x) - Number(y) : Number(x > y) - Number(x < y);
+    if (difference !== 0) return difference;
+  }
+  return left.length - right.length;
+}
+
 /** Zur Auswahl stehende Filterwerte der angezeigten Teile. */
 export function facetsOf(category: Category | null, parts: Part[]) {
   const unique = <T>(values: (T | null)[]) => [...new Set(values.filter((value): value is T => value !== null))];
   return {
-    manufacturers: unique(parts.map((part) => part.manufacturer)).sort((a, b) => a.localeCompare(b, "de-CH")),
+    manufacturers: unique(parts.map((part) => part.manufacturer)).sort(compareText),
     // Sockel, Kapazität und Leistung sind erst innerhalb einer Kategorie vergleichbar.
     sockets: category ? unique(parts.flatMap(socketsOf)).sort() : [],
     capacities: category ? unique(parts.map(capacityOf)).sort((a, b) => a - b) : [],
@@ -211,7 +234,7 @@ export function sortListings<T extends Listing>(list: T[], sort: SortKey): T[] {
     rating: (a, b) => rank(a) - rank(b) || byPrice(a, b, 1),
     name: () => 0,
   };
-  return list.toSorted((a, b) => orders[sort](a, b) || name(a).localeCompare(name(b), "de-CH", { numeric: true }));
+  return list.toSorted((a, b) => orders[sort](a, b) || compareText(name(a), name(b)));
 }
 
 /** Was die Katalogseite in der Adresse führt. */

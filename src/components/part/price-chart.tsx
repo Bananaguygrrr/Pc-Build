@@ -3,7 +3,7 @@
 import { useCallback, useState, type PointerEvent } from "react";
 import type { PartHistory } from "@/domain/types";
 import { part as t } from "@/i18n/de/part";
-import { formatChf, formatDay } from "@/i18n/format";
+import { formatChf, formatDay, formatFrancs } from "@/i18n/format";
 import { segments, ticks, windowDays } from "./chart-scale";
 
 const HEIGHT = 240;
@@ -11,7 +11,6 @@ const PAD = { top: 8, right: 8, bottom: 24, left: 56 };
 const RANGES = [30, 90] as const;
 /** Halbe Breite des Schiebergriffs, damit er unter der Linie im Diagramm steht. */
 const THUMB = 8;
-const francs = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
 
 export function PriceChart({ history }: { history: PartHistory }) {
   const [range, setRange] = useState<(typeof RANGES)[number]>(90);
@@ -99,7 +98,7 @@ export function PriceChart({ history }: { history: PartHistory }) {
                 <g key={value}>
                   <line x1={PAD.left} x2={width - PAD.right} y1={y(value)} y2={y(value)} className="stroke-line" />
                   <text x={PAD.left - 8} y={y(value) + 4} textAnchor="end" className="fill-ink-3 font-mono text-xs">
-                    {francs.format(value / 100)}
+                    {formatFrancs(value)}
                   </text>
                 </g>
               ))}
