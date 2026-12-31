@@ -3,7 +3,7 @@
 import { SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { LocationSummary } from "@/components/location/location-summary";
 import { ActionBar } from "@/components/part/action-bar";
 import { AddToBuild } from "@/components/part/add-to-build";
@@ -255,11 +255,8 @@ export function CatalogView({ entries, shops, branches }: Props) {
 
           {visible.length > 0 ? (
             <ul className="mt-2 divide-y divide-line border-t border-line">
-              {/* Je Zeile eine Grenze: So übernimmt React die Liste in kleinen Schritten und blockiert das Handy nicht. */}
               {visible.map((row) => (
-                <Suspense key={row.part.slug}>
-                  <PartRow row={row} parts={parts} items={items} shops={shops} />
-                </Suspense>
+                <PartRow key={row.part.slug} row={row} parts={parts} items={items} shops={shops} />
               ))}
             </ul>
           ) : (
