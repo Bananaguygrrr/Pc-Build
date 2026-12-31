@@ -24,7 +24,7 @@ interface Options {
 export function useBuildData({ shops, shared, picking, variantId }: Options) {
   const settings = useSettings();
   const hydrated = useHydrated();
-  const { favorite } = settings;
+  const { favorite, gpuVertical } = settings;
 
   // Geladen wird nur, was gebraucht wird: zuerst die Teile des Builds und des Links.
   const build = useCatalog({
@@ -33,7 +33,10 @@ export function useBuildData({ shops, shared, picking, variantId }: Options) {
   const ready = hydrated && !build.loading && !build.failed;
   const buildParts = useMemo(() => partsOf(build.entries), [build.entries]);
   const items = useMemo(() => settings.items.filter((item) => buildParts.has(item.slug)), [settings.items, buildParts]);
-  const checks = useMemo(() => checkCompatibility(withParts(items, buildParts)), [items, buildParts]);
+  const checks = useMemo(
+    () => checkCompatibility(withParts(items, buildParts), { gpuVertical }),
+    [items, buildParts, gpuVertical],
+  );
   const problems = checks.filter(isProblem);
 
   // Danach die Kategorien für Tauschvorschläge, die der Teileauswahl erst beim Öffnen.
@@ -54,13 +57,16 @@ export function useBuildData({ shops, shared, picking, variantId }: Options) {
   const swapsReady = ready && !compared.loading && !compared.failed;
   const { cheaper, fixes } = useMemo(() => {
     if (!swapsReady) return { cheaper: [], fixes: new Map<string, SwapSuggestion[]>() };
+    const options = { gpuVertical };
     return {
-      cheaper: cheaperSwaps(items, entries, shops, favorite, variantId),
+      cheaper: cheaperSwaps(items, entries, shops, favorite, variantId, options),
       fixes: new Map(
-        checks.filter(isProblem).map((check) => [check.id, fixSwaps(check, items, entries, shops, favorite, variantId)]),
+        checks
+          .filter(isProblem)
+          .map((check) => [check.id, fixSwaps(check, items, entries, shops, favorite, variantId, options)]),
       ),
     };
-  }, [swapsReady, items, entries, shops, checks, favorite, variantId]);
+  }, [swapsReady, items, entries, shops, checks, favorite, variantId, gpuVertical]);
 
   const chosenParts = withParts(items, buildParts);
   const filledCategories = new Set(chosenParts.map(({ part }) => part.category));

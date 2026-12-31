@@ -9,7 +9,3 @@ export const operator: Record<"name" | "address" | "email", string | null> = {
   address: null,
   email: null,
 };
-
-export const features = {
-  enable3D: false,
-};

@@ -71,6 +71,17 @@ describe("Günstiger", () => {
     ]);
   });
 
+  it("schlägt nichts vor, was den Einbau hochkant verschlechtert", () => {
+    // Liegend passt auch die dickere Karte, hochkant nur bis 3 Steckplätze.
+    const narrow = item("case", part("case", { maxGpuSlots: 7, maxVerticalGpuSlots: 3 }), 12_000);
+    const thick = item("gpu-2", part("gpu", { slots: 4 }), 80_000);
+    const current = base.map((entry) => (entry.part.category === "case" ? narrow : entry));
+    const swapped = (gpuVertical: boolean) =>
+      cheaperSwaps(build(current), [...current, thick], [shop], null, null, { gpuVertical }).map(({ to }) => to);
+    expect(swapped(false)).toEqual(["gpu-2"]);
+    expect(swapped(true)).toEqual([]);
+  });
+
   it("rechnet die Ersparnis für die gewählte Kaufvariante", () => {
     const other = { ...shop, id: "b", name: "Shop B" };
     const twoShops = (slug: string, atA: number, atB: number): CatalogEntry => ({

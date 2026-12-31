@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { layout } from "@/i18n/de/layout";
+import { viewer } from "@/i18n/de/viewer";
 
 const LINKS = [
   { href: "/teile", label: layout.parts },
+  { href: "/3d", label: viewer.navLabel },
   { href: "/methodik", label: layout.methodology },
 ];
 

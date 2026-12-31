@@ -34,6 +34,7 @@ describe("gespeicherte Einstellungen", () => {
     expect(settings.saved).toEqual([]);
     expect(settings.compare).toEqual([]);
     expect(settings.budgetRappen).toBeNull();
+    expect(settings.gpuVertical).toBe(false);
   });
 
   it("verwirft nur ungültige Werte", () => {

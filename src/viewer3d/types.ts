@@ -66,6 +66,7 @@ export const ATX: BoardAnchors = {
     [75, -140, PCB_MM],
     [75, -215, PCB_MM],
     [75, -262, PCB_MM],
+    [75, -285, PCB_MM],
   ],
 };
 

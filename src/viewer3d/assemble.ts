@@ -1,0 +1,163 @@
+/**
+ * Setzt die gewählten Teile zu einem PC zusammen. Jedes Kind der Szene ist ein Teil mit `userData`.
+ * Radiator und Lüfter landen dort, wo auch die Platzprüfung sie hinlegt.
+ */
+import { Box3, CatmullRomCurve3, Euler, Group, Mesh, Quaternion, TubeGeometry, Vector3, type Object3D } from "three";
+import { partName } from "@/components/shared/specs";
+import { toBuild, type BuildLine, type BuildOptions } from "@/domain/compatibility/build";
+import { placeFans, radiatorFit } from "@/domain/mounts";
+import type { MountPosition } from "@/domain/specs";
+import type { Category, Part, PartOf } from "@/domain/types";
+import { viewer } from "@/i18n/de/viewer";
+import { material } from "./materials";
+import { boardModel, cpuModel } from "./models/board";
+import { caseLayout, caseModel } from "./models/case";
+import { aioModel, airCoolerModel } from "./models/cooler";
+import { fanModel, genericFan } from "./models/fan";
+import { gpuModel } from "./models/gpu";
+import { ramModel, ssdModel } from "./models/memory";
+import { psuModel } from "./models/psu";
+import { ATX, CPU_TOP_MM, type CaseLayout, type Mount, type Vec3 } from "./types";
+
+/** Was an einem Teil der Szene hängt. */
+export interface PartData {
+  category: Category;
+  label: string;
+}
+
+/** Ohne Gehäuse steht alles offen nebeneinander, wie auf einem Teststand. */
+const NO_CASE: CaseLayout = {
+  board: [-122, 420, 0],
+  psu: { position: [-122, 0, 0], rotation: [0, 0, 0] },
+  fans: {},
+  radiators: { top: { position: [0, 520, 40], rotation: [0, 0, 0] } },
+  verticalGpu: null,
+};
+
+export function assemble(items: BuildLine[], options?: BuildOptions): Group {
+  const { case: pcCase, motherboard, cpu, cooler, gpu, psu, ram, ssd, fan, gpuVertical } = toBuild(items, options);
+  const layout = pcCase ? caseLayout(pcCase) : NO_CASE;
+  const scene = new Group();
+
+  const add = (category: Category, label: string, object: Object3D, at: Mount | Vec3 = [0, 0, 0]) => {
+    const wrapper = new Group();
+    wrapper.add(object);
+    const { position, rotation } = Array.isArray(at) ? { position: at, rotation: [0, 0, 0] as Vec3 } : at;
+    wrapper.position.set(...position);
+    wrapper.rotation.set(...rotation);
+    wrapper.userData = { category, label } satisfies PartData;
+    scene.add(wrapper);
+  };
+  const addPart = (part: Part, object: Object3D, at?: Mount | Vec3) => add(part.category, partName(part), object, at);
+  const onBoard = ([x, y, z]: Vec3, lift = 0): Vec3 => [layout.board[0] + x, layout.board[1] + y, layout.board[2] + z + lift];
+
+  const casing = pcCase ? caseModel(pcCase) : null;
+  if (pcCase && casing) addPart(pcCase, casing);
+  // Innerhalb der Aussenmasse, abzüglich Blech und Schlauchradius.
+  const limit = casing ? new Box3().setFromObject(casing).max.subScalar(TUBE_RADIUS + 4) : null;
+  if (motherboard) addPart(motherboard, boardModel(motherboard), layout.board);
+  if (cpu) addPart(cpu, cpuModel(cpu), onBoard(ATX.cpu));
+
+  const fit = pcCase && cooler?.specs.kind === "aio" ? radiatorFit(pcCase, cooler) : undefined;
+  const radiatorAt = fit?.status === "ok" ? fit.position : null;
+  if (cooler) {
+    const socket = onBoard(ATX.cpu, CPU_TOP_MM);
+    if (cooler.specs.kind === "aio") add("cooler", partName(cooler), aio(cooler, socket, radiatorMount(layout, radiatorAt), limit));
+    else addPart(cooler, airCoolerModel(cooler), socket);
+  }
+
+  const sticks = ram.flatMap(({ part, quantity }) => Array<PartOf<"ram">>(quantity * (part.specs.modules ?? 2)).fill(part));
+  sticks.slice(0, ATX.ram.length).forEach((part, i) => addPart(part, ramModel(part), onBoard(ATX.ram[i]!)));
+
+  // 2,5-Zoll-Laufwerke sitzen hinter dem Mainboard-Träger und bleiben unsichtbar.
+  const drives = ssd.flatMap(({ part, quantity }) =>
+    part.specs.formFactor === "M.2" ? Array<PartOf<"ssd">>(quantity).fill(part) : [],
+  );
+  drives.slice(0, ATX.m2.length).forEach((part, i) => addPart(part, ssdModel(part), onBoard(ATX.m2[i]!)));
+
+  if (gpu) {
+    const upright = gpuVertical ? layout.verticalGpu : null;
+    addPart(gpu, gpuModel(gpu), upright ? { position: upright, rotation: [-Math.PI / 2, 0, 0] } : onBoard(ATX.gpu));
+  }
+  if (psu) addPart(psu, psuModel(psu), layout.psu);
+
+  if (pcCase) {
+    // Je Platz und Grösse belegt jede Gruppe die nächsten freien Positionen.
+    const used = new Map<string, number>();
+    const place = (position: MountPosition, sizeMm: number, count: number, put: (at: Mount) => void) => {
+      const key = `${position}:${sizeMm}`;
+      const start = used.get(key) ?? 0;
+      layout.fans[position]?.[sizeMm as 120 | 140]?.slice(start, start + count).forEach(put);
+      used.set(key, start + count);
+    };
+    for (const { position, sizeMm, count } of pcCase.specs.includedFans ?? []) {
+      // Wo der Radiator sitzt, weichen die mitgelieferten Lüfter.
+      if (position === radiatorAt) continue;
+      place(position, sizeMm, count, (at) =>
+        add("fan", viewer.includedFan, genericFan(sizeMm, { lit: pcCase.lighting === true }), at),
+      );
+    }
+    if (pcCase.specs.fanMounts && pcCase.specs.includedFans) {
+      const wanted = fan.map(({ part, quantity }) => ({ sizeMm: part.specs.sizeMm ?? 120, count: quantity }));
+      for (const group of placeFans(pcCase, radiatorAt, wanted).placed) {
+        const { part } = fan[group.wanted]!;
+        place(group.position, group.sizeMm, group.count, (at) => addPart(part, fanModel(part), at));
+      }
+    }
+  } else {
+    const loose = fan.flatMap(({ part, quantity }) => Array<PartOf<"fan">>(quantity).fill(part));
+    loose.forEach((part, i) =>
+      addPart(part, fanModel(part), { position: [220, 80 + i * 150, 0], rotation: [0, 0, -Math.PI / 2] }),
+    );
+  }
+  return scene;
+}
+
+/** Passt der Radiator nirgends, steht er oben, damit man das Problem sieht. */
+function radiatorMount(layout: CaseLayout, position: MountPosition | null): Mount {
+  return (
+    (position && layout.radiators[position]) ??
+    layout.radiators.top ??
+    Object.values(layout.radiators)[0] ??
+    NO_CASE.radiators.top!
+  );
+}
+
+const TUBE_RADIUS = 6;
+
+/** Pumpe auf dem Prozessor, Radiator am Gehäuse und die beiden Schläuche dazwischen. */
+function aio(cooler: PartOf<"cooler">, socket: Vec3, mount: Mount, limit: Vector3 | null): Group {
+  const { pump, radiator, pumpPorts, radiatorPorts } = aioModel(cooler);
+  pump.position.set(...socket);
+  const origin = new Vector3(...mount.position);
+  const ends = (turn: Quaternion) =>
+    pumpPorts.map((port, i) => ({
+      from: new Vector3(...port).add(new Vector3(...socket)),
+      to: new Vector3(...radiatorPorts[i]!).applyQuaternion(turn).add(origin),
+    }));
+  // Die Anschlüsse der Pumpe zeigen nach vorne.
+  const fromPump = new Vector3(1, 0, 0);
+  const reach = (turn: Quaternion) =>
+    ends(turn).reduce((sum, { from, to }) => sum + from.clone().addScaledVector(fromPump, 150).distanceTo(to), 0);
+  // Der Radiator lässt sich um seine Achse drehen: Seine Anschlüsse kommen dorthin, wohin die der Pumpe zeigen.
+  const turned = new Quaternion().setFromEuler(new Euler(...mount.rotation));
+  const flipped = turned.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI));
+  const turn = reach(flipped) < reach(turned) ? flipped : turned;
+  radiator.position.copy(origin);
+  radiator.quaternion.copy(turn);
+
+  const fromRadiator = new Vector3(-1, 0, 0).applyQuaternion(turn);
+  const tubes = ends(turn).map(({ from, to }) => {
+    const a = from.clone().addScaledVector(fromPump, 40);
+    const b = to.clone().addScaledVector(fromRadiator, 25);
+    const middle = a.clone().lerp(b, 0.5);
+    middle.z += 35;
+    let curve = new CatmullRomCurve3([from, a, middle, b, to]);
+    // Braucht der Radiator fast die ganze Länge, biegen die Schläuche vor der Gehäusewand ab.
+    if (limit) curve = new CatmullRomCurve3(curve.getPoints(32).map((point) => point.min(limit)));
+    return new Mesh(new TubeGeometry(curve, 48, TUBE_RADIUS, 10), material("rubber"));
+  });
+  const result = new Group();
+  result.add(pump, radiator, ...tubes);
+  return result;
+}

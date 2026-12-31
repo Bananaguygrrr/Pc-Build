@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { MARK_STORED_BUILD } from "@/components/settings";
 import { partName } from "@/components/shared/specs";
@@ -14,8 +15,8 @@ import {
 } from "@/domain/types";
 import { builder } from "@/i18n/de/builder";
 import { catalog as catalogTexts } from "@/i18n/de/catalog";
+import { viewer as viewerTexts } from "@/i18n/de/viewer";
 import { formatChf } from "@/i18n/format";
-import { Build3DView } from "./build-3d-view";
 import { CompatPanel, OverallStatus } from "./compat-panel";
 import { FavoriteForm } from "./favorite-form";
 import { focusLater } from "./focus";
@@ -182,7 +183,12 @@ export function Builder({ shops, starters, shared }: Props) {
                   builder.partsHeading
                 )}
               </h2>
-              <div className="ml-auto">
+              <div className="ml-auto flex gap-2">
+                {filled && (
+                  <Link href="/3d" className="btn">
+                    {viewerTexts.title}
+                  </Link>
+                )}
                 <button
                   type="button"
                   aria-pressed={guided}
@@ -236,7 +242,6 @@ export function Builder({ shops, starters, shared }: Props) {
                 </button>
               </div>
             )}
-            <Build3DView parts={data.chosenParts} checks={checks} />
           </section>
         </div>
 

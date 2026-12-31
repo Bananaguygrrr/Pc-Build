@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     "/",
     "/teile",
+    "/3d",
     ...CATEGORIES.map((category) => `/teile?kategorie=${category}`),
     "/methodik",
     "/impressum",

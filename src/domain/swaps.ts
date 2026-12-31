@@ -1,6 +1,7 @@
 import { SWAP_MIN_SAVING_RAPPEN } from "@/config/pricing";
 import { calculateBuild, variantBasket } from "./build-totals";
 import { checkCompatibility } from "./compatibility";
+import type { BuildOptions } from "./compatibility/build";
 import {
   CATEGORIES,
   type Basket,
@@ -129,8 +130,8 @@ const pricing = (shops: Shop[], favorite: FavoriteRule | null, variantId: string
     variantId,
   );
 
-const checksOf = (lines: Line[]) =>
-  checkCompatibility(lines.map(({ entry, quantity }) => ({ part: entry.part, quantity })));
+const checksOf = (lines: Line[], options?: BuildOptions) =>
+  checkCompatibility(lines.map(({ entry, quantity }) => ({ part: entry.part, quantity })), options);
 
 const overrun = ({ clearance }: CheckResult) => (clearance ? Math.max(0, clearance.usedMm - clearance.availableMm) : 0);
 
@@ -162,13 +163,14 @@ export function cheaperSwaps(
   shops: Shop[],
   favorite: FavoriteRule | null = null,
   variantId: string | null = null,
+  options?: BuildOptions,
 ): SwapSuggestion[] {
   const lines = resolve(items, entries);
   if (!lines) return [];
   const basketOf = pricing(shops, favorite, variantId);
   const before = basketOf(lines);
   if (before.totalRappen === null) return [];
-  const checks = checksOf(lines);
+  const checks = checksOf(lines, options);
   const best: SwapSuggestion[] = [];
 
   for (const category of CATEGORIES) {
@@ -177,7 +179,7 @@ export function cheaperSwaps(
       if (before.missingSlugs.includes(swap.from.slug)) continue;
       if (!isEquivalent(swap.from, swap.to) || !looksAlike(swap.from, swap.to)) continue;
       // Die Prüfungen sind billiger als die Preissuche, darum zuerst.
-      if (isWorse(checks, checksOf(swap.lines), ANY_NOTE)) continue;
+      if (isWorse(checks, checksOf(swap.lines, options), ANY_NOTE)) continue;
       const after = basketOf(swap.lines);
       if (after.totalRappen === null || after.missingSlugs.includes(swap.to.slug)) continue;
       const savingRappen = before.totalRappen - after.totalRappen;
@@ -197,14 +199,15 @@ export function fixSwaps(
   shops: Shop[],
   favorite: FavoriteRule | null = null,
   variantId: string | null = null,
+  options?: BuildOptions,
 ): SwapSuggestion[] {
   const lines = resolve(items, entries);
   if (!lines || !PROBLEMS.has(check.status)) return [];
-  const fixes = fixesWith(check, lines, entries, pricing(shops, favorite, variantId));
+  const fixes = fixesWith(check, lines, entries, pricing(shops, favorite, variantId), options);
   // Führt der gewählte Shop kein passendes Teil, hilft ein Vorschlag aus allen Shops mehr als keiner.
   return fixes.length > 0 || variantId === null
     ? fixes
-    : fixesWith(check, lines, entries, pricing(shops, favorite, null));
+    : fixesWith(check, lines, entries, pricing(shops, favorite, null), options);
 }
 
 function fixesWith(
@@ -212,9 +215,10 @@ function fixesWith(
   lines: Line[],
   entries: CatalogEntry[],
   basketOf: (lines: Line[]) => Basket,
+  options?: BuildOptions,
 ): SwapSuggestion[] {
   const before = basketOf(lines);
-  const checks = checksOf(lines);
+  const checks = checksOf(lines, options);
   const fixes: SwapSuggestion[] = [];
 
   for (const category of check.swap ?? []) {
@@ -222,7 +226,7 @@ function fixesWith(
     for (const swap of replacements(lines, entries, category)) {
       // Ohne Preis des bisherigen Teils gibt es keinen Preisunterschied.
       if (before.missingSlugs.includes(swap.from.slug)) continue;
-      const results = checksOf(swap.lines);
+      const results = checksOf(swap.lines, options);
       const target = results.find((result) => result.id === check.id);
       if ((target && PROBLEMS.has(target.status)) || isWorse(checks, results, PROBLEMS)) continue;
       const after = basketOf(swap.lines);

@@ -1,0 +1,61 @@
+import { Box3, Vector3, type Object3D } from "three";
+import { describe, expect, it } from "vitest";
+import { parts } from "@/data/seed/parts";
+import { assemble, type PartData } from "./assemble";
+import { TOLERANCE_MM } from "./testing";
+
+const line = (slug: string, quantity = 1) => ({ part: parts.find((part) => part.slug === slug)!, quantity });
+
+const TESTBUILD = [
+  line("be-quiet-light-base-500-black"),
+  line("gigabyte-b850-aorus-elite-wifi7"),
+  line("amd-ryzen-7-9800x3d"),
+  line("be-quiet-silent-loop-3-360mm"),
+  line("kingston-fury-beast-ddr5-6000-2x16gb"),
+  line("asus-tuf-gaming-radeon-rx-9070-xt-oc-16gb"),
+  line("be-quiet-pure-power-13-m-850w"),
+  line("be-quiet-pure-wings-3-120mm-pwm", 3),
+  line("samsung-990-pro-2tb"),
+];
+
+const bounds = (object: Object3D) => new Box3().setFromObject(object);
+
+describe("Testbuild in 3D", () => {
+  const scene = assemble(TESTBUILD, { gpuVertical: true });
+  scene.updateMatrixWorld(true);
+  const all = scene.children.map((object) => ({ ...(object.userData as PartData), box: bounds(object) }));
+  const of = (category: PartData["category"]) => all.filter((part) => part.category === category);
+  const [pcCase] = of("case");
+  const center = (box: Box3) => box.getCenter(new Vector3());
+  const size = (box: Box3) => box.getSize(new Vector3());
+
+  it("enthält jedes Teil so oft, wie es eingebaut wird", () => {
+    const counts = Object.fromEntries(["motherboard", "cpu", "cooler", "ram", "ssd", "gpu", "psu", "fan"].map((c) => [c, of(c as PartData["category"]).length]));
+    // Drei Lüfter an der Seite und einer hinten liegen dem Gehäuse bei, drei unten sind gewählt.
+    expect(counts).toEqual({ motherboard: 1, cpu: 1, cooler: 1, ram: 2, ssd: 1, gpu: 1, psu: 1, fan: 7 });
+  });
+
+  it("lässt nichts aus dem Gehäuse ragen", () => {
+    const outside = pcCase!.box.clone().expandByScalar(TOLERANCE_MM);
+    expect(all.filter((part) => !outside.containsBox(part.box)).map((part) => part.label)).toEqual([]);
+  });
+
+  it("setzt Radiator nach oben, Lüfter unten, an die Seite und hinten", () => {
+    const [cooler] = of("cooler");
+    expect(cooler!.box.max.y).toBeGreaterThan(pcCase!.box.max.y - 30);
+    const fans = of("fan").map((fan) => center(fan.box));
+    const height = pcCase!.box.max.y;
+    expect(fans.filter((at) => at.y < height * 0.15)).toHaveLength(3);
+    expect(fans.filter((at) => at.x < pcCase!.box.min.x + 40 && at.y > height * 0.4)).toHaveLength(1);
+    expect(fans.filter((at) => at.x > 60 && at.y > height * 0.15)).toHaveLength(3);
+  });
+
+  it("stellt die Grafikkarte hochkant vor das Fenster", () => {
+    const [upright] = of("gpu");
+    const flat = bounds(assemble(TESTBUILD, { gpuVertical: false }).children.find((o) => o.userData.category === "gpu")!);
+    // Hochkant liegt die Höhe der Karte senkrecht und ihre Dicke zum Fenster hin.
+    expect(size(upright!.box).y).toBeCloseTo(size(flat).z, 0);
+    expect(size(upright!.box).z).toBeCloseTo(size(flat).y, 0);
+    expect(center(upright!.box).z).toBeGreaterThan(center(flat).z);
+  });
+});

@@ -4,7 +4,7 @@ import type { Color } from "@/domain/types";
 
 /** Grundton der sichtbaren Teile nach der Farbe im Katalog. */
 const BODY: Record<Color, ColorRepresentation> = {
-  black: 0x25272b,
+  black: 0x1d1f23,
   white: 0xd9dbdd,
   silver: 0xaeb2b7,
   other: 0x8d7d6b,
@@ -27,7 +27,9 @@ const FINISHES = {
   wood: { color: 0x6b4a31, roughness: 0.75, metalness: 0 },
   /** Zurückhaltend leuchtende Flächen bei Teilen mit Beleuchtung. */
   light: { color: 0xdfe6ee, roughness: 0.4, metalness: 0, emissive: 0x8fa6c4, emissiveIntensity: 0.55 },
-  glass: { color: 0xaab4bf, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.09, depthWrite: false, side: DoubleSide },
+  /** Mesh-Seitenwand: aus Abstand wie ein dunkler Schleier, man sieht hinein. */
+  screen: { color: 0x0c0d0e, roughness: 0.9, metalness: 0.2, transparent: true, opacity: 0.3, depthWrite: false, side: DoubleSide },
+  glass: { color: 0xaab4bf, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.05, depthWrite: false, side: DoubleSide },
 } satisfies Record<string, MeshStandardMaterialParameters>;
 
 export type Finish = keyof typeof FINISHES;

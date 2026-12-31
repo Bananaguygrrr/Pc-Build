@@ -19,6 +19,8 @@ interface Settings {
   saved: SavedBuild[];
   /** Teile im Vergleich, höchstens `MAX_COMPARE` aus derselben Kategorie. */
   compare: string[];
+  /** Die Grafikkarte steht hochkant. Gilt für die Prüfung und die 3D-Ansicht. */
+  gpuVertical: boolean;
 }
 
 export const MAX_SAVED_BUILDS = 20;
@@ -33,6 +35,7 @@ const defaults: Settings = {
   budgetRappen: null,
   saved: [],
   compare: [],
+  gpuVertical: false,
 };
 
 // Die Prüfung steht hier von Hand: Eine Bibliothek dafür wäre der grösste Teil des eigenen Codes im Browser.
@@ -115,6 +118,7 @@ export function parseSettings(raw: string | null): Settings {
       .map((build) => ({ ...build, items: items(build.items) }))
       .filter((build) => build.items.length > 0),
     compare: list(slug, stored.compare, (entry) => entry, MAX_COMPARE),
+    gpuVertical: stored.gpuVertical === true,
   };
 }
 

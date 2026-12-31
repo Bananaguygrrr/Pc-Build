@@ -48,6 +48,7 @@ export const legal = {
       "den Lieblingsshop und den dazugehörigen Schwellenwert",
       "gespeicherte Builds mit Name, Teilen und Zeitpunkt",
       "das Budget und die Teile im Vergleich",
+      "ob die Grafikkarte liegend oder hochkant eingebaut werden soll",
     ],
     storagePurpose:
       "Die Einträge sind nötig, damit diese Funktionen beim nächsten Besuch noch eingestellt sind. Sie werden nicht zur Wiedererkennung von Personen verwendet.",
