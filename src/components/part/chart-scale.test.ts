@@ -22,4 +22,17 @@ describe("Preisverlauf", () => {
     expect(values.at(-1)).toBeGreaterThanOrEqual(33_100);
     expect(values.every((value) => value % 2000 === 0)).toBe(true);
   });
+
+  it.each([
+    [12_600, 12_600],
+    [12_510, 12_590],
+    [12_480, 12_720],
+    [10_000, 10_700],
+  ])("beschriftet auch kleine Schwankungen mit verschiedenen ganzen Franken (%i bis %i)", (min, max) => {
+    const values = ticks(min, max);
+    expect(values[0]).toBeLessThanOrEqual(min);
+    expect(values.at(-1)).toBeGreaterThanOrEqual(max);
+    expect(values.length).toBeGreaterThan(1);
+    expect(values.every((value) => value % 100 === 0)).toBe(true);
+  });
 });

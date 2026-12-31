@@ -35,11 +35,14 @@ export function segments(days: ChartDay[]): (ChartDay & { totalRappen: number })
   return result;
 }
 
-/** Runde Achsenwerte, die den Bereich umschliessen. */
+/** Runde Achsenwerte in ganzen Franken, die den Bereich umschliessen. */
 export function ticks(min: number, max: number): number[] {
-  const rough = Math.max(max - min, 100) / 3;
+  // Unter einem Franken Abstand trügen zwei Werte dieselbe Beschriftung.
+  const rough = Math.max((max - min) / 3, 100);
   const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].find((factor) => factor * magnitude >= rough)! * magnitude;
+  // 2,5 erst ab Zehnerschritten: 2.50 wäre kein ganzer Franken.
+  const factors = magnitude === 100 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10];
+  const step = factors.find((factor) => factor * magnitude >= rough)! * magnitude;
   const first = Math.floor(min / step) * step;
   const count = Math.max(1, Math.ceil((max - first) / step));
   return Array.from({ length: count + 1 }, (_, i) => first + i * step);
