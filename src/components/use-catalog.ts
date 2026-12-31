@@ -21,11 +21,17 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
+/** Höchstzahl an Teilen, die `/api/catalog` auf einmal annimmt. */
+const BATCH = 32;
+
 /** `keys` sind «category:gpu» oder «slug:…». */
-async function load(keys: string[]) {
+function load(keys: string[]) {
   const wanted = keys.filter((key) => !loaded.has(key) && !pending.has(key) && !failed.has(key));
-  if (wanted.length === 0) return;
   for (const key of wanted) pending.add(key);
+  for (let start = 0; start < wanted.length; start += BATCH) void request(wanted.slice(start, start + BATCH));
+}
+
+async function request(wanted: string[]) {
   const params = new URLSearchParams(wanted.map((key) => key.split(":") as [string, string]));
   try {
     const response = await fetch(`/api/catalog?${params}`);
@@ -52,7 +58,7 @@ export function useCatalog({ categories = [], slugs = [] }: { categories?: Categ
   const missing = keys.join(",");
 
   useEffect(() => {
-    if (missing) void load(missing.split(","));
+    if (missing) load(missing.split(","));
   }, [missing]);
 
   const found = useMemo(() => {
@@ -71,7 +77,7 @@ export function useCatalog({ categories = [], slugs = [] }: { categories?: Categ
     retry() {
       for (const key of keys) failed.delete(key);
       changed();
-      void load(keys);
+      load(keys);
     },
   };
 }
