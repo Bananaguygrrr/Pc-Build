@@ -98,6 +98,7 @@ export function PartList(props: Props) {
                   <Problems
                     problems={found}
                     parts={parts}
+                    several={chosen.length > 1}
                     onApply={(swap) => props.onApply(swap, category)}
                     onAlternative={props.onAlternative}
                     onShow={props.onShow}

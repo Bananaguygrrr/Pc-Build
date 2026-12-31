@@ -2,32 +2,11 @@
 
 import { Download, Link2, Save } from "lucide-react";
 import { useState } from "react";
-import { partName } from "@/components/shared/specs";
-import { buildCsvExport, buildTextExport, type ExportRow } from "@/domain/export";
+import { buildCsvExport, buildTextExport } from "@/domain/export";
 import { encodeBuild } from "@/domain/share";
 import type { Basket, BuildItem, Part, Shop } from "@/domain/types";
-import { categoryNames } from "@/i18n/de";
 import { builder } from "@/i18n/de/builder";
-import { ordersOf } from "./orders";
-
-function rows(basket: Basket, shops: Shop[], parts: Map<string, Part>): ExportRow[] {
-  const orders = ordersOf(basket, shops);
-  return basket.lines.map(({ slug, quantity, offer }) => {
-    const part = parts.get(slug)!;
-    const order = orders.find((candidate) => candidate.shop.id === offer?.shopId);
-    return {
-      category: categoryNames[part.category],
-      name: partName(part),
-      quantity,
-      shop: order?.shop.name ?? null,
-      priceRappen: offer?.priceRappen ?? null,
-      // Der Versand einer Bestellung steht in ihrer ersten Zeile.
-      shippingRappen: order ? (order.lines[0]?.slug === slug ? order.shippingRappen : 0) : null,
-      url: offer?.url ?? null,
-      observedAt: offer?.observedAt ?? null,
-    };
-  });
-}
+import { exportRows } from "./orders";
 
 function download(fileName: string, type: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: `${type};charset=utf-8` }));
@@ -74,7 +53,7 @@ export function ShareExport({ items, basket, shops, parts, incomplete, incompati
         <button
           type="button"
           className="btn px-2!"
-          onClick={() => download("pc-build.txt", "text/plain", buildTextExport(rows(basket, shops, parts), incomplete))}
+          onClick={() => download("pc-build.txt", "text/plain", buildTextExport(exportRows(basket, shops, parts), incomplete))}
         >
           <Download aria-hidden size={16} strokeWidth={1.5} className="max-[374px]:hidden" />
           {builder.exportText}
@@ -82,7 +61,7 @@ export function ShareExport({ items, basket, shops, parts, incomplete, incompati
         <button
           type="button"
           className="btn px-2!"
-          onClick={() => download("pc-build.csv", "text/csv", buildCsvExport(rows(basket, shops, parts), incomplete))}
+          onClick={() => download("pc-build.csv", "text/csv", buildCsvExport(exportRows(basket, shops, parts), incomplete))}
         >
           <Download aria-hidden size={16} strokeWidth={1.5} className="max-[374px]:hidden" />
           {builder.exportCsv}

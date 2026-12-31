@@ -16,13 +16,15 @@ export interface Problem {
 interface Props {
   problems: Problem[];
   parts: Map<string, Part>;
+  /** Mehrere Teile in der Kategorie: Welches weicht, wählt man mit «Ersetzen» in seiner Zeile. */
+  several: boolean;
   onApply: (swap: SwapSuggestion) => void;
   onAlternative: (category: Category) => void;
   onShow: (category: Category) => void;
 }
 
 /** Befunde einer Kategorie, jeweils mit dem nächsten Schritt. */
-export function Problems({ problems, parts, onApply, onAlternative, onShow }: Props) {
+export function Problems({ problems, parts, several, onApply, onAlternative, onShow }: Props) {
   return (
     <ul className="space-y-3">
       {problems.map(({ check, solveIn, here, swaps }) => (
@@ -41,14 +43,16 @@ export function Problems({ problems, parts, onApply, onAlternative, onShow }: Pr
                     </ul>
                   </div>
                 )}
-                <button
-                  type="button"
-                  className="btn"
-                  aria-label={`${builder.chooseAlternative}: ${categoryNames[solveIn]}`}
-                  onClick={() => onAlternative(solveIn)}
-                >
-                  {builder.chooseAlternative}
-                </button>
+                {!several && (
+                  <button
+                    type="button"
+                    className="btn"
+                    aria-label={`${builder.chooseAlternative}: ${categoryNames[solveIn]}`}
+                    onClick={() => onAlternative(solveIn)}
+                  >
+                    {builder.chooseAlternative}
+                  </button>
+                )}
               </>
             ) : (
               <button type="button" className="btn" onClick={() => onShow(solveIn)}>

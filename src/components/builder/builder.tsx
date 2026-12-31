@@ -284,6 +284,7 @@ export function Builder({ shops, branches, starters, shared }: Props) {
                 mix={prices.cheapestMix}
                 parts={buildParts}
                 shops={shops}
+                incomplete={incomplete}
                 onSelect={setVariantId}
               />
               <FavoriteForm shops={shops} />

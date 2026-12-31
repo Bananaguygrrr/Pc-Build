@@ -12,28 +12,29 @@ function change(filters: Partial<OfferFilters>) {
   updateSettings((current) => ({ filters: { ...current.filters, ...filters } }));
 }
 
-/** `true`, sobald ein Shop ausserhalb der Schweiz erfasst ist. Sonst filtert «Nur Schweiz» nichts. */
-function useForeignShops(): boolean {
-  const [foreign, setForeign] = useState(false);
+/** Kästchen, die etwas ausblenden: Shops ausserhalb der Schweiz bzw. Shops ohne Lieferung. */
+function useShopFilters(): { foreign: boolean; pickupOnly: boolean } {
+  const [shops, setShops] = useState({ foreign: false, pickupOnly: false });
   useEffect(() => {
     fetch("/api/shops")
       .then((response) => (response.ok ? response.json() : null))
-      .then((data: { foreign: boolean } | null) => {
+      .then((data: { foreign: boolean; pickupOnly: boolean } | null) => {
         if (!data) return;
-        setForeign(data.foreign);
+        setShops(data);
         // Ein Filter ohne Kästchen soll nirgends als aktiv erscheinen.
         if (!data.foreign) change({ domesticOnly: false });
+        if (!data.pickupOnly) change({ deliveryOnly: false });
       })
-      // Ohne Antwort bleibt das Kästchen weg.
+      // Ohne Antwort bleiben die Kästchen weg.
       .catch(() => {});
   }, []);
-  return foreign;
+  return shops;
 }
 
 /** Standort und Angebotsfilter. Gelten im Builder, im Katalog und auf den Teilseiten. */
 export function LocationFilters() {
   const { filters, location } = useSettings();
-  const foreign = useForeignShops();
+  const { foreign, pickupOnly } = useShopFilters();
   return (
     <div className="space-y-3">
       <LocationForm />
@@ -57,7 +58,7 @@ export function LocationFilters() {
         </select>
       </label>
       <p className="text-xs text-ink-3">{location ? text.pickupNotChecked : text.pickupNeedsLocation}</p>
-      <div>
+      {pickupOnly && (
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <input
             type="checkbox"
@@ -69,18 +70,18 @@ export function LocationFilters() {
           />
           {text.filterDeliveryOnly}
         </label>
-        {foreign && (
-          <label className="flex min-h-11 items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              className="size-5 accent-accent"
-              checked={filters.domesticOnly}
-              onChange={(event) => change({ domesticOnly: event.target.checked })}
-            />
-            {text.filterDomestic}
-          </label>
-        )}
-      </div>
+      )}
+      {foreign && (
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="size-5 accent-accent"
+            checked={filters.domesticOnly}
+            onChange={(event) => change({ domesticOnly: event.target.checked })}
+          />
+          {text.filterDomestic}
+        </label>
+      )}
     </div>
   );
 }

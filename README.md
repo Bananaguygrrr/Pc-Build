@@ -123,7 +123,7 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 - **Im Browser:** Build, Standort, Filter, Budget, Vergleich und bis zu 20 gespeicherte Builds liegen in einem `localStorage`-Eintrag, der beim Lesen geprüft wird.
 - **Laden:** Der Browser bekommt nicht den ganzen Katalog, sondern lädt Teile bei Bedarf über `/api/catalog` (höchstens 32 Teile und 8 Kategorien je Abfrage). Bewertungen rechnet der Server je Teil und behält sie höchstens fünf Minuten.
 - **Keine Routen-Gerüste:** Ein `loading.tsx` verzögerte den ersten Aufbau der Seite. Ladezustände gibt es dort, wo Daten nachkommen.
-- **Länder:** Angelegt und aktiv ist nur die Schweiz. «Nur Shops aus der Schweiz» erscheint erst, wenn es ausländische Shops gibt.
+- **Länder:** Angelegt und aktiv ist nur die Schweiz. «Nur Shops aus der Schweiz» erscheint erst, wenn es ausländische Shops gibt, «Nur Lieferung» erst, wenn ein Shop nicht liefert.
 - **3D:** `Build3DView` ist vorbereitet und über `enable3D` ausgeschaltet.
 
 ## Grenzen

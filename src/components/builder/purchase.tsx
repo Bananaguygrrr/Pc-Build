@@ -19,11 +19,13 @@ interface ListProps {
   mix: Basket;
   parts: Map<string, Part>;
   shops: Shop[];
+  /** Im Build fehlen Kategorien, jede Summe ist dann eine Teilsumme. */
+  incomplete: boolean;
   onSelect: (id: string) => void;
 }
 
 /** Varianten, denen mehr fehlt als der günstigsten Mischung, stehen eingeklappt darunter. */
-export function VariantList({ variants, selected, mix, parts, shops, onSelect }: ListProps) {
+export function VariantList({ variants, selected, mix, parts, shops, incomplete, onSelect }: ListProps) {
   const short = variants.filter((variant) => variant.basket.missingSlugs.length > mix.missingSlugs.length);
   const full = variants.filter((variant) => !short.includes(variant));
   const row = (variant: Variant) => (
@@ -34,6 +36,7 @@ export function VariantList({ variants, selected, mix, parts, shops, onSelect }:
       mix={mix}
       parts={parts}
       shops={shops}
+      incomplete={incomplete}
       onSelect={onSelect}
     />
   );
@@ -58,11 +61,12 @@ interface RowProps {
   mix: Basket;
   parts: Map<string, Part>;
   shops: Shop[];
+  incomplete: boolean;
   onSelect: (id: string) => void;
 }
 
-function VariantRow({ variant: { id, label, basket }, checked, mix, parts, shops, onSelect }: RowProps) {
-  const price = basketPrice(basket);
+function VariantRow({ variant: { id, label, basket }, checked, mix, parts, shops, incomplete, onSelect }: RowProps) {
+  const price = basketPrice(basket, incomplete);
   const missing = basket.missingSlugs.length;
   const extra = surcharge(basket, mix);
   return (
@@ -86,7 +90,7 @@ function VariantRow({ variant: { id, label, basket }, checked, mix, parts, shops
       </span>
       <span className="shrink-0 pr-1 text-right">
         {/* Eine Teilsumme darf nie wie ein Gesamtpreis aussehen. */}
-        {price && missing > 0 && <span className="block text-xs text-fair">{builder.priceLabels.partial}</span>}
+        {price?.partial && <span className="block text-xs text-fair">{builder.priceLabels.partial}</span>}
         <span className={`block ${missing || !price ? "text-ink-3" : "font-medium"}`}>
           {price ? formatChf(price.rappen) : builder.noAmount}
         </span>
