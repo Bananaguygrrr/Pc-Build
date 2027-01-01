@@ -29,7 +29,7 @@ export function datasheetExtent(part: Part): Extent {
       // Beim AIO gelten die Masse für den Radiator.
       return part.specs.kind === "aio" ? { x: l, y: h, z: w } : { x: l, y: w, z: h };
     case "cpu":
-      return {};
+      return { x: w, y: l };
   }
 }
 

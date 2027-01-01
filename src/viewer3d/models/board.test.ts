@@ -37,5 +37,6 @@ describe("Prozessor", () => {
     expect(center.x).toBeCloseTo(0);
     expect(center.y).toBeCloseTo(0);
     expect(triangles(model)).toBeLessThan(MAX_TRIANGLES);
+    expectDatasheetSize(model, part);
   });
 });

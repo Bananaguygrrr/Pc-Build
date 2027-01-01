@@ -13,15 +13,15 @@ const CHECKED_ON = "2026-12-31";
 const VERIFIED: Record<string, [source: string, unverified: string[], checkedOn?: string]> = {
   "amd-ryzen-7-9800x3d": [
     "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9800x3d.html",
-    ["maxPowerW", "lighting"],
+    ["maxPowerW", "lighting", "lengthMm", "widthMm"],
   ],
   "amd-ryzen-7-7800x3d": [
     "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7800x3d.html",
-    ["maxPowerW", "lighting"],
+    ["maxPowerW", "lighting", "lengthMm", "widthMm"],
   ],
   "amd-ryzen-5-9600x": [
     "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-5-9600x.html",
-    ["maxPowerW", "lighting"],
+    ["maxPowerW", "lighting", "lengthMm", "widthMm"],
   ],
   "msi-geforce-rtx-5070-ventus-2x-oc-12gb": [
     "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-12G-VENTUS-2X-OC.pdf",
@@ -38,6 +38,11 @@ const VERIFIED: Record<string, [source: string, unverified: string[], checkedOn?
   "asus-tuf-gaming-radeon-rx-9070-xt-oc-16gb": [
     "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rx9070xt-o16g-gaming/techspec/",
     ["tdpW", "color"],
+  ],
+  "intel-core-ultra-7-265k": [
+    "https://www.intel.com/content/www/us/en/products/sku/241063/intel-core-ultra-7-processor-265k-30m-cache-up-to-5-50-ghz/specifications.html",
+    ["lighting"],
+    "2027-01-01",
   ],
   "sapphire-pulse-radeon-rx-9070-xt-16gb": [
     "https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-xt-16g-gddr6",
@@ -239,6 +244,9 @@ function part<C extends Category>(
   } as Part;
 }
 
+/** Trägerplatine je Sockel als [Länge, Breite, Höhe]. Beim LGA1851 ist die Länge die Höhe auf dem Mainboard. */
+const CPU_PACKAGE: Record<"AM5" | "LGA1851", Size> = { AM5: [40, 40, null], LGA1851: [45, 37.5, null] };
+
 function cpu(
   slug: string,
   manufacturer: string,
@@ -248,7 +256,7 @@ function cpu(
   [cores, threads]: [number, number],
   [tdpW, maxPowerW]: [number, number],
 ): Part {
-  return part("cpu", slug, manufacturer, name, [null, null, null], {
+  return part("cpu", slug, manufacturer, name, CPU_PACKAGE[socket], {
     socket,
     cores,
     threads,
@@ -470,9 +478,10 @@ export const parts: Part[] = [
     verticalGpu: "kit", maxVerticalGpuSlots: 4, driveBays25: 2,
   }),
 
+  // Länge und Breite nach Suchauszügen von noctua.at, die Seite selbst lehnt Abrufe ab.
   cooler("noctua-nh-d15", "Noctua", "NH-D15", ["4716123315360", "NH-D15"], {
     kind: "air", sockets: SOCKETS, heightMm: 165, radiatorMm: null, ramClearanceMm: 32, coversRam: true,
-  }),
+  }, [161, 150]),
   cooler("arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz", "Arctic", "Liquid Freezer III Pro 360 A-RGB", ["4895265000256", "ACFRE00184A"], {
     kind: "aio", sockets: SOCKETS, heightMm: null, radiatorMm: 360, ramClearanceMm: null, coversRam: null,
   }, [398, 120, 38]),
