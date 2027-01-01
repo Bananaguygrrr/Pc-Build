@@ -156,7 +156,8 @@ export function riserModel([x, y, z]: Vec3, [, slotY, surface]: Vec3): Group {
 
 export function gpuModel(part: PartOf<"gpu">): Group {
   const length = part.dimensions.lengthMm ?? NOMINAL.length;
-  const thickness = part.dimensions.widthMm ?? NOMINAL.thickness;
+  // Ein Steckplatz ist 20,32 mm breit.
+  const thickness = part.dimensions.widthMm ?? (part.specs.slots ? part.specs.slots * 20 : NOMINAL.thickness);
   const height = part.dimensions.heightMm ?? NOMINAL.height;
   const body = material("body", part.color);
   const middle = (height + BODY_BOTTOM) / 2;

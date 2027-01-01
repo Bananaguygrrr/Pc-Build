@@ -17,10 +17,21 @@ import { FAN_DEPTH_MM, fanModel, genericFan } from "./models/fan";
 import { gpuModel, riserModel } from "./models/gpu";
 import { ramModel, ssdModel } from "./models/memory";
 import { psuModel } from "./models/psu";
-import { ATX, CPU_TOP_MM, type CaseLayout, type Mount, type Vec3 } from "./types";
+import { bodySize, datasheetExtent } from "./body";
+import { ATX, BOARDS, CPU_TOP_MM, type CaseLayout, type Mount, type Vec3 } from "./types";
 
 /** Warum die Karte trotz «hochkant» liegend gezeigt wird, abgelegt in `userData.stillFlat` der Szene. */
 export type StillFlat = keyof typeof viewer.stillFlat;
+/** Was am Bild nicht den Daten entspricht, abgelegt in `userData.notes` der Szene. */
+export type SceneNote = keyof typeof viewer.notes;
+
+/** Kleine und ungewöhnliche Gehäuse stellt das Modell nicht nach: Dann lieber keines als ein falsches. */
+function showable(pcCase: PartOf<"case">, model: Object3D): boolean {
+  const size = bodySize(model);
+  return Object.entries(datasheetExtent(pcCase)).every(
+    ([axis, mm]) => mm === undefined || Math.abs(size[axis as "x" | "y" | "z"] - mm) <= 2,
+  );
+}
 
 /** Was an einem Teil der Szene hängt. */
 export interface PartData {
@@ -35,16 +46,28 @@ const NO_CASE: CaseLayout = {
   board: [-122, 420, 0],
   psu: { position: [-122, 0, 0], rotation: [0, 0, 0] },
   fans: {},
-  radiators: { top: { position: [0, 520, 40], rotation: [0, 0, 0] } },
+  radiators: {},
+  spare: { position: [0, 520, 40], rotation: [0, 0, 0] },
   verticalGpu: null,
   floor: 0,
   cardEnd: null,
 };
 
-export function assemble(items: BuildLine[], options?: BuildOptions): Group {
-  const { case: pcCase, motherboard, cpu, cooler, gpu, psu, ram, ssd, fan, gpuVertical } = toBuild(items, options);
+/** Mit `withCase: false` liegen die Teile offen, als wäre kein Gehäuse gewählt. */
+export function assemble(items: BuildLine[], options?: BuildOptions, withCase = true): Group {
+  const { case: chosen, motherboard, cpu, cooler, gpu, psu, ram, ssd, fan, gpuVertical } = toBuild(items, options);
+  const model = chosen && withCase ? caseModel(chosen) : null;
+  const pcCase = chosen && model && showable(chosen, model) ? chosen : undefined;
+  const casing = pcCase ? model : null;
   const layout = pcCase ? caseLayout(pcCase) : NO_CASE;
+  const anchors = BOARDS[motherboard?.specs.formFactor ?? "ATX"].anchors;
   const scene = new Group();
+  const notes: SceneNote[] = [];
+  scene.userData.notes = notes;
+  if (chosen && !pcCase) notes.push("caseNotShown");
+  else if (pcCase && Object.values(pcCase.dimensions).includes(null)) notes.push("caseNoSize");
+  if (pcCase && fan.length > 0 && !pcCase.specs.fanMounts) notes.push("noFanMounts");
+  if (pcCase && cooler?.specs.kind === "aio" && pcCase.specs.radiatorMounts === null) notes.push("radiatorGuess");
 
   const add = (category: Category, label: string, object: Object3D, at: Mount | Vec3 = [0, 0, 0], mount = false) => {
     const wrapper = new Group();
@@ -59,7 +82,6 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
   const addPart = (part: Part, object: Object3D, at?: Mount | Vec3) => add(part.category, partName(part), object, at);
   const onBoard = ([x, y, z]: Vec3, lift = 0): Vec3 => [layout.board[0] + x, layout.board[1] + y, layout.board[2] + z + lift];
 
-  const casing = pcCase ? caseModel(pcCase) : null;
   if (pcCase && casing) addPart(pcCase, casing);
   // Innerhalb der Aussenmasse, abzüglich Blech und Schlauchradius.
   const limit = casing ? new Box3().setFromObject(casing).max.subScalar(TUBE_RADIUS + 4) : null;
@@ -80,13 +102,13 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
   }
 
   const sticks = ram.flatMap(({ part, quantity }) => Array<PartOf<"ram">>(quantity * (part.specs.modules ?? 2)).fill(part));
-  sticks.slice(0, ATX.ram.length).forEach((part, i) => addPart(part, ramModel(part), onBoard(ATX.ram[i]!)));
+  sticks.slice(0, anchors.ram.length).forEach((part, i) => addPart(part, ramModel(part), onBoard(anchors.ram[i]!)));
 
   // 2,5-Zoll-Laufwerke sitzen hinter dem Mainboard-Träger und bleiben unsichtbar.
   const drives = ssd.flatMap(({ part, quantity }) =>
     part.specs.formFactor === "M.2" ? Array<PartOf<"ssd">>(quantity).fill(part) : [],
   );
-  drives.slice(0, ATX.m2.length).forEach((part, i) => addPart(part, ssdModel(part), onBoard(ATX.m2[i]!)));
+  drives.slice(0, anchors.m2.length).forEach((part, i) => addPart(part, ssdModel(part), onBoard(anchors.m2[i]!)));
 
   if (psu) addPart(psu, psuModel(psu), layout.psu);
 
@@ -122,9 +144,34 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
     );
   }
 
+  const card = gpu ? addPart(gpu, gpuModel(gpu), onBoard(anchors.gpu)) : null;
+
+  // Ragt heraus, was laut Daten passt, taugt das Modell nicht für dieses Gehäuse. Was laut Daten nicht passt,
+  // soll man dagegen herausragen sehen. Unbekannte Grenzen zählen als passend.
+  if (pcCase && casing) {
+    const { boardForms, maxGpuLengthMm, maxCoolerHeightMm, maxPsuLengthMm, psuForms, radiatorMounts } = pcCase.specs;
+    const within = (value: number | null | undefined, max: number | null) => max === null || (value ?? 0) <= max;
+    const fits: Partial<Record<Category, boolean>> = {
+      motherboard: !motherboard?.specs.formFactor || (boardForms?.includes(motherboard.specs.formFactor) ?? true),
+      gpu: within(gpu?.dimensions.lengthMm, maxGpuLengthMm),
+      cooler:
+        cooler?.specs.kind === "aio"
+          ? radiatorMounts === null || radiatorAt !== null
+          : within(cooler?.specs.heightMm, maxCoolerHeightMm),
+      psu:
+        within(psu?.dimensions.lengthMm, maxPsuLengthMm) &&
+        (!psu?.specs.formFactor || (psuForms?.includes(psu.specs.formFactor) ?? true)),
+    };
+    const room = new Box3().setFromObject(casing).expandByScalar(MISDRAWN_MM);
+    const misdrawn = scene.children.some((child) => {
+      const category = (child.userData as PartData).category;
+      return fits[category] === true && !room.containsBox(new Box3().setFromObject(child));
+    });
+    if (misdrawn) return assemble(items, options, false);
+  }
+
   // Nach den Lüftern: Hochkant steht die Karte über denen am Boden, falls dort welche sitzen.
-  if (gpu) {
-    const card = addPart(gpu, gpuModel(gpu), onBoard(ATX.gpu));
+  if (card) {
     const mount = gpuVertical ? layout.verticalGpu : null;
     if (mount) {
       const lift = used.has("bottom:120") || used.has("bottom:140") ? FAN_DEPTH_MM : 0;
@@ -132,19 +179,22 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
       card.position.set(...upright);
       card.rotation.set(-Math.PI / 2, 0, 0);
       const bounds = new Box3().setFromObject(card);
-      if (tower && bounds.intersectsBox(new Box3().setFromObject(tower))) {
-        // Lieber liegend zeigen als in den Kühler gezeichnet.
-        card.position.set(...onBoard(ATX.gpu));
+      const inCooler = tower && bounds.intersectsBox(new Box3().setFromObject(tower));
+      const outside = casing && !new Box3().setFromObject(casing).expandByScalar(1).containsBox(bounds);
+      if (inCooler || outside) {
+        // Lieber liegend zeigen als in den Kühler oder durch die Wand gezeichnet.
+        card.position.set(...onBoard(anchors.gpu));
         card.rotation.set(0, 0, 0);
         scene.userData.stillFlat = "noRoom" satisfies StillFlat;
       } else {
-        add("case", viewer.riser, riserModel(upright, onBoard(ATX.gpu)), undefined, true);
+        if (pcCase && pcCase.specs.verticalGpu === null) notes.push("uprightGuess");
+        add("case", viewer.riser, riserModel(upright, onBoard(anchors.gpu)), undefined, true);
         // Lüfter hinten sitzen in Langlöchern: Ragt die Karte in einen, rückt er darüber.
         for (const fan of rearFans)
           fan.position.y += Math.max(0, bounds.max.y + 1 - new Box3().setFromObject(fan).min.y);
       }
     } else if (gpuVertical) {
-      scene.userData.stillFlat = (pcCase ? "noMount" : "noCase") satisfies StillFlat;
+      scene.userData.stillFlat = (pcCase ? "noMount" : chosen ? "noPreview" : "noCase") satisfies StillFlat;
     }
   }
   return scene;
@@ -152,15 +202,12 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
 
 /** Passt der Radiator nirgends, steht er oben, damit man das Problem sieht. */
 function radiatorMount(layout: CaseLayout, position: MountPosition | null): Mount {
-  return (
-    (position && layout.radiators[position]) ??
-    layout.radiators.top ??
-    Object.values(layout.radiators)[0] ??
-    NO_CASE.radiators.top!
-  );
+  return (position && layout.radiators[position]) ?? layout.radiators.top ?? Object.values(layout.radiators)[0] ?? layout.spare;
 }
 
 const TUBE_RADIUS = 6;
+/** So weit darf etwas über das Gehäuse ragen, bevor das Bild als falsch gilt. */
+const MISDRAWN_MM = 4;
 
 /**
  * Pumpe auf dem Prozessor, Radiator am Gehäuse und die beiden Schläuche dazwischen. Sitzt er vorne, reicht er samt

@@ -2,8 +2,8 @@
 
 import { SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { ActionBar } from "@/components/part/action-bar";
 import { AddToBuild } from "@/components/part/add-to-build";
 import { fitChecks } from "@/components/part/build-fit";
@@ -14,34 +14,39 @@ import { useSettings } from "@/components/settings";
 import { bestOffer } from "@/components/shared/offers";
 import { keySpecs, partName } from "@/components/shared/specs";
 import { CheckMessage } from "@/components/shared/status";
+import { useCatalog } from "@/components/use-catalog";
 import {
   catalogQuery,
-  facetsOf,
-  filterListings,
   NO_FILTERS,
   readCatalogState,
   SORT_KEYS,
-  sortListings,
   type CatalogState,
+  type Facets,
   type Listing,
   type SortKey,
 } from "@/domain/catalog";
-import { CATEGORIES, type BuildItem, type Catalog, type Category, type ListedOffer, type Part, type Shop } from "@/domain/types";
+import { CATEGORIES, type BuildItem, type Category, type ListedOffer, type Part, type Shop } from "@/domain/types";
 import { common } from "@/i18n/de";
 import { catalog as t } from "@/i18n/de/catalog";
 
-const hrefFor = (state: CatalogState) => {
-  const search = catalogQuery(state);
-  return search ? `/teile?${search}` : "/teile";
+const hrefFor = (state: CatalogState, page = 1) => {
+  const search = new URLSearchParams(catalogQuery(state));
+  if (page > 1) search.set("seite", String(page));
+  return search.size > 0 ? `/teile?${search}` : "/teile";
 };
 
 /**
  * Suche, Kategorie, Filter und Sortierung stehen in der Adresse, damit Links und «Zurück» funktionieren.
- * Beim Tippen wird die Adresse verzögert nachgeführt.
+ * Beim Tippen wird die Adresse verzögert nachgeführt, dann sucht der Server.
  */
 function useCatalogState() {
   const params = useSearchParams();
-  const urlSearch = params.toString();
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  // Die Seitenzahl gehört nicht zur Suche: Jede Änderung beginnt wieder auf der ersten Seite.
+  const search = new URLSearchParams(params);
+  search.delete("seite");
+  const urlSearch = search.toString();
   const [state, setState] = useState(() => readCatalogState(params));
   const [seen, setSeen] = useState(urlSearch);
   const [written, setWritten] = useState(urlSearch);
@@ -58,20 +63,24 @@ function useCatalogState() {
 
   const cancel = () => clearTimeout(timer.current);
 
+  useEffect(() => {
+    window.addEventListener("popstate", cancel);
+    return () => window.removeEventListener("popstate", cancel);
+  }, []);
+
   function update(change: Partial<CatalogState>) {
     const next = { ...state, ...change };
     setState(next);
     cancel();
-    const from = window.location.href;
     timer.current = setTimeout(() => {
       // Wer inzwischen woanders ist, behält diese Adresse.
-      if (window.location.href !== from) return;
+      if (window.location.pathname !== "/teile") return;
       setWritten(catalogQuery(next));
-      window.history.replaceState(null, "", hrefFor(next));
-    }, 200);
+      startTransition(() => router.replace(hrefFor(next), { scroll: false }));
+    }, 250);
   }
 
-  return { state, update, cancel };
+  return { state, update, cancel, pending };
 }
 
 interface RowProps {
@@ -110,24 +119,41 @@ function PartRow({ row: { part, offer }, parts, items, shops }: RowProps) {
   );
 }
 
-type Props = Omit<Catalog, "entries"> & { entries: { part: Part; offers: ListedOffer[] }[] };
+function PageLink({ href, label, onClick }: { href: string | null; label: string; onClick: () => void }) {
+  return href ? (
+    <Link href={href} prefetch={false} onClick={onClick} className="btn">
+      {label}
+    </Link>
+  ) : (
+    <span aria-disabled className="btn opacity-40">
+      {label}
+    </span>
+  );
+}
 
-export function CatalogView({ entries, shops }: Props) {
-  const { state, update, cancel } = useCatalogState();
-  const { items } = useSettings();
+interface Props {
+  /** Die Teile dieser Seite, Suche, Filter und Sortierung schon angewandt. */
+  rows: { part: Part; offers: ListedOffer[] }[];
+  total: number;
+  page: number;
+  pages: number;
+  facets: Facets;
+  /** Treffer in anderen Kategorien, wenn die gewählte nichts hat. */
+  elsewhere: number;
+  shops: Shop[];
+}
+
+export function CatalogView({ rows, total, page, pages, facets, elsewhere, shops }: Props) {
+  const { state, update, cancel, pending } = useCatalogState();
+  const { items, compare } = useSettings();
   const filterId = useId();
   const results = useRef<HTMLElement>(null);
   const { query, category, filters, sort } = state;
 
-  const parts = new Map(entries.map(({ part }) => [part.slug, part]));
-  const all: Listing[] = entries.map(({ part, offers }) => ({ part, offer: bestOffer(offers) }));
-  const inCategory = all.filter(({ part }) => !category || part.category === category);
-  const facets = facetsOf(category, inCategory.map(({ part }) => part));
-  const visible = sortListings(filterListings(inCategory, query, filters), sort);
-  const elsewhere =
-    category && query && visible.length === 0
-      ? filterListings(all, query, NO_FILTERS).filter(({ part }) => part.category !== category).length
-      : 0;
+  // Teile aus Build und Vergleich stehen meist nicht auf dieser Seite.
+  const known = useCatalog({ slugs: [...new Set([...items.map((item) => item.slug), ...compare])] });
+  const parts = new Map([...known.entries.map(({ part }) => [part.slug, part] as const), ...rows.map(({ part }) => [part.slug, part] as const)]);
+  const visible: Listing[] = rows.map(({ part, offers }) => ({ part, offer: bestOffer(offers) }));
   const activeFilters = Object.values(filters).filter((value) => value !== null).length;
   const title = category ? t.categoryPlurals[category] : t.title;
 
@@ -193,7 +219,7 @@ export function CatalogView({ entries, shops }: Props) {
               {t.resetFilters}
             </button>
             <button type="button" popoverTarget={filterId} popoverTargetAction="hide" className="btn btn-primary lg:hidden">
-              {t.showResults(visible.length)}
+              {t.showResults(total)}
             </button>
           </div>
         </div>
@@ -226,7 +252,7 @@ export function CatalogView({ entries, shops }: Props) {
             </button>
             {/* Auf dem Handy unter Filter und Sortierung, sonst bricht die Zeile um. */}
             <p role="status" className="order-1 w-full text-sm text-ink-2 sm:order-none sm:w-auto">
-              {t.results(visible.length)}
+              {t.results(total)}
             </p>
             <label className="ml-auto flex items-center gap-2 text-sm text-ink-2">
               <span className="sr-only sm:not-sr-only">{t.sort}</span>
@@ -239,15 +265,24 @@ export function CatalogView({ entries, shops }: Props) {
               </select>
             </label>
           </div>
-          {visible.length > 0 ? (
-            <ul className="mt-2 divide-y divide-line border-t border-line">
-              {visible.map((row) => (
-                <PartRow key={row.part.slug} row={row} parts={parts} items={items} shops={shops} />
-              ))}
-            </ul>
+          {total > 0 ? (
+            <>
+              <ul className={`mt-2 divide-y divide-line border-t border-line ${pending ? "opacity-60" : ""}`} aria-busy={pending}>
+                {visible.map((row) => (
+                  <PartRow key={row.part.slug} row={row} parts={parts} items={known.loading ? [] : items} shops={shops} />
+                ))}
+              </ul>
+              {pages > 1 && (
+                <nav aria-label={t.pagesLabel} className="flex items-center justify-between gap-4 border-t border-line pt-4">
+                  <PageLink href={page > 1 ? hrefFor(state, page - 1) : null} onClick={cancel} label={t.previous} />
+                  <p className="text-sm text-ink-2">{t.pageOf(page, pages)}</p>
+                  <PageLink href={page < pages ? hrefFor(state, page + 1) : null} onClick={cancel} label={t.next} />
+                </nav>
+              )}
+            </>
           ) : (
             <div className="mt-2 space-y-3 border-t border-line pt-4 text-sm text-ink-2">
-              <p>{inCategory.length === 0 ? t.noParts : t.noResults}</p>
+              <p>{query || activeFilters > 0 ? t.noResults : t.noParts}</p>
               {(query || activeFilters > 0) && (
                 <button
                   type="button"

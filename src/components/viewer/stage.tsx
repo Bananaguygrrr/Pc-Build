@@ -76,6 +76,7 @@ export function Stage({ lines, gpuVertical, problems, label, children }: Props) 
   }, [caseHidden, three]);
 
   const stillFlat = scene?.userData.stillFlat as Runtime.StillFlat | undefined;
+  const sceneNotes = (scene?.userData.notes ?? []) as Runtime.SceneNote[];
   const note = lost ? text.lost : support === "unsupported" ? text.unsupported : flat ? text.slow : null;
 
   return (
@@ -107,6 +108,11 @@ export function Stage({ lines, gpuVertical, problems, label, children }: Props) 
 
       {/* Über dem Bild, sonst sieht man auf dem Handy nach dem Tippen nicht, warum die Karte liegen bleibt. */}
       {stillFlat && <p className="text-sm text-fair">{text.stillFlat[stillFlat]}</p>}
+      {sceneNotes.map((key) => (
+        <p key={key} className="text-sm text-ink-2">
+          {text.notes[key]}
+        </p>
+      ))}
 
       <div className="relative h-[60svh] min-h-80 overflow-hidden rounded-panel border border-line bg-surface lg:h-[72svh]">
         {failed ? (

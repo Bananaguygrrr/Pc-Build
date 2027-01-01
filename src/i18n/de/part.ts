@@ -91,6 +91,8 @@ export const part = {
   unconfirmedHint: "Mit «nicht bestätigt» markierte Werte waren dort nicht zu finden.",
   unverified: "Nicht geprüft",
   unverifiedText: "Masse und technische Daten sind nicht mit Angaben des Herstellers abgeglichen. Prüfe sie vor dem Kauf.",
+  importedFrom: (name: string, day: string) => `Angaben aus ${name}, Stand ${day}, einer Datenbank, die jeder ergänzen kann.`,
+  importedRecord: "Eintrag in der Datenbank",
   eAtxUpTo: (mm: number) => `E-ATX nur bis ${mm} mm Breite`,
   radiatorsWithExtraBracket: (sizes: number[]) => `${sizes.join(", ")} mm nur mit zusätzlicher Halterung`,
   coolerWithSideBracket: (mm: number) => `${mm} mm mit seitlicher Lüfterhalterung`,
@@ -98,7 +100,7 @@ export const part = {
   topRadiatorMax: (mm: number) => `oben samt Lüftern höchstens ${mm} mm dick`,
   radiatorWithFans: (mm: number) => `samt Lüftern ${mm} mm dick`,
   verticalGpuSlots: (slots: number) => `bis ${slots} Steckplätze`,
-  verticalModes: { "built-in": "ja", kit: "mit Zubehör", none: "nein" },
+  verticalModes: { "built-in": "ja", kit: "mit Zubehör", slots: "Plätze vorhanden", none: "nein" },
   /** Ein Platz nimmt eine der Grössen auf: «3 × 120 oder 2 × 140 mm». */
   or: " oder ",
   unknown: "unbekannt",

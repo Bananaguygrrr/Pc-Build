@@ -173,6 +173,8 @@ export const compatText = {
 
   verticalOk: "Das Gehäuse nimmt die Grafikkarte auch hochkant auf.",
   verticalNeedsKit: "Für den Einbau hochkant brauchst du eine Riser-Halterung, sie liegt dem Gehäuse nicht bei.",
+  verticalHasSlots:
+    "Das Gehäuse hat Plätze für den Einbau hochkant. Ob eine Riser-Halterung beiliegt, ist nicht erfasst.",
   verticalTooThick: (slots: number, max: number) =>
     `Die Grafikkarte belegt ${slots} Steckplätze, hochkant sind höchstens ${max} vorgesehen.`,
   verticalAirCooler:

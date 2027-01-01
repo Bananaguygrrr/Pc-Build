@@ -2,7 +2,7 @@
 
 PC zusammenstellen, Passform prüfen und Preise bei Schweizer Shops vergleichen, ohne Konto.
 
-**Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. Der Preisverlauf ist ein Beispiel, technische Daten erst bei 34 von 41 Teilen mit dem Hersteller abgeglichen.** Die Seite sagt das im Banner, beim Teil und auf `/methodik`. Vor einem öffentlichen Start muss der Verlauf ersetzt und müssen die übrigen Teile geprüft werden.
+**Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. Der Preisverlauf ist ein Beispiel. Preise und abgeglichene technische Daten gibt es nur für die 41 eigenen Teile (34 davon mit dem Hersteller abgeglichen); rund 19 600 weitere kommen ungeprüft und ohne Preis aus BuildCores OpenDB.** Die Seite sagt das im Banner, beim Teil und auf `/methodik`. Vor einem öffentlichen Start muss der Verlauf ersetzt und müssen die übrigen eigenen Teile geprüft werden.
 
 ## Was die Seite kann
 
@@ -49,9 +49,13 @@ npm test
 
 ## Daten
 
+### Teile aus BuildCores OpenDB
+
+`data/opendb/` enthält rund 19 600 Teile aus [BuildCores OpenDB](https://github.com/buildcores/buildcores-open-db) unter ODC-By 1.0, Stand 5. Oktober 2026. Herkunft, Filter und Lizenz stehen in `data/opendb/README.md`. Die Quellenangabe auf `/methodik` und in der Fusszeile muss bleiben. Der Server lädt die Dateien erst beim ersten Bedarf. Die Teileauswahl im Builder holt die Treffer in Schritten über `/api/search`, der Katalog sucht beim Rendern der Seite.
+
 ### Beispielpreise
 
-Der Katalog hat 41 Teile. Neun davon kamen für die 3D-Ansicht dazu und haben keine Preise.
+41 Teile sind selbst gepflegt. Neun davon kamen für die 3D-Ansicht dazu und haben keine Preise.
 
 `data/18-beispielpreise.csv` enthält 32 Teile bei Galaxus, Digitec, Brack, MediaMarkt und Interdiscount: Preis, Versand, Lieferbarkeit, Produktlink und Marktplatzhändler. Daraus entstehen 137 Angebote. Zeilen mit «nicht gelistet», «unbekannt» oder «nicht separat» (Microspot leitet auf Interdiscount) ergeben kein Angebot. Nach Änderungen an der CSV:
 
@@ -84,7 +88,7 @@ Noch ist keine angebunden, und Shops werden nicht ausgelesen. Datenbank und Impo
 
 | Ordner | Inhalt |
 | --- | --- |
-| `src/app` | Seiten und API-Routen (`/api/catalog`) |
+| `src/app` | Seiten und API-Routen (`/api/catalog`, `/api/search`) |
 | `src/components` | Oberfläche, getrennt nach Builder, Teil, Layout |
 | `src/domain` | Preisampel, Build-Summen, Kompatibilität, Katalogsuche, Tauschvorschläge, Teilen und Export |
 | `src/viewer3d` | 3D-Modelle, Zusammenbau und Seitenansicht |

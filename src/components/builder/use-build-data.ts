@@ -5,7 +5,7 @@ import { useCatalog } from "@/components/use-catalog";
 import { calculateBuild } from "@/domain/build-totals";
 import { checkCompatibility } from "@/domain/compatibility";
 import { cheaperSwaps, fixSwaps } from "@/domain/swaps";
-import type { BuildItem, CatalogEntry, Category, Part, Shop, SwapSuggestion } from "@/domain/types";
+import type { BuildItem, CatalogEntry, Part, Shop, SwapSuggestion } from "@/domain/types";
 import { withParts } from "./items";
 import { builderView, isProblem, missingReason, solutionCategory, swapCategories } from "./view";
 
@@ -14,14 +14,12 @@ const partsOf = (entries: CatalogEntry[]) => new Map<string, Part>(entries.map((
 interface Options {
   shops: Shop[];
   shared: BuildItem[] | null;
-  /** Kategorie der offenen Teileauswahl. */
-  picking: Category | null;
   /** Gewählte Kaufvariante; ihr gelten auch die Tauschvorschläge. */
   variantId: string | null;
 }
 
 /** Gespeicherter Build mit nachgeladenen Teilen, Prüfungen, Preisen und Tauschvorschlägen. */
-export function useBuildData({ shops, shared, picking, variantId }: Options) {
+export function useBuildData({ shops, shared, variantId }: Options) {
   const settings = useSettings();
   const hydrated = useHydrated();
   const { favorite, gpuVertical } = settings;
@@ -39,14 +37,13 @@ export function useBuildData({ shops, shared, picking, variantId }: Options) {
   );
   const problems = checks.filter(isProblem);
 
-  // Danach die Kategorien für Tauschvorschläge, die der Teileauswahl erst beim Öffnen.
+  // Danach die Kategorien für Tauschvorschläge.
   const compared = useCatalog({ categories: ready ? swapCategories(items, buildParts, problems) : [] });
-  const picked = useCatalog({ categories: picking ? [picking] : [] });
 
   const entries = useMemo(() => {
-    const all = [...build.entries, ...compared.entries, ...picked.entries];
+    const all = [...build.entries, ...compared.entries];
     return [...new Map(all.map((entry) => [entry.part.slug, entry])).values()];
-  }, [build.entries, compared.entries, picked.entries]);
+  }, [build.entries, compared.entries]);
   const parts = useMemo(() => partsOf(entries), [entries]);
   const bySlug = useMemo(() => new Map(entries.map((entry) => [entry.part.slug, entry])), [entries]);
   const prices = useMemo(() => {
@@ -84,7 +81,6 @@ export function useBuildData({ shops, shared, picking, variantId }: Options) {
     }),
     build,
     compared,
-    picked,
     items,
     chosenParts,
     filledCategories,

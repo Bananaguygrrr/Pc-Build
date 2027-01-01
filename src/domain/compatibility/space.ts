@@ -363,9 +363,9 @@ function verticalGpu({ gpu, case: pcCase, cooler, gpuVertical }: Build): CheckRe
     ];
   }
   const mount =
-    mode === "kit"
-      ? result("gpu-vertical", "info", categories, text.verticalNeedsKit)
-      : result("gpu-vertical", "compatible", categories, text.verticalOk);
+    mode === "built-in"
+      ? result("gpu-vertical", "compatible", categories, text.verticalOk)
+      : result("gpu-vertical", "info", categories, mode === "kit" ? text.verticalNeedsKit : text.verticalHasSlots);
   // Wo die Halterung genau sitzt, nennt kein Datenblatt. Neben einem Turmkühler bleibt darum ein Vorbehalt.
   return cooler?.specs.kind === "air"
     ? [mount, result("gpu-vertical-cooler", "info", ["gpu", "cooler"], text.verticalAirCooler)]

@@ -109,8 +109,8 @@ export const specSchemas = {
     fanMounts: z.partialRecord(position, z.partialRecord(fanSize, count)).nullable(),
     /** Ab Werk eingebaute Lüfter. Leer = keine. */
     includedFans: z.array(z.strictObject({ position, sizeMm: count, count })).nullable(),
-    /** Grafikkarte hochkant: ab Werk, mit Zubehör oder gar nicht. */
-    verticalGpu: z.enum(["built-in", "kit", "none"]).nullable(),
+    /** Grafikkarte hochkant: ab Werk, mit Zubehör, Plätze da (Halterung nicht erfasst) oder gar nicht. */
+    verticalGpu: z.enum(["built-in", "kit", "slots", "none"]).nullable(),
     /** Nur wenn der Hersteller es nennt: Steckplätze, die eine hochkant montierte Karte höchstens belegt. */
     maxVerticalGpuSlots: z.number().positive().optional(),
     driveBays25: int,

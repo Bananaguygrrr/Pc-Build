@@ -3,7 +3,8 @@ import { VERSION, VERTICAL } from "./share";
 import type { BuildItem } from "./types";
 
 // Eigenes Modul, damit die Prüfbibliothek nur auf dem Server liegt.
-const MAX_LENGTH = 1000;
+/** Reicht für 16 Teile mit den längsten Slugs (80 Zeichen) samt Mengen. */
+const MAX_LENGTH = 1500;
 const MAX_ITEMS = 16;
 const MAX_QUANTITY = 16;
 

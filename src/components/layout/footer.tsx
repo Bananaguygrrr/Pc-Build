@@ -15,6 +15,7 @@ export function Footer() {
         <div className="flex max-w-xl flex-col gap-2">
           <p>{layout.affiliateNotice}</p>
           <p>{layout.priceNotice}</p>
+          <p>{layout.dataNotice}</p>
         </div>
         <nav aria-label={layout.footerNavLabel}>
           <ul className="flex flex-wrap gap-x-6">

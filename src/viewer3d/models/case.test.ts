@@ -79,7 +79,8 @@ describe.each([...cases, unknown].map((part) => [part.slug, part] as const))("%s
   });
 
   it("sieht die hochkante Karte nur vor, wenn das Gehäuse sie nimmt", () => {
-    expect(layout.verticalGpu !== null).toBe(["built-in", "kit"].includes(part.specs.verticalGpu ?? "none"));
+    // Ohne Angabe gibt es die Lage trotzdem: Das Bild zeigt sie und sagt, dass es offen ist.
+    expect(layout.verticalGpu !== null).toBe(part.specs.verticalGpu !== "none");
   });
 
   it("bläst hinten und oben hinaus, sonst hinein", () => {

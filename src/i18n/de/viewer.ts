@@ -15,14 +15,23 @@ export const viewer = {
   hideCase: "Gehäuse ausblenden",
   gpuVertical: "Grafikkarte hochkant",
   stillFlat: {
-    noMount: "Für dieses Gehäuse ist keine Halterung für hochkant erfasst, darum liegt die Grafikkarte.",
+    noMount: "Dieses Gehäuse sieht keinen Einbau hochkant vor, darum liegt die Grafikkarte.",
     noCase: "Wähle ein Gehäuse, dann steht die Grafikkarte hochkant.",
+    noPreview: "Ohne Bild vom Gehäuse bleibt die Grafikkarte liegend.",
     noRoom:
-      "Im Bild wäre hochkant kein Platz zwischen Kühler und Lüftern unten, darum liegt die Grafikkarte. Ob es in deinem Gehäuse passt, geben die Hersteller nicht an.",
+      "Im Bild wäre hochkant kein Platz, darum liegt die Grafikkarte. Ob es in deinem Gehäuse passt, geben die Hersteller nicht an.",
+  },
+  notes: {
+    caseNotShown:
+      "Dieses Gehäuse ist kleiner oder anders gebaut, als das Bild darstellen kann. Darum liegen die Teile offen da.",
+    caseNoSize: "Für dieses Gehäuse sind keine Aussenmasse erfasst, das Bild zeigt ein übliches Tower-Gehäuse.",
+    noFanMounts: "Für dieses Gehäuse sind keine Lüfterplätze erfasst, darum fehlen die gewählten Lüfter im Bild.",
+    radiatorGuess: "Für dieses Gehäuse sind keine Radiatorplätze erfasst, das Bild zeigt den Radiator oben.",
+    uprightGuess: "Ob dieses Gehäuse die Grafikkarte hochkant aufnimmt, ist nicht erfasst. Das Bild zeigt, wie es aussähe.",
   },
   canvasLabel: (parts: string) => `3D-Modell mit ${parts}`,
   hint: "Ziehen dreht, Mausrad oder zwei Finger zoomen. Ein Klick auf ein Teil zeigt seinen Namen.",
-  estimated: "Aussenmasse aus den Teiledaten. Formen, Details und Einbauplätze sind vereinfacht.",
+  estimated: "Aussenmasse aus den Teiledaten, fehlende nach üblicher Bauform. Formen, Details und Einbauplätze sind vereinfacht.",
   unverified: "Masse nicht geprüft",
   guessed: (names: string) => `Mass fehlt, Grösse geschätzt: ${names}.`,
   sideViewLabel: "Seitenansicht des Builds",

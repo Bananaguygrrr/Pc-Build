@@ -140,8 +140,22 @@ describe("Testbuild in 3D", () => {
     expect(bounds(radiator).min.x - bounds(child(aio, "gpu")).min.x).toBeCloseTo(300, 0);
   });
 
+  it("zeigt die Karte hochkant und sagt, dass beim Gehäuse nichts dazu erfasst ist", () => {
+    const build = [line("fractal-design-north-charcoal-black"), line("sapphire-pulse-radeon-rx-9070-xt-16gb")];
+    const built = assemble(build, { gpuVertical: true });
+    expect(built.userData.stillFlat).toBeUndefined();
+    expect(built.userData.notes).toEqual(["uprightGuess"]);
+    expect(built.children.some((child) => child.userData.label === viewer.riser)).toBe(true);
+  });
+
+  it("legt die Karte hin, wenn das Gehäuse keinen Einbau hochkant vorsieht", () => {
+    const north = line("fractal-design-north-charcoal-black");
+    const closed = { ...north, part: { ...north.part, specs: { ...north.part.specs, verticalGpu: "none" as const } } };
+    const built = assemble([closed as typeof north, line("sapphire-pulse-radeon-rx-9070-xt-16gb")], { gpuVertical: true });
+    expect(built.userData.stillFlat).toBe("noMount");
+  });
+
   it.each([
-    ["fractal-design-north-charcoal-black", "be-quiet-silent-loop-3-360mm", "noMount"],
     ["nzxt-h5-flow-schwarz", "be-quiet-dark-rock-pro-6", "noRoom"],
     ["nzxt-h5-flow-schwarz", "be-quiet-silent-loop-3-360mm", undefined],
     [null, "be-quiet-silent-loop-3-360mm", "noCase"],

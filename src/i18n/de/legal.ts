@@ -5,6 +5,7 @@ import {
   ratingThresholds as t,
   SWAP_MIN_SAVING_RAPPEN,
 } from "@/config/pricing";
+import { OPENDB } from "@/config/opendb";
 import { site } from "@/config/site";
 import { formatChf, formatDay } from "@/i18n/format";
 
@@ -139,9 +140,14 @@ export const legal = {
     data: [
       "Preise, Versandkosten, Lieferbarkeit und Produktlinks sind eine Momentaufnahme: eine einmalige Erhebung auf den Produktseiten der Shops vom 30.12.2026. Sie werden nicht nachgeführt, ein Preis kann inzwischen anders sein.",
       `Der Preisverlauf ist simuliert, denn die Erhebung enthält keinen. Preisampel und Verlaufswerte zeigen deshalb nur, wie die Bewertung funktioniert. Sie beziehen sich auf den ${formatDay(DEMO_NOW.toISOString())} als festen Zeitpunkt.`,
-      "Bei Teilen mit «Geprüft mit Herstellerangaben» stammen Masse und technische Daten aus Datenblättern und Produktseiten der Hersteller, abgeglichen Ende 2026 und Anfang 2027. Link und Datum stehen beim Teil, und was dort nicht zu finden war, ist als «nicht bestätigt» markiert. Alle anderen Angaben sind ungeprüfte Beispiele.",
+      "Bei Teilen mit «Geprüft mit Herstellerangaben» stammen Masse und technische Daten aus Datenblättern und Produktseiten der Hersteller, abgeglichen Ende 2026 und Anfang 2027. Link und Datum stehen beim Teil, und was dort nicht zu finden war, ist als «nicht bestätigt» markiert. Alle anderen Angaben sind ungeprüft.",
+      `Die meisten Teile stammen aus ${OPENDB.name}, Stand ${formatDay(OPENDB.date)}. Übernommen sind Teile für die Sockel AM4, AM5, LGA1200, LGA1700 und LGA1851, Arbeitsspeicher DDR4 und DDR5, Grafikkarten ab GeForce RTX 30, Radeon RX 6000 und Intel Arc, SSDs ab 200 GB, Netzteile ab 300 W, Gehäuse mit angegebenen Aussenmassen und einzelne Lüfter mit 120 oder 140 mm. Preise gibt es für sie nicht, und was fehlt, bleibt «unbekannt».`,
       "«Pixelgipfel (Demo)» ist ein erfundener Shop. An ihm ist gezeigt, wie ein auffälliger Rabatt erkannt wird.",
     ],
+    creditTitle: "Lizenz der Teiledaten",
+    credit: `Enthält Informationen aus ${OPENDB.name}, die unter der ODC Attribution License (${OPENDB.license}) bereitgestellt werden.`,
+    creditSource: "Stand der Datenbank auf GitHub",
+    creditLicense: "Lizenztext",
     sourcesTitle: "Neue Preisquellen",
     sources: [
       "Weitere Preise kommen nur aus Quellen, die das erlauben, etwa aus einem Händler-Feed oder einer Partnerschaft. Shops werden nicht ausgelesen. Zurzeit ist keine solche Quelle angebunden.",

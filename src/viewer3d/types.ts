@@ -70,6 +70,25 @@ export const ATX: BoardAnchors = {
   ],
 };
 
+/** Mini-ITX misst 170 × 170 mm: zwei Riegel näher am Prozessor, Steckplatz ganz unten. */
+const ITX: BoardAnchors = {
+  cpu: ATX.cpu,
+  ram: [
+    [141.5, -90, PCB_MM],
+    [152, -90, PCB_MM],
+  ],
+  gpu: [0, -160, PCB_MM],
+  m2: [[40, -144, PCB_MM]],
+};
+
+/** Normmasse, wenn die Quelle keine nennt. Breite nach vorne, Länge nach unten. */
+export const BOARDS = {
+  "E-ATX": { width: 277, length: 305, anchors: ATX },
+  ATX: { width: 244, length: 305, anchors: ATX },
+  mATX: { width: 244, length: 244, anchors: { ...ATX, m2: ATX.m2.slice(0, 2) } },
+  ITX: { width: 170, length: 170, anchors: ITX },
+};
+
 export interface CaseLayout {
   /** Ursprung des Mainboards in Weltkoordinaten. */
   board: Vec3;
@@ -78,7 +97,9 @@ export interface CaseLayout {
   fans: Partial<Record<import("@/domain/specs").MountPosition, Partial<Record<120 | 140, Mount[]>>>>;
   /** Aussenfläche eines Radiators je Einbauplatz, Drehung wie beim Radiator-Ursprung beschrieben. */
   radiators: Partial<Record<import("@/domain/specs").MountPosition, Mount>>;
-  /** Ursprung der hochkant gestellten Grafikkarte. `null`, wenn das Gehäuse das nicht vorsieht. */
+  /** Wohin ein Radiator kommt, wenn das Gehäuse keinen Platz dafür nennt. */
+  spare: Mount;
+  /** Ursprung der hochkant gestellten Grafikkarte. `null`, wenn das Gehäuse das ausschliesst. */
   verticalGpu: Vec3 | null;
   /** Oberkante von Boden oder Netzteilabdeckung. Tiefer kann die hochkante Karte nicht. */
   floor: number;

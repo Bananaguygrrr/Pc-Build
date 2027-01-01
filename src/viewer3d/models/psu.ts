@@ -6,8 +6,12 @@ import { box, boxGeometry, cylinderGeometry, group, mesh, panelGeometry, repeate
 import type { Vec3 } from "../types";
 import { fanRotors } from "./gpu";
 
-/** ATX-Nennmasse. Die Länge ist frei, 140 mm ist das Grundmass. */
-const NOMINAL = { length: 140, width: 150, height: 86 };
+/** Nennmasse je Bauform. Die Länge ist frei, hier steht das Grundmass. */
+const NOMINAL = {
+  ATX: { length: 140, width: 150, height: 86 },
+  SFX: { length: 100, width: 125, height: 63.5 },
+  "SFX-L": { length: 130, width: 125, height: 63.5 },
+};
 /** Höhe der unteren Schale mit dem Lüfter. */
 const TRAY_MM = 28;
 /** Ebene der Rückwand. Anschluss und Schalter stehen bis x = 0 vor. */
@@ -37,8 +41,11 @@ function grille(radius: number, x: number): Object3D[] {
 /** Rückseite: Kaltgerätebuchse, Wippschalter, Wabenlöcher und Befestigungsschrauben. */
 function rear(width: number, height: number): Object3D[] {
   const socket = { y: height - 30, z: width / 2 - 36 };
-  const toggle = { y: height - 62, z: socket.z };
-  const free = (y: number, z: number) => Math.abs(z - socket.z) > 22 || y < toggle.y - 13;
+  // Bei flachen SFX-Netzteilen sitzt der Schalter neben der Buchse statt darunter.
+  const low = height < 80;
+  const toggle = low ? { y: socket.y, z: socket.z - 32 } : { y: height - 62, z: socket.z };
+  const free = (y: number, z: number) =>
+    (Math.abs(z - socket.z) > 22 || y < toggle.y - 13) && !(low && Math.abs(z - toggle.z) < 12);
   const holes = spread(Math.floor((height - 22) / 6.2), 6.2, height / 2).flatMap((y, row) =>
     spread(Math.floor((width - 26) / 7.2), 7.2, row % 2 ? 1.8 : -1.8)
       .filter((z) => free(y, z))
@@ -91,9 +98,10 @@ function socketRow(sockets: Socket[], x: number, y: number): Object3D[] {
 }
 
 export function psuModel(part: PartOf<"psu">): Group {
-  const length = part.dimensions.lengthMm ?? NOMINAL.length;
-  const width = part.dimensions.widthMm ?? NOMINAL.width;
-  const height = part.dimensions.heightMm ?? NOMINAL.height;
+  const nominal = NOMINAL[part.specs.formFactor ?? "ATX"];
+  const length = part.dimensions.lengthMm ?? nominal.length;
+  const width = part.dimensions.widthMm ?? nominal.width;
+  const height = part.dimensions.heightMm ?? nominal.height;
   const body = material("body", part.color);
   const middle = length / 2;
   const opening = Math.min(length, width) / 2 - 8;
@@ -103,8 +111,8 @@ export function psuModel(part: PartOf<"psu">): Group {
   const rows: Socket[][] = [
     // Mainboard (10 + 18 Pins) und 12V-2x6
     [{ columns: 5, pitch: 4.2 }, { columns: 9, pitch: 4.2 }, ...Array.from({ length: part.specs.pcie12v2x6 ?? 0 }, () => ({ columns: 6, pitch: 3 }))],
-    // PCIe nach Datenblatt, dazu zwei für den Prozessor
-    Array.from({ length: (part.specs.pcie8Pin ?? 0) + 2 }, () => eightPin),
+    // PCIe nach Datenblatt, dazu zwei für den Prozessor. Auf schmalen Netzteilen nur so viele, wie nebeneinander passen.
+    Array.from({ length: Math.min((part.specs.pcie8Pin ?? 0) + 2, Math.floor((width - 2.5) / 22.3)) }, () => eightPin),
     // Laufwerke
     Array.from({ length: 4 }, () => ({ columns: 3, pitch: 4.2 })),
   ];

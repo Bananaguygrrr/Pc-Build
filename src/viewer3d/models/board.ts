@@ -1,16 +1,11 @@
-/** Mainboard und Prozessor. Positionen ohne Datenblattangabe sind nominal und passen zu den Ankern in `ATX`. */
+/** Mainboard und Prozessor. Positionen ohne Datenblattangabe sind nominal und passen zu den Ankern in `BOARDS`. */
 import { ExtrudeGeometry, Shape, type Group, type InstancedMesh, type Material, type Object3D } from "three";
 import type { PartOf } from "@/domain/types";
 import { material } from "../materials";
 import { box, boxGeometry, cylinder, cylinderGeometry, group, mesh, repeated, rounded, span } from "../shapes";
-import { ATX, CPU_TOP_MM, PCB_MM, type Vec3 } from "../types";
-
-const ATX_WIDTH_MM = 244;
-const ATX_LENGTH_MM = 305;
+import { ATX, BOARDS, CPU_TOP_MM, PCB_MM, type Vec3 } from "../types";
 
 const DIMM_SLOT: Vec3 = [6.8, 143, 8];
-/** Der x16-Steckplatz liegt unter der Platine der Grafikkarte, etwas unterhalb ihrer Oberkante. */
-const PCIE_Y = ATX.gpu[1] - 4.3;
 const PCIE_X = 44;
 /** Etwas niedriger als echt, damit das Gehäuse der Grafikkarte darüber Platz hat. */
 const PCIE_HEIGHT_MM = 8.8;
@@ -126,9 +121,9 @@ function cpuSocket(socket: string | null): Group {
   return result;
 }
 
-function ramSlots(): Object3D[] {
+function ramSlots(anchors: Vec3[]): Object3D[] {
   const [width, length, height] = DIMM_SLOT;
-  const at = (dy: number, z: number) => ATX.ram.map(([x, y]): Vec3 => [x, y + dy, PCB_MM + z]);
+  const at = (dy: number, z: number) => anchors.map(([x, y]): Vec3 => [x, y + dy, PCB_MM + z]);
   return [
     repeated(boxGeometry(width, length, height), material("slot"), at(0, height / 2)),
     repeated(boxGeometry(1.8, length - 8, 0.2), material("rubber"), at(0, height)),
@@ -171,70 +166,91 @@ function powerConnector([x, y]: [number, number], pinsPerRow: number, axis: "x" 
   return [box(size, [x, y, PCB_MM + 6], material("slot")), repeated(boxGeometry(3.2, 3.2, 0.3), material("rubber"), wells)];
 }
 
-function sata(ports: number, edge: number): Object3D[] {
+/** Anschlüsse am rechten Rand ab `top`, so viele wie bis zur Unterkante passen. */
+function sata(ports: number, edge: number, top: number, length: number): Object3D[] {
+  const count = Math.min(ports, Math.floor((length - 8 + top) / SATA_PITCH_MM) + 1);
   return [
-    repeated(boxGeometry(14, 14, 7.5), material("slot"), rowY(ports, edge - 7, -208, SATA_PITCH_MM, PCB_MM + 3.8)),
-    repeated(boxGeometry(0.4, 11, 3), material("rubber"), rowY(ports, edge, -208, SATA_PITCH_MM, PCB_MM + 3.8)),
+    repeated(boxGeometry(14, 14, 7.5), material("slot"), rowY(count, edge - 7, top, SATA_PITCH_MM, PCB_MM + 3.8)),
+    repeated(boxGeometry(0.4, 11, 3), material("rubber"), rowY(count, edge, top, SATA_PITCH_MM, PCB_MM + 3.8)),
   ];
 }
 
 /** Bleibt niedrig, weil die Grafikkarte darüber liegt. */
-function chipset(finish: Material): Object3D[] {
+function chipset(finish: Material, y: number): Object3D[] {
   return [
-    rounded([62, 66, 7], [192, -236, PCB_MM + 3.5], 1.5, finish),
-    repeated(boxGeometry(1.2, 58, 0.3), material("rubber"), rowX(4, 204, 4.5, -236, PCB_MM + 7)),
-    rounded([26, 58, 1.2], [180, -236, PCB_MM + 7.2], 0.5, material("darkMetal")),
+    rounded([62, 66, 7], [192, y, PCB_MM + 3.5], 1.5, finish),
+    repeated(boxGeometry(1.2, 58, 0.3), material("rubber"), rowX(4, 204, 4.5, y, PCB_MM + 7)),
+    rounded([26, 58, 1.2], [180, y, PCB_MM + 7.2], 0.5, material("darkMetal")),
   ];
 }
 
 /** Bohrungen nach ATX-Norm. */
 const MOUNTING_HOLES = [6.35, 163.8, 233.7].flatMap((x) => [-10.2, -165.1, -294.6].map((y): [number, number] => [x, y]));
 
-function smallParts(): Object3D[] {
+/** Kleinteile an ihren ATX-Plätzen. Was über eine kleinere Platine hinausstünde, fällt weg. */
+function smallParts(width: number, length: number): Object3D[] {
+  const inside = ([x, y]: number[]) => x! < width - 5 && y! > -(length - 5);
   const capacitors = [
     ...rowY(6, 153, -62, 9, 0),
     ...rowY(4, 16, -236, 9, 0),
     ...rowY(4, 26, -236, 9, 0),
     ...rowX(3, 212, 9, -176, 0),
-  ].map(([x, y]): [number, number] => [x, y]);
-  return [
-    standing(3, 7, capacitors, material("darkMetal")),
-    standing(3.4, 0.2, MOUNTING_HOLES, material("darkMetal")),
-    // Knopfzelle.
-    cylinder(10, 3.2, [125, -238, PCB_MM + 1.6], material("steel"), "z"),
-    // Audio-Chip, Netzwerk-Chip und Controller.
-    repeated(boxGeometry(8, 8, 1.2), material("chip"), [
-      [22, -216, PCB_MM + 0.6],
-      [30, -196, PCB_MM + 0.6],
-      [216, -150, PCB_MM + 0.6],
-    ]),
-    // Lüfteranschlüsse und Stiftleisten am Rand.
-    repeated(boxGeometry(10, 4, 6), material("slot"), [...rowX(2, 182, 15, -6, PCB_MM + 3), ...rowX(6, 30, 20, -299, PCB_MM + 3)]),
-    box([7, 16, 9], [236, -146, PCB_MM + 4.5], material("slot")),
+  ]
+    .filter(inside)
+    .map(([x, y]): [number, number] => [x, y]);
+  const chips: Vec3[] = [
+    [22, -216, PCB_MM + 0.6],
+    [30, -196, PCB_MM + 0.6],
+    [216, -150, PCB_MM + 0.6],
   ];
+  const parts: Object3D[] = [
+    standing(3, 7, capacitors, material("darkMetal")),
+    standing(3.4, 0.2, MOUNTING_HOLES.filter(inside), material("darkMetal")),
+    // Audio-Chip, Netzwerk-Chip und Controller.
+    repeated(boxGeometry(8, 8, 1.2), material("chip"), chips.filter(inside)),
+    // Lüfteranschlüsse am oberen Rand, Stiftleisten unten.
+    repeated(boxGeometry(10, 4, 6), material("slot"), [
+      ...rowX(2, 182, 15, -6, PCB_MM + 3),
+      ...rowX(6, 30, 20, 6 - length, PCB_MM + 3),
+    ].filter(inside)),
+  ];
+  // Knopfzelle und Anschluss am rechten Rand haben nur auf grösseren Platinen Platz.
+  if (inside([125, -238])) parts.push(cylinder(10, 3.2, [125, -238, PCB_MM + 1.6], material("steel"), "z"));
+  if (length > 200) parts.push(box([7, 16, 9], [width - 8, -146, PCB_MM + 4.5], material("slot")));
+  return parts;
 }
 
 export function boardModel(part: PartOf<"motherboard">): Group {
   const { specs, color, dimensions } = part;
-  const width = dimensions.widthMm ?? ATX_WIDTH_MM;
-  const length = dimensions.lengthMm ?? ATX_LENGTH_MM;
+  const form = specs.formFactor ?? "ATX";
+  const board = BOARDS[form];
+  const width = dimensions.widthMm ?? board.width;
+  const length = dimensions.lengthMm ?? board.length;
+  const { ram, gpu, m2 } = board.anchors;
   const finish = material("body", color);
   const plastic = material("slot");
+  // Der x16-Steckplatz liegt unter der Platine der Grafikkarte, etwas unterhalb ihrer Oberkante.
+  const slot = gpu[1] - 4.3;
+  const lower = [
+    [39, slot - 3 * PCIE_PITCH_MM],
+    [25, slot - 5 * PCIE_PITCH_MM],
+  ].filter(([, y]) => y! > -(length - 6));
   return group(
     span([0, 0, 0], [width, -length, PCB_MM], material("pcb")),
     ...rearIo(finish),
     ...vrm(finish),
     cpuSocket(specs.socket),
-    ...ramSlots(),
-    ...pcieSlot(92, PCIE_Y, material("steel")),
-    ...pcieSlot(39, PCIE_Y - 3 * PCIE_PITCH_MM, plastic),
-    ...pcieSlot(25, PCIE_Y - 5 * PCIE_PITCH_MM, plastic),
-    ...ATX.m2.slice(0, specs.m2Slots?.length ?? ATX.m2.length).flatMap(m2Slot),
+    ...ramSlots(ram),
+    ...pcieSlot(92, slot, material("steel")),
+    ...lower.flatMap(([size, y]) => pcieSlot(size!, y!, plastic)),
+    ...m2.slice(0, specs.m2Slots?.length ?? m2.length).flatMap(m2Slot),
     ...powerConnector([width - 7, -100], 12, "y"),
     ...powerConnector([49, -8], 4, "x"),
-    ...sata(specs.sataPorts ?? 4, width),
-    ...chipset(finish),
-    ...smallParts(),
+    // Auf ITX neben dem Speicher, sonst unten rechts.
+    ...sata(specs.sataPorts ?? 4, width, form === "ITX" ? -134 : -208, length),
+    // Auf ITX sitzt der Chipsatz unter der SSD.
+    ...(form === "ITX" ? [] : chipset(finish, form === "mATX" ? -206 : -236)),
+    ...smallParts(width, length),
   );
 }
 

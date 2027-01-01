@@ -1,3 +1,4 @@
+import { OPENDB } from "@/config/opendb";
 import { site } from "@/config/site";
 
 export const layout = {
@@ -16,6 +17,7 @@ export const layout = {
   affiliateNotice:
     "Zurzeit gibt es hier keine Affiliate-Links. Kommen später welche dazu, sind sie direkt am Link gekennzeichnet. Eine Provision ändert weder Sortierung noch Preisampel.",
   priceNotice: "Preise in CHF inkl. 8,1 % MWST, Versand separat. Gekauft wird beim jeweiligen Shop.",
+  dataNotice: `Teiledaten zum grossen Teil aus ${OPENDB.name} (${OPENDB.license}), Details unter Methodik.`,
   notFound: {
     title: "Seite nicht gefunden",
     text: "Unter dieser Adresse gibt es nichts. Vielleicht wurde der Link beim Kopieren abgeschnitten.",

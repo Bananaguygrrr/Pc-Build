@@ -17,7 +17,7 @@ export const catalog = {
   } satisfies Record<Category, string>,
   description: (what: string) =>
     `${what} suchen, filtern und vergleichen: Preise bei Schweizer Shops inklusive Versand, Preisampel und technische Daten.`,
-  intro: "Je Teil das günstigste lieferbare Angebot, inklusive Versand.",
+  intro: "Preise gibt es für ausgewählte Teile: je das günstigste lieferbare Angebot, inklusive Versand.",
   categoriesLabel: "Kategorien",
   allCategories: "Alle",
   search: "Suchen",
@@ -25,6 +25,11 @@ export const catalog = {
   loading: "Teile werden geladen",
   loadFailed: "Die Teile konnten nicht geladen werden.",
   retry: "Erneut versuchen",
+  showMore: "Mehr anzeigen",
+  previous: "Zurück",
+  next: "Weiter",
+  pageOf: (page: number, pages: number) => `Seite ${page} von ${pages}`,
+  pagesLabel: "Seiten",
 
   filters: "Filter",
   activeFilters: (count: number) => `Filter (${count})`,

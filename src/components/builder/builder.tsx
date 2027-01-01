@@ -52,7 +52,7 @@ export function Builder({ shops, starters, shared, sharedVertical }: Props) {
   const [open, setOpen] = useState<Category | null>(null);
   const [picker, setPicker] = useState<{ category: Category; replaces?: string } | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
-  const data = useBuildData({ shops, shared, picking: picker?.category ?? null, variantId });
+  const data = useBuildData({ shops, shared, variantId });
   const { settings, view, items, parts, buildParts, checks, prices } = data;
   const { change, notice } = useBuildUndo(settings.items);
 
@@ -332,16 +332,6 @@ export function Builder({ shops, starters, shared, sharedVertical }: Props) {
         <Picker
           category={picker.category}
           replaces={picker.replaces}
-          entries={
-            data.ready && !data.picked.loading && !data.picked.failed
-              ? data.entries.filter(({ part }) => part.category === picker.category)
-              : null
-          }
-          failed={data.build.failed || data.picked.failed}
-          onRetry={() => {
-            data.build.retry();
-            data.picked.retry();
-          }}
           items={items}
           parts={parts}
           shops={shops}

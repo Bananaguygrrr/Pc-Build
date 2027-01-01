@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TextList, TextPage, TextSection } from "@/components/layout/text-page";
 import { RatingLabel } from "@/components/shared/rating";
+import { OPENDB } from "@/config/opendb";
 import { legal } from "@/i18n/de/legal";
 
 const text = legal.methodology;
@@ -49,6 +50,17 @@ export default function MethodologyPage() {
         {paragraphs(text.swapNotes)}
       </TextSection>
       <TextSection title={text.dataTitle}>{paragraphs(text.data)}</TextSection>
+      <TextSection title={text.creditTitle}>
+        <p>{text.credit}</p>
+        <p className="flex flex-wrap gap-x-6">
+          <a href={`${OPENDB.repository}/tree/${OPENDB.commit}`} target="_blank" rel="noopener noreferrer" className="link">
+            {text.creditSource}
+          </a>
+          <a href={OPENDB.licenseUrl} target="_blank" rel="noopener noreferrer" className="link">
+            {text.creditLicense}
+          </a>
+        </p>
+      </TextSection>
       <TextSection title={text.sourcesTitle}>{paragraphs(text.sources)}</TextSection>
       <TextSection title={text.purchaseTitle}>{paragraphs(text.purchase)}</TextSection>
     </TextPage>

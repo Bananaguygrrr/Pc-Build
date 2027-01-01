@@ -37,6 +37,7 @@ const PUMPS: Record<string, Pump> = {
 
 /** Mitten von `count` gleichmässig verteilten Teilen der Dicke `thickness` zwischen `from` und `to`. */
 function evenly(from: number, to: number, thickness: number, count: number): number[] {
+  if (count < 2) return count === 1 ? [(from + to) / 2] : [];
   const step = (to - from - thickness) / (count - 1);
   return Array.from({ length: count }, (_, i) => from + thickness / 2 + i * step);
 }
@@ -58,10 +59,48 @@ function pipeGeometry([x, y]: [number, number], [toX, toY]: [number, number], ri
   return mergeGeometries([new TubeGeometry(bend, 12, PIPE_RADIUS, 10), straight]);
 }
 
+/** Darunter passt kein Turm mit stehendem Lüfter: Solche Kühler blasen von oben auf das Mainboard. */
+const TOP_FLOW_BELOW_MM = 125;
+
+function topFlowModel(part: Cooler, height: number): Group {
+  const low = height < 50;
+  const fanSize = low ? 92 : 120;
+  const fanDepth = low ? 15 : FAN_DEPTH_MM;
+  const length = part.dimensions.lengthMm ?? fanSize + 4;
+  const width = part.dimensions.widthMm ?? fanSize + 4;
+  const finTop = height - fanDepth - 1;
+  const finBottom = Math.max(10, Math.min(finTop - 12, 24));
+  const dark = part.color === "black";
+  const metal = material(dark ? "darkMetal" : "fins");
+  const pipe = material(dark ? "darkMetal" : "copper");
+
+  const cooler = group(
+    box([42, 42, 3], [0, 0, 1.5], material("copper")),
+    box([40, 40, 7], [0, 0, 6.5], metal),
+    repeated(
+      boxGeometry(length, width, 0.5),
+      metal,
+      evenly(finBottom, finTop, 0.5, Math.max(2, Math.round((finTop - finBottom) / 2.6))).map((z): Vec3 => [0, 0, z]),
+    ),
+  );
+  for (const x of [-14, 14]) {
+    cooler.add(cylinder(PIPE_RADIUS, width - 16, [x, 0, PIPE_Z], pipe, "y", 10));
+    for (const y of [8 - width / 2, width / 2 - 8])
+      cooler.add(cylinder(PIPE_RADIUS, finTop - PIPE_Z, [x, y, (finTop + PIPE_Z) / 2], pipe, "z", 10));
+  }
+  const fan = genericFan(fanSize, { lit: part.lighting === true, color: part.color });
+  fan.rotation.x = Math.PI / 2;
+  fan.scale.y = fanDepth / FAN_DEPTH_MM;
+  fan.position.set(0, 0, height - fanDepth / 2);
+  cooler.add(fan);
+  return cooler;
+}
+
 export function airCoolerModel(part: Cooler): Group {
+  const height = part.dimensions.heightMm ?? part.specs.heightMm ?? 160;
+  if (height < TOP_FLOW_BELOW_MM) return topFlowModel(part, height);
   const length = part.dimensions.lengthMm ?? 150;
   const width = part.dimensions.widthMm ?? 140;
-  const height = part.dimensions.heightMm ?? part.specs.heightMm ?? 160;
   const dark = part.color === "black";
   const dual = width >= 135 || length >= 140;
   const bottom = (part.specs.ramClearanceMm ?? 40) - CPU_TOP_MM;

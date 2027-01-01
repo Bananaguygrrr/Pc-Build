@@ -58,12 +58,17 @@ function wattageOf(part: Part): number | null {
   return part.category === "psu" ? part.specs.wattage : null;
 }
 
-const sortTokens = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .match(/\d+|\D/g) ?? [];
+/** Namen kommen beim Sortieren vieler Teile immer wieder, zerlegt wird jeder nur einmal. */
+const tokens = new Map<string, string[]>();
+
+function sortTokens(text: string): string[] {
+  let found = tokens.get(text);
+  if (!found) {
+    found = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/\d+|\D/g) ?? [];
+    tokens.set(text, found);
+  }
+  return found;
+}
 
 /**
  * Sortiert wie im Telefonbuch, Zahlen nach ihrem Wert. Von Hand, weil `localeCompare` mit Sprache beim ersten
@@ -79,6 +84,10 @@ function compareText(a: string, b: string): number {
     if (difference !== 0) return difference;
   }
   return left.length - right.length;
+}
+
+export function compareByName(a: Part, b: Part): number {
+  return compareText(`${a.manufacturer} ${a.name}`, `${b.manufacturer} ${b.name}`);
 }
 
 /** Zur Auswahl stehende Filterwerte der angezeigten Teile. */
@@ -159,44 +168,64 @@ function searchFields(part: Part): (string | null)[] {
   ];
 }
 
+/** Der Suchtext ändert sich nie, bei Tausenden Teilen lohnt es sich, ihn zu behalten. */
+const searchTexts = new WeakMap<Part, string>();
+
 function searchText(part: Part): string {
-  const fields = searchFields(part).filter((field) => field !== null);
+  let text = searchTexts.get(part);
+  if (text !== undefined) return text;
+  // « | » trennt die Felder, damit beim Falten nichts über eine Feldgrenze zusammenwächst.
+  const fields = searchFields(part)
+    .filter((field) => field !== null)
+    .join(" | ");
   // Name ohne Leerzeichen für «rtx5070», Zahlen bleiben aber getrennt («DDR5-6000» enthält keine «5600»).
   const joinedName = fold(`${part.manufacturer} ${part.name}`, UMLAUT_BASE)
     .replace(/(?<=\d)[^a-z0-9]+(?=\d)/g, "|")
     .replace(/[^a-z0-9|]/g, "");
-  return [
-    ...fields.map((field) => fold(field, UMLAUT_BASE)),
-    ...fields.map((field) => fold(field, UMLAUT_SPELLED)),
+  text = [
+    fold(fields, UMLAUT_BASE),
+    fold(fields, UMLAUT_SPELLED),
     joinedName,
     // Artikelnummern auch ohne Bindestrich.
     fold(part.mpn ?? "", UMLAUT_BASE).replace(/[^a-z0-9]/g, ""),
   ].join(" | ");
+  searchTexts.set(part, text);
+  return text;
 }
 
 /**
  * Zahlen zählen nur ab ihrem Anfang: «16gb» trifft weder «116gb» noch die Module in «2x16gb»,
- * gemeint ist die Gesamtkapazität.
+ * gemeint ist die Gesamtkapazität. Ein bis zwei Buchstaben wie «ti» oder «xt» stecken in vielen Wörtern und
+ * zählen nur als ganzes Wort, beim letzten Wort, das noch getippt wird, als Wortanfang.
  */
-function contains(text: string, term: string): boolean {
-  if (!/^\d/.test(term)) return text.includes(term);
-  const inside = /^\d+(gb|tb)$/.test(term) ? /\dx?$/ : /\d$/;
-  for (let at = text.indexOf(term); at >= 0; at = text.indexOf(term, at + 1)) {
-    if (!inside.test(text.slice(Math.max(0, at - 2), at))) return true;
+function matcher(term: string, typing: boolean): (text: string) => boolean {
+  if (/^[a-z]{1,2}$/.test(term)) {
+    const word = new RegExp(`(?<![a-z])${term}${typing ? "" : "(?![a-z])"}`);
+    return (text) => word.test(text);
   }
-  return false;
+  if (!/^\d/.test(term)) return (text) => text.includes(term);
+  const inside = /^\d+(gb|tb)$/.test(term) ? /\dx?$/ : /\d$/;
+  return (text) => {
+    for (let at = text.indexOf(term); at >= 0; at = text.indexOf(term, at + 1)) {
+      if (!inside.test(text.slice(Math.max(0, at - 2), at))) return true;
+    }
+    return false;
+  };
 }
 
 /** Alle Wörter müssen vorkommen, in beliebiger Reihenfolge. */
-function matchesQuery(part: Part, query: string): boolean {
+function queryMatcher(query: string): (part: Part) => boolean {
   const terms = fold(query, UMLAUT_BASE)
     .split(/[\s|,;«»"“”]+/)
     .filter(Boolean)
     // Eine EAN mit führenden Nullen findet die gespeicherte ohne.
     .map((term) => (/^0+\d{8,}$/.test(term) ? term.replace(/^0+/, "") : term));
-  if (terms.length === 0) return true;
-  const text = searchText(part);
-  return terms.every((term) => contains(text, term));
+  const matchers = terms.map((term, i) => matcher(term, i === terms.length - 1));
+  if (matchers.length === 0) return () => true;
+  return (part) => {
+    const text = searchText(part);
+    return matchers.every((matches) => matches(text));
+  };
 }
 
 function matchesFilters({ part, offer }: Listing, filters: PartFilters): boolean {
@@ -215,13 +244,14 @@ function matchesFilters({ part, offer }: Listing, filters: PartFilters): boolean
 }
 
 export function filterListings<T extends Listing>(list: T[], query: string, filters: PartFilters): T[] {
-  return list.filter((listing) => matchesFilters(listing, filters) && matchesQuery(listing.part, query));
+  const matches = queryMatcher(query);
+  return list.filter((listing) => matchesFilters(listing, filters) && matches(listing.part));
 }
 
 const RATING_RANK: Record<RatingColor, number> = { green: 0, yellow: 1, red: 2, gray: 3 };
 
-export function sortListings<T extends Listing>(list: T[], sort: SortKey): T[] {
-  const name = ({ part }: Listing) => `${part.manufacturer} ${part.name}`;
+/** `byName`: Die Liste steht schon nach Namen, bei Gleichstand gilt ihre Reihenfolge. */
+export function sortListings<T extends Listing>(list: T[], sort: SortKey, byName = false): T[] {
   // Ohne Preis steht ein Teil immer hinten, auch absteigend.
   const byPrice = (a: Listing, b: Listing, direction: 1 | -1) => {
     const x = a.offer?.totalRappen ?? null;
@@ -236,7 +266,7 @@ export function sortListings<T extends Listing>(list: T[], sort: SortKey): T[] {
     rating: (a, b) => rank(a) - rank(b) || byPrice(a, b, 1),
     name: () => 0,
   };
-  return list.toSorted((a, b) => orders[sort](a, b) || compareText(name(a), name(b)));
+  return list.toSorted((a, b) => orders[sort](a, b) || (byName ? 0 : compareByName(a.part, b.part)));
 }
 
 /** Was die Katalogseite in der Adresse führt. */

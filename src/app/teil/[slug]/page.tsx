@@ -7,6 +7,7 @@ import { Offers } from "@/components/part/offers";
 import { PartSummary } from "@/components/part/part-summary";
 import { PriceChart } from "@/components/part/price-chart";
 import { keySpecs, partName, specRows } from "@/components/shared/specs";
+import { OPENDB } from "@/config/opendb";
 import { getCatalog, getPartDetail, getShops } from "@/data/queries";
 import type { Part } from "@/domain/types";
 import { categoryNames } from "@/i18n/de";
@@ -50,9 +51,20 @@ function Specs({ part }: { part: Part }) {
       ) : (
         <div className="mt-2 flex gap-3 rounded-panel border border-line-strong p-3 text-sm">
           <TriangleAlert aria-hidden size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-fair" />
-          <p>
-            <span className="font-medium">{t.unverified}.</span> <span className="text-ink-2">{t.unverifiedText}</span>
-          </p>
+          <div>
+            <p>
+              <span className="font-medium">{t.unverified}.</span> <span className="text-ink-2">{t.unverifiedText}</span>
+            </p>
+            {part.license === OPENDB.license && (
+              <>
+                <p className="mt-2 text-ink-2">{t.importedFrom(OPENDB.name, formatDay(OPENDB.date))}</p>
+                <a href={part.source} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-2">
+                  {t.importedRecord}
+                  <ExternalLink aria-hidden size={16} strokeWidth={1.5} />
+                </a>
+              </>
+            )}
+          </div>
         </div>
       )}
       <dl className="mt-2 divide-y divide-line text-sm">

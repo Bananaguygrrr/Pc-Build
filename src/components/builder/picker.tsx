@@ -12,26 +12,22 @@ import { useSettings } from "@/components/settings";
 import { bestOffer } from "@/components/shared/offers";
 import { keySpecs, partName } from "@/components/shared/specs";
 import { CheckMessage } from "@/components/shared/status";
-import {
-  compareHref,
-  facetsOf,
-  filterListings,
-  NO_FILTERS,
-  SORT_KEYS,
-  sortListings,
-  type SortKey,
-} from "@/domain/catalog";
-import type { BuildItem, CatalogEntry, Category, Part, Shop } from "@/domain/types";
+import { useCatalog } from "@/components/use-catalog";
+import { useSearch } from "@/components/use-search";
+import { catalogQuery, compareHref, NO_FILTERS, SORT_KEYS, type SortKey } from "@/domain/catalog";
+import { encodeBuild } from "@/domain/share";
+import type { BuildItem, Category, Part, Shop } from "@/domain/types";
 import { categoryNames, common } from "@/i18n/de";
 import { catalog as t } from "@/i18n/de/catalog";
+
+/** So viele Teile erscheinen zuerst und kommen mit «Mehr anzeigen» dazu. */
+const STEP = 40;
+/** Höchstzahl, die `/api/search` auf einmal liefert. Wer mehr braucht, sucht genauer. */
+const MAX_RESULTS = 400;
 
 interface Props {
   category: Category;
   replaces?: string;
-  /** Teile der Kategorie mit bereits gefilterten Angeboten, `null` solange sie laden. */
-  entries: CatalogEntry[] | null;
-  failed: boolean;
-  onRetry: () => void;
   items: BuildItem[];
   parts: Map<string, Part>;
   shops: Shop[];
@@ -40,7 +36,7 @@ interface Props {
 }
 
 /** Teileauswahl: auf dem Handy als Bottom Sheet, sonst als Dialog. */
-export function Picker({ category, replaces, entries, failed, onRetry, items, parts, shops, onSelect, onClose }: Props) {
+export function Picker({ category, replaces, items, parts, shops, onSelect, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState(NO_FILTERS);
@@ -57,18 +53,27 @@ export function Picker({ category, replaces, entries, failed, onRetry, items, pa
     return () => announce(null);
   }, []);
 
-  const rows = (entries ?? []).map(({ part, offers }) => {
+  const request = new URLSearchParams(catalogQuery({ query, category, filters, sort }));
+  if (items.length > 0) request.set("build", encodeBuild(items.slice(0, 16)));
+  if (replaces) request.set("ersetzt", replaces);
+  if (compatibleOnly) request.set("passend", "1");
+  const base = request.toString();
+  // Bei neuer Suche oder neuen Filtern beginnt die Liste wieder oben.
+  const [more, setMore] = useState({ base, limit: STEP });
+  const limit = more.base === base ? more.limit : STEP;
+  const { data, loading, failed, retry } = useSearch(`${base}&n=${limit}`);
+
+  // Welche passen, sortiert der Server. Die Meldungen je Zeile rechnet der Browser mit denselben Regeln.
+  const rows = (data?.entries ?? []).map(({ part, offers }) => {
     const { problems } = fitChecks(items, parts, part, replaces);
     return { part, offer: bestOffer(offers), problems, incompatible: problems.some((p) => p.status === "incompatible") };
   });
-  // Unpassende Teile stehen unabhängig von der Sortierung am Ende.
-  const visible = sortListings(filterListings(rows, query, filters), sort)
-    .filter((row) => !compatibleOnly || !row.incompatible)
-    .toSorted((a, b) => Number(a.incompatible) - Number(b.incompatible));
-  const facets = facetsOf(category, rows.map(({ part }) => part));
   const activeFilters = Object.values(filters).filter((value) => value !== null).length;
-  const categoryParts = new Map((entries ?? []).map(({ part }) => [part.slug, part]));
-  const compared = compare.filter((slug) => categoryParts.has(slug));
+  const comparing = useCatalog({ slugs: compare });
+  const categoryParts = new Map(
+    [...comparing.entries, ...(data?.entries ?? [])].map(({ part }) => [part.slug, part]),
+  );
+  const compared = compare.filter((slug) => categoryParts.get(slug)?.category === category);
 
   function reset() {
     setQuery("");
@@ -132,7 +137,7 @@ export function Picker({ category, replaces, entries, failed, onRetry, items, pa
           </div>
           <div id={filtersId} hidden={!filtersOpen}>
             <div className="grid grid-cols-2 gap-3">
-              <FilterFields category={category} facets={facets} filters={filters} onChange={setFilters} />
+              {data && <FilterFields category={category} facets={data.facets} filters={filters} onChange={setFilters} />}
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-4">
@@ -146,13 +151,13 @@ export function Picker({ category, replaces, entries, failed, onRetry, items, pa
               {t.compatibleOnly}
             </label>
             <p role="status" className="text-sm text-ink-3">
-              {entries && t.results(visible.length)}
+              {data && t.results(data.total)}
             </p>
           </div>
         </div>
 
-        <ul className="divide-y divide-line">
-          {visible.map(({ part, offer, problems, incompatible }) => {
+        <ul className="divide-y divide-line" aria-busy={loading}>
+          {rows.map(({ part, offer, problems, incompatible }) => {
             const chosen = items.some((item) => item.slug === part.slug);
             const name = partName(part);
             return (
@@ -199,7 +204,15 @@ export function Picker({ category, replaces, entries, failed, onRetry, items, pa
           })}
         </ul>
 
-        {!entries && (
+        {data && data.total > rows.length && limit < MAX_RESULTS && (
+          <div className="border-t border-line p-4">
+            <button type="button" className="btn w-full" disabled={loading} onClick={() => setMore({ base, limit: limit + STEP })}>
+              {loading ? t.loading : t.showMore}
+            </button>
+          </div>
+        )}
+
+        {(!data || failed) && (
           <div className="space-y-3 p-4 text-sm text-ink-2">
             <p role={failed ? "alert" : "status"}>{failed ? t.loadFailed : t.loading}</p>
             {failed && (
@@ -207,7 +220,7 @@ export function Picker({ category, replaces, entries, failed, onRetry, items, pa
                 type="button"
                 className="btn"
                 onClick={() => {
-                  onRetry();
+                  retry();
                   // Der Knopf verschwindet, der Fokus soll im Dialog bleiben.
                   filterToggle.current?.focus();
                 }}
@@ -217,10 +230,10 @@ export function Picker({ category, replaces, entries, failed, onRetry, items, pa
             )}
           </div>
         )}
-        {entries && visible.length === 0 && (
+        {data && data.total === 0 && (
           <div className="space-y-3 p-4 text-sm text-ink-2">
-            <p>{entries.length === 0 ? t.noParts : t.noResults}</p>
-            {entries.length > 0 && (
+            <p>{query || compatibleOnly || activeFilters > 0 ? t.noResults : t.noParts}</p>
+            {(query || compatibleOnly || activeFilters > 0) && (
               <button type="button" className="btn" onClick={reset}>
                 {t.resetFilters}
               </button>

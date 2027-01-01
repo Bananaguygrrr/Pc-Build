@@ -1,6 +1,12 @@
 # 3D-Modelle: Quelle, Lizenz und Status
 
-Stand 1. Januar 2027. Der Builder zeigt für jedes Katalogteil ein eigenes Modell: Aussenmasse aus den Teiledaten (`src/data/seed/parts.ts`), Form und Einbauplätze vereinfacht. Fremde Modelldateien sind keine eingebaut, darum braucht die Website auch keine Namensnennung.
+Stand 1. Januar 2027. Der Builder zeigt für jedes Katalogteil ein eigenes Modell: Aussenmasse aus den Teiledaten (`src/data/seed/parts.ts`), Form und Einbauplätze vereinfacht. Fremde Modelldateien sind keine eingebaut, darum braucht die Website dafür auch keine Namensnennung (die Teiledaten aus BuildCores OpenDB nennt sie, siehe unten).
+
+## Übernommene Teile
+
+Rund 19 600 Teile stammen aus BuildCores OpenDB (Stand 5. Oktober 2026, ODC-By 1.0, `data/opendb/`). Sie haben keine Einträge in dieser Liste: Alle sind **parametrisch** aus demselben eigenen Code gebaut, ohne fremde Dateien. Ihre Masse sind ungeprüft, und fehlende Masse folgen der üblichen Bauform (Mainboard und Netzteil nach Format, Grafikkarte nach Steckplätzen, Kühler unter 125 mm als flacher Kühler).
+
+Gehäuse, die das Modell nicht massstäblich darstellen kann (rund 70 bis 160 von 1227, je nach Bestückung), zeigt das Bild nicht, sondern die Teile offen mit einem Hinweis. Ebenso sagt es, wenn Aussenmasse, Lüfter- oder Radiatorplätze nicht erfasst sind oder der Einbau hochkant offen ist.
 
 ## Status
 

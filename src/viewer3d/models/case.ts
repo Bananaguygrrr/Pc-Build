@@ -4,7 +4,7 @@ import { MOUNT_POSITIONS, type MountPosition } from "@/domain/specs";
 import type { PartOf } from "@/domain/types";
 import { material } from "../materials";
 import { box, boxGeometry, group, mesh, repeated, span } from "../shapes";
-import { ATX, CPU_TOP_MM, PCB_MM, type CaseLayout, type Mount, type Vec3 } from "../types";
+import { ATX, BOARDS, CPU_TOP_MM, PCB_MM, type CaseLayout, type Mount, type Vec3 } from "../types";
 
 type Case = PartOf<"case">;
 
@@ -25,6 +25,8 @@ const STYLES: [slug: RegExp, style: Style][] = [
   [/^be-quiet-light-base/, { front: "glass", window: "glass", dual: true, sideAngle: Math.PI / 9 }],
 ];
 const DEFAULT_STYLE: Style = { front: "mesh", window: "glass", dual: false, sideAngle: 0 };
+/** So breit sind übernommene Gehäuse in aller Regel nur mit einer zweiten Kammer für das Netzteil. */
+const DUAL_FROM_WIDTH_MM = 270;
 
 const FRONT_DEPTH = { wood: 12, mesh: 8, bars: 8, glass: 4 };
 const FOOT = 8.5;
@@ -41,15 +43,21 @@ const SLOT_PITCH = 20.32;
 
 /** Aussenmasse und Innenflächen. */
 function interior(part: Case) {
-  const style = STYLES.find(([slug]) => slug.test(part.slug))?.[1] ?? DEFAULT_STYLE;
   const { lengthMm, widthMm, heightMm } = part.dimensions;
+  const style = STYLES.find(([slug]) => slug.test(part.slug))?.[1] ?? {
+    ...DEFAULT_STYLE,
+    dual: (widthMm ?? 0) >= DUAL_FROM_WIDTH_MM,
+  };
   const x = (lengthMm ?? 450) / 2;
   const z = (widthMm ?? 225) / 2;
   const height = heightMm ?? 465;
   const top = height - 4;
   const cooler = part.specs.maxCoolerHeightMm ?? 165;
   const rear = -x + 2;
-  const board: Vec3 = [rear + 4, top - (style.dual ? 64 : 55), z - cooler - CPU_TOP_MM - PCB_MM - 4];
+  // In niedrigen Gehäusen rückt das Mainboard nach oben, sonst hinge es durch den Boden.
+  const boardLength = Math.max(...(part.specs.boardForms ?? ["ATX"]).map((form) => BOARDS[form].length));
+  const boardY = Math.min(top - 6, Math.max(top - (style.dual ? 64 : 55), FLOOR + boardLength + 4));
+  const board: Vec3 = [rear + 4, boardY, z - cooler - CPU_TOP_MM - PCB_MM - 4];
   // Hinter der längsten Grafikkarte laut Datenblatt beginnen die Lüfter vorne, ohne Lüfterplätze die Front selbst.
   const wall = x - FRONT_DEPTH[style.front];
   const card = part.specs.maxGpuLengthMm;
@@ -176,7 +184,10 @@ export function caseLayout(part: Case): CaseLayout {
     psu: psuMount(part),
     fans,
     radiators,
-    verticalGpu: verticalGpu === null || verticalGpu === "none" ? null : upright,
+    // Ist kein Platz erfasst, zeigt das Bild den Radiator oben und sagt das dazu.
+    spare: { position: wallOf.top.center(140), rotation: facing(wallOf.top.out, wallOf.top.along) },
+    // Ist nichts erfasst, zeigt das Bild die Karte trotzdem hochkant und sagt dazu, dass es offen ist.
+    verticalGpu: verticalGpu === "none" ? null : upright,
     floor: style.dual ? FLOOR : SHROUD_TOP,
     cardEnd,
   };
@@ -192,7 +203,14 @@ function plate(axis: "x" | "y" | "z", from: number, to: number, rect: Rect, hole
     return path;
   };
   const shape = outline(new Shape(), rect);
-  shape.holes.push(...holes.map((hole) => outline(new Path(), hole)));
+  // In kleinen Gehäusen ragte sonst mancher Ausschnitt über das Blech hinaus.
+  const inside = holes.map(([u0, v0, u1, v1]): Rect => [
+    Math.max(u0, rect[0] + 0.5),
+    Math.max(v0, rect[1] + 0.5),
+    Math.min(u1, rect[2] - 0.5),
+    Math.min(v1, rect[3] - 0.5),
+  ]);
+  shape.holes.push(...inside.filter(([u0, v0, u1, v1]) => u1 > u0 && v1 > v0).map((hole) => outline(new Path(), hole)));
   const result = mesh(new ExtrudeGeometry(shape, { depth: to - from, bevelEnabled: false }), finish);
   if (axis === "x") result.rotation.y = -Math.PI / 2;
   if (axis === "y") result.rotation.x = Math.PI / 2;
@@ -252,10 +270,12 @@ function rearPanel(part: Case): Object3D[] {
   const psuHole: Rect = style.dual
     ? [psu[2] + 4, psu[1] - 71, psu[2] + PSU.height - 4, psu[1] + 71]
     : [-71, FLOOR + 4, 71, FLOOR + PSU.height - 4];
-  const slots: Rect = [boardZ, boardY - 304, boardZ + 112, boardY - 162];
+  // In kleinen Gehäusen enden die Steckplatzblenden am Boden und an der Seitenwand.
+  const slots: Rect = [boardZ, Math.max(FLOOR, boardY - 304), Math.min(z - 2, boardZ + 112), boardY - 162];
   const holes: Rect[] = [psuHole, slots, [boardZ, boardY - 160, boardZ + 46, boardY - 4]];
+  const across = slots[2] - slots[0];
   const result: Object3D[] = [
-    bars(1, slots[1], slots[3], SLOT_PITCH, [1, 18, 112], [rear - 1, 0, boardZ + 56], darkMetal),
+    bars(1, slots[1], slots[3], SLOT_PITCH, [1, 18, across], [rear - 1, 0, boardZ + across / 2], darkMetal),
   ];
 
   const fans = part.specs.fanMounts?.rear;

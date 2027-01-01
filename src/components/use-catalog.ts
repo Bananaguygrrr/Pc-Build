@@ -21,6 +21,12 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
+/** Teile, die schon anderswo geladen wurden, etwa von der Suche. */
+export function remember(found: CatalogEntry[]) {
+  for (const entry of found) entries.set(entry.part.slug, entry);
+  changed();
+}
+
 /** Höchstzahl an Teilen, die `/api/catalog` auf einmal annimmt. */
 const BATCH = 32;
 
