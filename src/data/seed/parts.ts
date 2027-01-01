@@ -425,7 +425,8 @@ export const parts: Part[] = [
   ssd("crucial-t500-2tb", "Crucial", "T500 2 TB", ["649528939234", "CT2000T500SSD8"], 2000, [80, 22, null]),
 
   psu("corsair-rm850e-2025-850w", "Corsair", "RM850e (2025) 850 W", ["840006691204", "CP-9020296-EU"], 140, 850, 3),
-  psu("corsair-rm850x-850w", "Corsair", "RM850x 850 W", ["840006667445", "CP-9020270-EU"], 160, 850, 4),
+  // Corsairs Seiten lehnen Abrufe ab. Suchauszüge daraus nennen drei 8-Pin-Kabel, das ist der vorsichtigere Wert.
+  psu("corsair-rm850x-850w", "Corsair", "RM850x 850 W", ["840006667445", "CP-9020270-EU"], 160, 850, 3),
   psu("seasonic-focus-gx-850-v4-atx-3-1", "Seasonic", "Focus GX-850 V4 ATX 3.1", ["4711173878438", "FOCUS-GX-850-V4"], 140, 850, 3),
   psu("be-quiet-pure-power-13-m-850w", "be quiet!", "Pure Power 13 M 850 W", ["4260052192191", "BP027EU"], 160, 850, 4),
 
