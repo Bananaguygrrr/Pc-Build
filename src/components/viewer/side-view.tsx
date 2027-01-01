@@ -2,10 +2,11 @@ import type { Category } from "@/domain/types";
 import { categoryNames } from "@/i18n/de";
 import { viewer as text } from "@/i18n/de/viewer";
 import type { Outline } from "@/viewer3d";
+import { labelSpots } from "./label-spots";
 
 const MARGIN = 20;
-/** Die grossen Teile sind beschriftet, in der Ecke, die sonst frei bleibt. */
-const LABELS: Partial<Record<Category, "left" | "right">> = { motherboard: "right", cooler: "left", gpu: "left", psu: "left" };
+/** Die grossen Teile sind beschriftet. */
+const LABELLED = ["motherboard", "cooler", "gpu", "psu"] as const;
 
 /** Seitenansicht ohne WebGL: jedes Teil als Umriss, das Gehäuse ohne Fläche. `fill-none` wäre hier eine Farbe. */
 export function SideView({ outlines, problems }: { outlines: Outline[]; problems: ReadonlySet<Category> }) {
@@ -15,6 +16,7 @@ export function SideView({ outlines, problems }: { outlines: Outline[]; problems
   const right = Math.max(...outlines.map((o) => o.x + o.width)) + MARGIN;
   const bottom = Math.max(...outlines.map((o) => o.y + o.height)) + MARGIN;
   const size = (right - left) / 32;
+  const names = Object.fromEntries(LABELLED.map((category) => [category, categoryNames[category]]));
   return (
     <svg
       viewBox={`${left} ${top} ${right - left} ${bottom - top}`}
@@ -36,23 +38,11 @@ export function SideView({ outlines, problems }: { outlines: Outline[]; problems
           <title>{label}</title>
         </rect>
       ))}
-      {outlines.map(({ category, x, y, width, height }, i) => {
-        const side = LABELS[category];
-        return (
-          side && (
-            <text
-              key={i}
-              x={side === "left" ? x + size / 2 : x + width - size / 2}
-              y={y + height - size / 2}
-              textAnchor={side === "left" ? "start" : "end"}
-              fontSize={size}
-              className={problems.has(category) ? "fill-high" : "fill-ink-2"}
-            >
-              {categoryNames[category]}
-            </text>
-          )
-        );
-      })}
+      {labelSpots(outlines, names, size).map(({ category, text: name, x, y }) => (
+        <text key={category} x={x} y={y} fontSize={size} className={problems.has(category) ? "fill-high" : "fill-ink-2"}>
+          {name}
+        </text>
+      ))}
     </svg>
   );
 }

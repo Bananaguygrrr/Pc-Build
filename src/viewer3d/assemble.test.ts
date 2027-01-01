@@ -1,4 +1,4 @@
-import { Box3, Vector3, type Object3D } from "three";
+import { Box3, Vector3, type Mesh, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { parts } from "@/data/seed/parts";
 import { viewer } from "@/i18n/de/viewer";
@@ -54,7 +54,18 @@ describe("Testbuild in 3D", () => {
   it("zeichnet in der Seitenansicht das Gehäuse zuerst, damit es nichts verdeckt", () => {
     const outlines = sideView(scene);
     expect(outlines[0]!.category).toBe("case");
-    expect(outlines).toHaveLength(all.length);
+    // Pumpe und Radiator sind zwei Umrisse, die Schläuche fehlen: Der Kühler verdeckt keinen Riegel.
+    expect(outlines).toHaveLength(all.length + 1);
+    const of2d = (category: string) => outlines.filter((outline) => outline.category === category);
+    expect(of2d("cooler")).toHaveLength(2);
+    for (const cooler of of2d("cooler"))
+      for (const stick of of2d("ram"))
+        expect(
+          cooler.x < stick.x + stick.width &&
+            stick.x < cooler.x + cooler.width &&
+            cooler.y < stick.y + stick.height &&
+            stick.y < cooler.y + cooler.height,
+        ).toBe(false);
   });
 
   it("setzt Radiator nach oben, Lüfter unten, an die Seite und hinten", () => {
@@ -74,6 +85,59 @@ describe("Testbuild in 3D", () => {
     expect(size(upright!.box).y).toBeCloseTo(size(flat).z, 0);
     expect(size(upright!.box).z).toBeCloseTo(size(flat).y, 0);
     expect(center(upright!.box).z).toBeGreaterThan(center(flat).z);
+  });
+
+  it.each([
+    ["oben", "be-quiet-light-base-500-black"],
+    ["vorne", "fractal-design-north-charcoal-black"],
+  ])("führt die Schläuche am höchsten Arbeitsspeicher und an den Lüftern vorbei, Radiator %s", (_, pcCase) => {
+    const tall = assemble(
+      TESTBUILD.map(({ part, quantity }) => {
+        if (part.category === "case") return line(pcCase);
+        return part.category === "ram" ? line("kingston-fury-beast-rgb-ddr5-6000-2x16gb") : { part, quantity };
+      }),
+    );
+    tall.updateMatrixWorld(true);
+    const solid = tall.children.filter((child) => child.userData.category === "ram").map(bounds);
+    const [pumpAndRadiator] = tall.children.find((child) => child.userData.category === "cooler")!.children;
+    // Die Lüfter sind die grossen Anbauten am Radiator, die Anschlüsse die kleinen.
+    for (const extra of pumpAndRadiator!.children[1]!.children.filter((child) => child.userData.extra)) {
+      const box = bounds(extra);
+      if (Math.max(...size(box).toArray()) > 100) solid.push(box);
+    }
+    expect(solid).toHaveLength(2 + 3);
+
+    const tubes = pumpAndRadiator!.children.filter((child) => child.userData.tube) as Mesh[];
+    expect(tubes).toHaveLength(2);
+    const point = new Vector3();
+    for (const tube of tubes) {
+      const positions = tube.geometry.getAttribute("position");
+      const inside = Array.from({ length: positions.count }, (_, i) =>
+        solid.some((box) => box.containsPoint(point.fromBufferAttribute(positions, i).applyMatrix4(tube.matrixWorld))),
+      );
+      expect(inside.filter(Boolean)).toHaveLength(0);
+    }
+  });
+
+  it("zeigt gewählte Lüfter auch dort, wo die mitgelieferten nicht erfasst sind", () => {
+    const o11 = assemble([line("lian-li-o11-dynamic-evo-rgb-schwarz"), line("be-quiet-pure-wings-3-120mm-pwm", 3)]);
+    expect(o11.children.filter((child) => child.userData.category === "fan")).toHaveLength(3);
+  });
+
+  it("lässt vorne nicht mehr Platz für die Karte, als das Datenblatt nennt", () => {
+    const build = [line("fractal-design-north-charcoal-black"), line("sapphire-pulse-radeon-rx-9070-xt-16gb")];
+    const child = (scene: Object3D, category: PartData["category"]) =>
+      scene.children.find((object) => object.userData.category === category)!;
+
+    // Ohne Radiator reicht die Karte 355 mm weit bis zu den Lüftern vorne.
+    const open = assemble(build);
+    const fans = open.children.filter((object) => object.userData.label === viewer.includedFan).map(bounds);
+    expect(Math.min(...fans.map((fan) => fan.min.x)) - bounds(child(open, "gpu")).min.x).toBeCloseTo(355, 0);
+
+    // Mit Radiator vorne sind es 300 mm, samt seinen Lüftern.
+    const aio = assemble([...build, line("be-quiet-silent-loop-3-360mm")]);
+    const radiator = child(aio, "cooler").children[0]!.children[1]!;
+    expect(bounds(radiator).min.x - bounds(child(aio, "gpu")).min.x).toBeCloseTo(300, 0);
   });
 
   it("hält die hochkante Karte mit einer Riser-Halterung, liegend braucht es keine", () => {

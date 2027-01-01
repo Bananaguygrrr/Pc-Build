@@ -67,11 +67,12 @@ export function createViewer(canvas: HTMLCanvasElement, { onPick, onLost }: Even
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
-  scene.environmentIntensity = 0.7;
+  // Genug Licht, damit sich schwarze Teile vom dunklen Grund und voneinander abheben.
+  scene.environmentIntensity = 1.1;
   // Hauptlicht von vorne oben, ein schwächeres von hinten, damit sich die Kanten abheben.
-  const sun = new DirectionalLight(0xffffff, 1.6);
+  const sun = new DirectionalLight(0xffffff, 2.4);
   sun.position.set(0.5, 1, 0.9);
-  const back = new DirectionalLight(0xffffff, 0.6);
+  const back = new DirectionalLight(0xffffff, 1.2);
   back.position.set(-1, 0.3, -0.4);
   scene.add(sun, back);
 

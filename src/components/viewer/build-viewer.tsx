@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { OverallStatus } from "@/components/builder/compat-panel";
 import { normalizeBuild, withParts } from "@/components/builder/items";
 import { updateSettings, useSettings } from "@/components/settings";
@@ -10,16 +10,37 @@ import { CheckMessage } from "@/components/shared/status";
 import { useHydrated } from "@/components/shared/use-hydrated";
 import { useCatalog } from "@/components/use-catalog";
 import { checkCompatibility } from "@/domain/compatibility";
-import type { BuildItem, Part } from "@/domain/types";
+import type { BuildItem, CheckResult, Part } from "@/domain/types";
 import { categoryNames } from "@/i18n/de";
 import { catalog as catalogTexts } from "@/i18n/de/catalog";
+import { builder as builderTexts } from "@/i18n/de/builder";
 import { viewer as text } from "@/i18n/de/viewer";
 import { Stage } from "./stage";
 
-/** Bei diesen Teilen steht die Grösse im Modell, fehlt sie, wird sie geschätzt. */
-const SIZED = new Set(["cooler", "gpu", "psu", "case", "fan"]);
+const DIMENSIONS = new Set(["lengthMm", "widthMm", "heightMm"]);
 
-export function BuildViewer({ shared }: { shared: BuildItem[] | null }) {
+/** Ein Mass fehlt und ist geschätzt. Die Höhe von Mainboard und Prozessor ist immer vereinfacht. */
+const hasGuessedSize = ({ category, dimensions: { lengthMm, widthMm, heightMm } }: Part) =>
+  [lengthMm, widthMm, category === "motherboard" || category === "cpu" ? 0 : heightMm].includes(null);
+
+const hasUncheckedSize = (part: Part) =>
+  part.specsSource === null || part.specsUnverified.some((key) => DIMENSIONS.has(key));
+
+/**
+ * Rot wird, was nicht passt, und die Karte, die in den Radiator vorne ragt. Andere Warnungen betreffen Aufbauten
+ * wie Festplattenschlitten, die das Bild nicht zeigt.
+ */
+const isRed = ({ id, status }: CheckResult) => status === "incompatible" || (id === "gpu-length" && status === "warning");
+
+interface Props {
+  shared: BuildItem[] | null;
+  /** Im geteilten Link steht die Grafikkarte hochkant. */
+  sharedVertical: boolean;
+  /** Die Adresse enthält einen Build, der sich nicht lesen lässt. */
+  invalidLink: boolean;
+}
+
+export function BuildViewer({ shared, sharedVertical, invalidLink }: Props) {
   const settings = useSettings();
   const hydrated = useHydrated();
   const stored = shared ?? settings.items;
@@ -28,16 +49,21 @@ export function BuildViewer({ shared }: { shared: BuildItem[] | null }) {
     const parts = new Map<string, Part>(catalog.entries.map(({ part }) => [part.slug, part]));
     return withParts(shared ? normalizeBuild(shared, parts) : stored, parts);
   }, [shared, stored, catalog.entries]);
-  const { gpuVertical } = settings;
+  // Ein geteilter Build ändert die eigenen Einstellungen nicht.
+  const [linkVertical, setLinkVertical] = useState(sharedVertical);
+  const gpuVertical = shared ? linkVertical : settings.gpuVertical;
+  const toggleVertical = () =>
+    shared ? setLinkVertical(!linkVertical) : updateSettings((current) => ({ gpuVertical: !current.gpuVertical }));
   const checks = useMemo(() => checkCompatibility(lines, { gpuVertical }), [lines, gpuVertical]);
   const problems = useMemo(
-    () => new Set(checks.filter((check) => check.status === "incompatible").flatMap((check) => check.categories.slice(0, 1))),
+    () => new Set(checks.filter(isRed).flatMap((check) => check.categories.slice(0, 1))),
     [checks],
   );
 
   const has = (category: Part["category"]) => lines.some(({ part }) => part.category === category);
   const names = lines.map(({ part }) => partName(part)).join(", ");
-  const guessed = lines.filter(({ part }) => SIZED.has(part.category) && Object.values(part.dimensions).includes(null));
+  const guessed = lines.filter(({ part }) => hasGuessedSize(part));
+  const gone = (shared ?? []).filter(({ slug }) => !catalog.entries.some(({ part }) => part.slug === slug)).length;
   const notes = checks.filter((check) => check.status !== "compatible");
 
   return (
@@ -49,6 +75,7 @@ export function BuildViewer({ shared }: { shared: BuildItem[] | null }) {
         </Link>
       </div>
       {shared && <p className="mt-2 text-sm text-ink-2">{text.shared}</p>}
+      {invalidLink && <p className="mt-2 text-sm text-fair">{builderTexts.sharedInvalid}</p>}
 
       {hydrated && stored.length === 0 ? (
         <p className="mt-6 text-ink-2">{text.empty}</p>
@@ -63,6 +90,8 @@ export function BuildViewer({ shared }: { shared: BuildItem[] | null }) {
         <p role="status" className="mt-6 text-sm text-ink-3">
           {catalogTexts.loading}
         </p>
+      ) : shared && lines.length === 0 ? (
+        <p className="mt-6 text-fair">{builderTexts.sharedNothing}</p>
       ) : (
         <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
           <Stage lines={lines} gpuVertical={gpuVertical} problems={problems} label={text.canvasLabel(names)}>
@@ -71,7 +100,7 @@ export function BuildViewer({ shared }: { shared: BuildItem[] | null }) {
                 type="button"
                 aria-pressed={gpuVertical}
                 className="btn aria-pressed:border-accent aria-pressed:bg-raised"
-                onClick={() => updateSettings((current) => ({ gpuVertical: !current.gpuVertical }))}
+                onClick={toggleVertical}
               >
                 {text.gpuVertical}
               </button>
@@ -104,11 +133,12 @@ export function BuildViewer({ shared }: { shared: BuildItem[] | null }) {
                     <Link href={`/teil/${part.slug}`} className="underline-offset-3 hover:underline">
                       {partName(part)}
                     </Link>
-                    {part.specsSource === null && <span className="block text-ink-3">{text.unverified}</span>}
+                    {hasUncheckedSize(part) && <span className="block text-ink-3">{text.unverified}</span>}
                   </li>
                 ))}
               </ul>
               <p className="text-sm text-ink-3">{text.estimated}</p>
+              {gone > 0 && <p className="text-sm text-fair">{builderTexts.sharedUnknownParts(gone)}</p>}
               {guessed.length > 0 && (
                 <p className="text-sm text-ink-3">{text.guessed(guessed.map(({ part }) => partName(part)).join(", "))}</p>
               )}

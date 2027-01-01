@@ -50,7 +50,12 @@ function interior(part: Case) {
   const cooler = part.specs.maxCoolerHeightMm ?? 165;
   const rear = -x + 2;
   const board: Vec3 = [rear + 4, top - (style.dual ? 64 : 55), z - cooler - CPU_TOP_MM - PCB_MM - 4];
-  return { style, x, z, height, top, rear, front: x - FRONT_DEPTH[style.front], window: z - 4, board };
+  // Hinter der längsten Grafikkarte laut Datenblatt beginnen die Lüfter vorne, ohne Lüfterplätze die Front selbst.
+  const wall = x - FRONT_DEPTH[style.front];
+  const card = part.specs.maxGpuLengthMm;
+  const front =
+    card === null ? wall : Math.min(wall, board[0] + ATX.gpu[0] + card + (part.specs.fanMounts?.front ? FAN : 0));
+  return { style, x, z, height, top, rear, front, window: z - 4, board };
 }
 
 const UP: Vec3 = [0, 1, 0];

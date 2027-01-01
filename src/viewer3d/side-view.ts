@@ -1,5 +1,5 @@
 /** Ersatz ohne 3D: die Umrisse aller Teile von der Seite, also wie durchs Seitenfenster. */
-import { Box3, type Group } from "three";
+import { Box3, type Group, type Object3D } from "three";
 import type { PartData } from "./assemble";
 
 export interface Outline extends PartData {
@@ -13,7 +13,12 @@ export interface Outline extends PartData {
 export function sideView(scene: Group): Outline[] {
   scene.updateMatrixWorld(true);
   return scene.children
-    .map((child) => ({ data: child.userData as PartData, box: new Box3().setFromObject(child) }))
+    .flatMap((child) => {
+      const object = child.children[0]!;
+      // Schläuche zwischen zwei Teilen würden als gemeinsamer Umriss fast das ganze Mainboard verdecken.
+      const pieces: Object3D[] = object.userData.split ? object.children.filter((piece) => !piece.userData.tube) : [child];
+      return pieces.map((piece) => ({ data: child.userData as PartData, box: new Box3().setFromObject(piece) }));
+    })
     .sort((a, b) => Number(b.data.category === "case") - Number(a.data.category === "case") || a.box.max.z - b.box.max.z)
     .map(({ data, box }) => ({
       ...data,

@@ -39,14 +39,15 @@ const polygon = (points: [number, number][]) => {
   return shape.closePath() as Shape;
 };
 
-const IO_COVER = { top: -16, length: 142, height: 40 };
+/** Flach genug, dass die Lamellen eines breiten Doppelturms darüber passen. */
+const IO_COVER = { top: -16, length: 142, height: 31 };
 
 /** Abdeckung der Anschlüsse: hinten hoch, zum Sockel hin abgeschrägt. */
 const ioCoverGeometry = new ExtrudeGeometry(
   polygon([
     [0, 0],
     [34, 0],
-    [34, 22],
+    [34, 18],
     [23, IO_COVER.height],
     [0, IO_COVER.height],
   ]),

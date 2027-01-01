@@ -124,7 +124,8 @@ function pumpModel(part: Cooler) {
     result.scale.z = to - from;
     return result;
   };
-  const { model: ends, ports } = fittings(x / 2, 1, [[14, height - 17], [-14, height - 17]]);
+  // Hoch am Gehäuse, damit die Schläuche über hohem Arbeitsspeicher abgehen.
+  const { model: ends, ports } = fittings(x / 2, 1, [[14, height - 14], [-14, height - 14]]);
   const pump = group(
     box([44, 44, 4], [0, 0, 2], material("copper")),
     slab(cover, 4, 10, "darkMetal"),

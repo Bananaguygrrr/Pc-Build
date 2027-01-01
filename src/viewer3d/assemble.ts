@@ -64,8 +64,13 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
   const radiatorAt = fit?.status === "ok" ? fit.position : null;
   if (cooler) {
     const socket = onBoard(ATX.cpu, CPU_TOP_MM);
-    if (cooler.specs.kind === "aio") add("cooler", partName(cooler), aio(cooler, socket, radiatorMount(layout, radiatorAt), limit));
-    else addPart(cooler, airCoolerModel(cooler), socket);
+    const room = pcCase?.specs.maxGpuLengthWithFrontRadiatorMm;
+    const cardEnd = radiatorAt === "front" && room ? layout.board[0] + ATX.gpu[0] + room : null;
+    if (cooler.specs.kind === "aio") {
+      add("cooler", partName(cooler), aio(cooler, socket, radiatorMount(layout, radiatorAt), limit, cardEnd));
+    } else {
+      addPart(cooler, airCoolerModel(cooler), socket);
+    }
   }
 
   const sticks = ram.flatMap(({ part, quantity }) => Array<PartOf<"ram">>(quantity * (part.specs.modules ?? 2)).fill(part));
@@ -100,7 +105,7 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
         add("fan", viewer.includedFan, genericFan(sizeMm, { lit: pcCase.lighting === true }), at),
       );
     }
-    if (pcCase.specs.fanMounts && pcCase.specs.includedFans) {
+    if (pcCase.specs.fanMounts) {
       const wanted = fan.map(({ part, quantity }) => ({ sizeMm: part.specs.sizeMm ?? 120, count: quantity }));
       for (const group of placeFans(pcCase, radiatorAt, wanted).placed) {
         const { part } = fan[group.wanted]!;
@@ -128,11 +133,17 @@ function radiatorMount(layout: CaseLayout, position: MountPosition | null): Moun
 
 const TUBE_RADIUS = 6;
 
-/** Pumpe auf dem Prozessor, Radiator am Gehäuse und die beiden Schläuche dazwischen. */
-function aio(cooler: PartOf<"cooler">, socket: Vec3, mount: Mount, limit: Vector3 | null): Group {
+/**
+ * Pumpe auf dem Prozessor, Radiator am Gehäuse und die beiden Schläuche dazwischen. Sitzt er vorne, reicht er samt
+ * Lüftern nur bis `cardEnd`, so viel Platz lässt das Datenblatt der Grafikkarte.
+ */
+function aio(cooler: PartOf<"cooler">, socket: Vec3, mount: Mount, limit: Vector3 | null, cardEnd: number | null): Group {
   const { pump, radiator, pumpPorts, radiatorPorts } = aioModel(cooler);
   pump.position.set(...socket);
   const origin = new Vector3(...mount.position);
+  // Die Lüfter hängen in der negativen y-Richtung des Radiators, vorne also nach hinten ins Gehäuse.
+  const depth = -new Box3().setFromObject(radiator).min.y;
+  if (cardEnd !== null) origin.x = Math.min(origin.x, cardEnd + depth);
   const ends = (turn: Quaternion) =>
     pumpPorts.map((port, i) => ({
       from: new Vector3(...port).add(new Vector3(...socket)),
@@ -150,17 +161,26 @@ function aio(cooler: PartOf<"cooler">, socket: Vec3, mount: Mount, limit: Vector
   radiator.quaternion.copy(turn);
 
   const fromRadiator = new Vector3(-1, 0, 0).applyQuaternion(turn);
+  const toFans = new Vector3(0, -1, 0).applyQuaternion(turn);
   const tubes = ends(turn).map(({ from, to }) => {
+    // Ab der Pumpe leicht ansteigend, so taucht der Schlauch nie unter den Anschluss in den Arbeitsspeicher.
     const a = from.clone().addScaledVector(fromPump, 40);
+    a.z += 12;
     const b = to.clone().addScaledVector(fromRadiator, 25);
-    const middle = a.clone().lerp(b, 0.5);
+    // Jenseits der Lüfter abbiegen, sonst liefe der Schlauch durch den letzten hindurch.
+    const c = b.clone().addScaledVector(toFans, depth);
+    const middle = a.clone().lerp(c, 0.5);
     middle.z += 35;
-    let curve = new CatmullRomCurve3([from, a, middle, b, to]);
+    let curve = new CatmullRomCurve3([from, a, middle, c, b, to]);
     // Braucht der Radiator fast die ganze Länge, biegen die Schläuche vor der Gehäusewand ab.
     if (limit) curve = new CatmullRomCurve3(curve.getPoints(32).map((point) => point.min(limit)));
-    return new Mesh(new TubeGeometry(curve, 48, TUBE_RADIUS, 10), material("rubber"));
+    const tube = new Mesh(new TubeGeometry(curve, 48, TUBE_RADIUS, 10), material("rubber"));
+    tube.userData.tube = true;
+    return tube;
   });
   const result = new Group();
   result.add(pump, radiator, ...tubes);
+  // In der Seitenansicht sind Pumpe und Radiator zwei Umrisse.
+  result.userData.split = true;
   return result;
 }
