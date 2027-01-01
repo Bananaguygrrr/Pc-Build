@@ -85,6 +85,8 @@ describe("Testbuild in 3D", () => {
     expect(size(upright!.box).y).toBeCloseTo(size(flat).z, 0);
     expect(size(upright!.box).z).toBeCloseTo(size(flat).y, 0);
     expect(center(upright!.box).z).toBeGreaterThan(center(flat).z);
+    // Nah am Mainboard: 40 mm vom Platz, wo sie liegend auf der Platine sitzt.
+    expect(upright!.box.min.z - flat.min.z).toBeCloseTo(40, 0);
   });
 
   it.each([

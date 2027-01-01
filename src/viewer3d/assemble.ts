@@ -175,20 +175,25 @@ export function assemble(items: BuildLine[], options?: BuildOptions, withCase = 
     const mount = gpuVertical ? layout.verticalGpu : null;
     if (mount) {
       const lift = used.has("bottom:120") || used.has("bottom:140") ? FAN_DEPTH_MM : 0;
-      const upright: Vec3 = [mount[0], Math.max(mount[1], layout.floor + lift + 1), mount[2]];
-      card.position.set(...upright);
+      card.position.set(mount[0], Math.max(mount[1], layout.floor + lift + 1), mount[2]);
       card.rotation.set(-Math.PI / 2, 0, 0);
       const bounds = new Box3().setFromObject(card);
-      const inCooler = tower && bounds.intersectsBox(new Box3().setFromObject(tower));
+      const cooled = tower && new Box3().setFromObject(tower);
+      // Reicht ein flacher Kühler bis zur Karte, rückt sie vom Mainboard weg, bis sie vor ihm steht.
+      if (cooled && bounds.intersectsBox(cooled)) {
+        card.position.z += cooled.max.z + 1 - bounds.min.z;
+        bounds.setFromObject(card);
+      }
       const outside = casing && !new Box3().setFromObject(casing).expandByScalar(1).containsBox(bounds);
-      if (inCooler || outside) {
+      // Vor einem hohen Turmkühler passt die Karte nicht mehr ins Gehäuse.
+      if (outside) {
         // Lieber liegend zeigen als in den Kühler oder durch die Wand gezeichnet.
         card.position.set(...onBoard(anchors.gpu));
         card.rotation.set(0, 0, 0);
         scene.userData.stillFlat = "noRoom" satisfies StillFlat;
       } else {
         if (pcCase && pcCase.specs.verticalGpu === null) notes.push("uprightGuess");
-        add("case", viewer.riser, riserModel(upright, onBoard(anchors.gpu)), undefined, true);
+        add("case", viewer.riser, riserModel(card.position.toArray(), onBoard(anchors.gpu)), undefined, true);
         // Lüfter hinten sitzen in Langlöchern: Ragt die Karte in einen, rückt er darüber.
         for (const fan of rearFans)
           fan.position.y += Math.max(0, bounds.max.y + 1 - new Box3().setFromObject(fan).min.y);

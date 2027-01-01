@@ -39,6 +39,8 @@ const FAN = 25;
 const RADIATOR = 66;
 /** Dickste und höchste Grafikkarte. */
 const GPU = { thickness: 62.5, height: 140 };
+/** So weit steht die hochkante Karte vom Mainboard ab, darunter haben Chipsatzkühler und Kabel Platz. */
+const RISER_GAP = 40;
 const SLOT_PITCH = 20.32;
 
 /** Aussenmasse und Innenflächen. */
@@ -155,6 +157,7 @@ function psuMount(part: Case): Mount {
 
 export function caseLayout(part: Case): CaseLayout {
   const { style, window, board, cardEnd } = interior(part);
+  const surface = board[2] + PCB_MM;
   const { fanMounts, radiatorMounts, verticalGpu } = part.specs;
   const wallOf = walls(part);
   const fans: CaseLayout["fans"] = {};
@@ -178,7 +181,12 @@ export function caseLayout(part: Case): CaseLayout {
   }
 
   // Unter dem Prozessorkühler, auch unter breiten Doppeltürmen. Über Lüfter am Boden hebt sie erst `assemble`.
-  const upright: Vec3 = [board[0] + ATX.gpu[0], board[1] + ATX.cpu[1] - 78 - GPU.height, window - 8 - GPU.thickness];
+  // Nah am Mainboard, in schmalen Gehäusen noch näher, damit die Scheibe frei bleibt.
+  const upright: Vec3 = [
+    board[0] + ATX.gpu[0],
+    board[1] + ATX.cpu[1] - 78 - GPU.height,
+    Math.min(surface + RISER_GAP, window - 8 - GPU.thickness),
+  ];
   return {
     board,
     psu: psuMount(part),

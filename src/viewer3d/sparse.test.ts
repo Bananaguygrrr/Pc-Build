@@ -53,9 +53,9 @@ describe("Teile mit Lücken", () => {
 
 describe("Gehäuse mit Lücken", () => {
   const pcCase = own<"case">("nzxt-h5-flow-schwarz");
-  const build = (dimensions: PartOf<"case">["dimensions"], cooler = "arctic-freezer-36") => {
+  const build = (dimensions: PartOf<"case">["dimensions"], cooler: string | PartOf<"cooler"> = "arctic-freezer-36") => {
     const shell = { ...pcCase, slug: "anderes", dimensions, specs: { ...pcCase.specs, radiatorMounts: null, fanMounts: null, includedFans: null } };
-    const chosen = [shell, own("gigabyte-b850-aorus-elite-wifi7"), own("amd-ryzen-7-9800x3d"), own(cooler), own("sapphire-pulse-radeon-rx-9070-xt-16gb")];
+    const chosen = [shell, own("gigabyte-b850-aorus-elite-wifi7"), own("amd-ryzen-7-9800x3d"), typeof cooler === "string" ? own(cooler) : cooler, own("sapphire-pulse-radeon-rx-9070-xt-16gb")];
     return assemble(chosen.map((part) => ({ part, quantity: 1 })), { gpuVertical: true });
   };
   const has = (scene: Object3D, category: Category) => scene.children.some((child) => (child.userData as PartData).category === category);
@@ -65,6 +65,18 @@ describe("Gehäuse mit Lücken", () => {
     expect(has(scene, "case")).toBe(false);
     expect(scene.userData.notes).toEqual(["caseNotShown"]);
     expect(scene.userData.stillFlat).toBe("noPreview");
+  });
+
+  it("rückt die hochkante Karte vor einen flachen Kühler, statt sie liegen zu lassen", () => {
+    const flat = own<"cooler">("arctic-freezer-36");
+    const cooler = { ...flat, slug: "flach", dimensions: { ...NO_SIZE, heightMm: 37 }, specs: { ...flat.specs, heightMm: 37 } };
+    // Kompaktes Gehäuse: Die Karte sitzt so hoch, dass der Kühler im Weg ist.
+    const compact = build({ lengthMm: 460, widthMm: 205, heightMm: 350 }, cooler);
+    compact.updateMatrixWorld(true);
+    expect(compact.userData.stillFlat).toBeUndefined();
+    const box = (category: Category) =>
+      new Box3().setFromObject(compact.children.find((child) => (child.userData as PartData).category === category)!);
+    expect(box("gpu").intersectsBox(box("cooler"))).toBe(false);
   });
 
   it("sagt, dass Aussenmasse fehlen und der Radiator geschätzt sitzt, und hält ihn im Gehäuse", () => {
