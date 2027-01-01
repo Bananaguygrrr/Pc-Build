@@ -87,12 +87,19 @@ export function createViewer(canvas: HTMLCanvasElement, { onPick, onLost }: Even
   let created: (BufferGeometry | InstancedMesh)[] = [];
   let caseVisible = true;
   let framed: Vector3 | null = null;
+  let last = 0;
+  let slow = 0;
 
   const request = () => {
     frame ||= requestAnimationFrame(render);
   };
-  function render() {
+  function render(time: number) {
     frame = 0;
+    // Schafft das Gerät beim Drehen keine 30 Bilder pro Sekunde, wird mit weniger Pixeln gerechnet.
+    // Einzelbilder nach einer Pause zählen nicht mit.
+    if (time - last < 200) slow = time - last > 34 ? slow + 1 : 0;
+    last = time;
+    if (slow > 10 && renderer.getPixelRatio() > 1) renderer.setPixelRatio(1);
     // Nach dem Loslassen läuft die Drehung kurz aus.
     if (controls.update()) request();
     renderer.render(scene, camera);
