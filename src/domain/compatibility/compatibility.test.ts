@@ -248,6 +248,12 @@ describe("Radiator vorne", () => {
     const check = find("gpu-length", part("gpu", {}, { lengthMm: 360 }), part("case"), aio);
     expect(check).toMatchObject({ status: "incompatible", clearance: { availableMm: 355 } });
   });
+
+  it("zieht nichts ab, wenn der Radiator nirgends Platz hat", () => {
+    const pcCase = part("case", { radiatorMounts: { front: [240] } });
+    const check = find("gpu-length", part("gpu", {}, { lengthMm: 320 }), pcCase, aio);
+    expect(check).toMatchObject({ status: "compatible", clearance: { availableMm: 355 } });
+  });
 });
 
 describe("Platzprüfung", () => {
@@ -424,6 +430,16 @@ describe("Radiator, Lüfter und Grafikkarte hochkant", () => {
     expect(vertical(part("case", { verticalGpu: "kit" }))?.status).toBe("info");
     expect(vertical(part("case"))?.status).toBe("compatible");
     expect(vertical(part("case", { maxVerticalGpuSlots: 2 }))?.status).toBe("warning");
+  });
+
+  it("weist hochkant neben einem Turmkühler auf den engen Platz hin, neben einer Wasserkühlung nicht", () => {
+    const hint = (cooler: Part, gpuVertical: boolean) =>
+      checkCompatibility(lines(part("gpu"), part("case"), cooler), { gpuVertical }).find((r) => r.id === "gpu-vertical-cooler");
+    const air = part("cooler", { kind: "air", radiatorMm: null });
+
+    expect(hint(air, true)?.status).toBe("info");
+    expect(hint(air, false)).toBeUndefined();
+    expect(hint(aio, true)).toBeUndefined();
   });
 });
 

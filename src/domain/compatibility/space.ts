@@ -113,10 +113,14 @@ function gpuLength({ gpu, case: pcCase, cooler }: Build): CheckResult[] {
     unknownFix: text.gpuLengthUnknownFix,
   };
 
-  // Ohne AIO, mit Radiator anderswo als vorne und bei Karten, die auch ohne Radiator nicht passen, zählt das volle Mass.
+  // Ohne AIO, mit Radiator anderswo oder ganz ohne Platz dafür und bei Karten, die auch ohne ihn nicht passen,
+  // zählt das volle Mass.
   const radiatorAt = cooler?.specs.kind === "aio" ? radiatorFit(pcCase, cooler) : undefined;
-  const elsewhere = radiatorAt?.status === "ok" && radiatorAt.position !== "front";
-  if (cooler?.specs.kind !== "aio" || elsewhere || (usedMm !== null && full !== null && usedMm > full)) {
+  const notInFront =
+    radiatorAt !== undefined &&
+    radiatorAt.status !== "unknown" &&
+    !(radiatorAt.status === "ok" && radiatorAt.position === "front");
+  if (cooler?.specs.kind !== "aio" || notInFront || (usedMm !== null && full !== null && usedMm > full)) {
     return [
       fit({
         ...base,
@@ -342,7 +346,7 @@ function fanMounts({ fan, cooler, case: pcCase }: Build): CheckResult[] {
   ];
 }
 
-function verticalGpu({ gpu, case: pcCase, gpuVertical }: Build): CheckResult[] {
+function verticalGpu({ gpu, case: pcCase, cooler, gpuVertical }: Build): CheckResult[] {
   if (!gpuVertical || !gpu || !pcCase) return [];
   const categories: Category[] = ["gpu", "case"];
   const { verticalGpu: mode, maxVerticalGpuSlots: max } = pcCase.specs;
@@ -361,11 +365,14 @@ function verticalGpu({ gpu, case: pcCase, gpuVertical }: Build): CheckResult[] {
       result("gpu-vertical", "warning", categories, text.verticalTooThick(slots, max), { fix: text.verticalMissingFix }),
     ];
   }
-  return [
+  const mount =
     mode === "kit"
       ? result("gpu-vertical", "info", categories, text.verticalNeedsKit)
-      : result("gpu-vertical", "compatible", categories, text.verticalOk),
-  ];
+      : result("gpu-vertical", "compatible", categories, text.verticalOk);
+  // Wo die Halterung genau sitzt, nennt kein Datenblatt. Neben einem Turmkühler bleibt darum ein Vorbehalt.
+  return cooler?.specs.kind === "air"
+    ? [mount, result("gpu-vertical-cooler", "info", ["gpu", "cooler"], text.verticalAirCooler)]
+    : [mount];
 }
 
 function psuSpace({ psu, case: pcCase }: Build): CheckResult[] {

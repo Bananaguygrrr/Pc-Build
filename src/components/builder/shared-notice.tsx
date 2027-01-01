@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { useSettings } from "@/components/settings";
+import { updateSettings, useSettings } from "@/components/settings";
 import { partName } from "@/components/shared/specs";
 import type { BuildItem, Part } from "@/domain/types";
 import { categoryNames } from "@/i18n/de";
@@ -10,6 +10,8 @@ import { normalizeBuild, sameBuild } from "./items";
 
 interface Props {
   shared: BuildItem[];
+  /** Im Link steht die Grafikkarte hochkant. */
+  sharedVertical: boolean;
   parts: Map<string, Part>;
   /** Die Teile aus dem Link sind geladen. */
   ready: boolean;
@@ -21,7 +23,7 @@ interface Props {
  * Übernimmt einen Build aus `?b=`. Ein leerer oder gleicher eigener Build wird direkt gefüllt,
  * ein anderer erst nach Rückfrage ersetzt. Danach verschwindet der Parameter.
  */
-export function SharedNotice({ shared, parts, ready, onLoad }: Props) {
+export function SharedNotice({ shared, sharedVertical, parts, ready, onLoad }: Props) {
   const { items } = useSettings();
   // «apply»: ohne Rückfrage übernehmen.
   const [phase, setPhase] = useState<"waiting" | "apply" | "asking" | "accepted" | "dismissed">("waiting");
@@ -35,12 +37,15 @@ export function SharedNotice({ shared, parts, ready, onLoad }: Props) {
   }
 
   const removeParameter = () => window.history.replaceState(null, "", "/");
+  /** Mit den Teilen kommt auch die Lage der Grafikkarte aus dem Link. */
+  const takeOrientation = () => updateSettings(() => ({ gpuVertical: sharedVertical }));
 
   // Vor dem Zeichnen, sonst blitzt zwischen Laden und Übernehmen der leere Zustand mit den Start-Builds auf.
   useLayoutEffect(() => {
     if (phase !== "apply" || applied.current) return;
     applied.current = true;
     if (!sameBuild(items, known)) onLoad(known, false);
+    takeOrientation();
     removeParameter();
   });
 
@@ -89,6 +94,7 @@ export function SharedNotice({ shared, parts, ready, onLoad }: Props) {
               onClick={() => {
                 setPhase("accepted");
                 onLoad(known, true);
+                takeOrientation();
                 removeParameter();
               }}
             >

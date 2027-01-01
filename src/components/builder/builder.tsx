@@ -43,9 +43,10 @@ interface Props {
   shops: Shop[];
   starters: StarterSummary[];
   shared: BuildItem[] | null;
+  sharedVertical: boolean;
 }
 
-export function Builder({ shops, starters, shared }: Props) {
+export function Builder({ shops, starters, shared, sharedVertical }: Props) {
   const [guided, setGuided] = useState(false);
   // Auf dem Handy die aufgeklappte Kategorie, in «Schritt für Schritt» der aktuelle Schritt.
   const [open, setOpen] = useState<Category | null>(null);
@@ -143,6 +144,7 @@ export function Builder({ shops, starters, shared }: Props) {
             <SharedNotice
               key={encodeBuild(shared)}
               shared={shared}
+              sharedVertical={sharedVertical}
               parts={buildParts}
               ready={data.ready}
               onLoad={(next, focus) => load(next, builder.sharedLoaded, focus)}
@@ -258,8 +260,9 @@ export function Builder({ shops, starters, shared }: Props) {
           actions={
             filled && (
               <ShareExport
-                key={encodeBuild(items)}
+                key={encodeBuild(items, settings.gpuVertical)}
                 items={items}
+                gpuVertical={settings.gpuVertical && data.filledCategories.has("gpu")}
                 basket={basket}
                 shops={shops}
                 parts={buildParts}

@@ -19,6 +19,8 @@ function download(fileName: string, type: string, content: string) {
 
 interface Props {
   items: BuildItem[];
+  /** Die Grafikkarte steht hochkant, das kommt mit in den Link. */
+  gpuVertical: boolean;
   basket: Basket;
   shops: Shop[];
   parts: Map<string, Part>;
@@ -27,11 +29,11 @@ interface Props {
   incompatible: boolean;
 }
 
-export function ShareExport({ items, basket, shops, parts, incomplete, incompatible }: Props) {
+export function ShareExport({ items, gpuVertical, basket, shops, parts, incomplete, incompatible }: Props) {
   const [shared, setShared] = useState<{ link: string; copied: boolean } | null>(null);
 
   async function copy() {
-    const link = `${window.location.origin}/?b=${encodeBuild(items)}`;
+    const link = `${window.location.origin}/?b=${encodeBuild(items, gpuVertical)}`;
     const copied = await navigator.clipboard?.writeText(link).then(
       () => true,
       () => false,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { VERSION } from "./share";
+import { VERSION, VERTICAL } from "./share";
 import type { BuildItem } from "./types";
 
 // Eigenes Modul, damit die Prüfbibliothek nur auf dem Server liegt.
@@ -25,7 +25,7 @@ export function decodeBuild(param: string): BuildItem[] | null {
   if (param.length > MAX_LENGTH) return null;
   const [version, ...parts] = param.split("~");
   if (version !== VERSION) return null;
-  const items = parts.map((part) => {
+  const items = parts.filter((part) => part !== VERTICAL).map((part) => {
     const [slug, quantity, ...rest] = part.split("*");
     if (rest.length > 0) return null;
     return { slug, quantity: quantity === undefined ? 1 : /^\d+$/.test(quantity) ? Number(quantity) : null };
@@ -33,3 +33,6 @@ export function decodeBuild(param: string): BuildItem[] | null {
   const result = itemsSchema.safeParse(items);
   return result.success ? result.data : null;
 }
+
+/** Steht die Grafikkarte im geteilten Build hochkant? */
+export const isVertical = (param: string): boolean => param.split("~").includes(VERTICAL);
