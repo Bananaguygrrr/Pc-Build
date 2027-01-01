@@ -2,7 +2,7 @@
 
 PC zusammenstellen, Passform prüfen und Preise bei Schweizer Shops vergleichen, ohne Konto.
 
-**Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. der Preisverlauf ist ein Beispiel, technische Daten erst bei 21 von 32 Teilen mit dem Hersteller abgeglichen.** Die Seite sagt das im Banner, beim Teil und auf `/methodik`. Vor einem öffentlichen Start muss der Verlauf ersetzt und müssen die übrigen Teile geprüft werden.
+**Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. der Preisverlauf ist ein Beispiel, technische Daten erst bei 34 von 41 Teilen mit dem Hersteller abgeglichen.** Die Seite sagt das im Banner, beim Teil und auf `/methodik`. Vor einem öffentlichen Start muss der Verlauf ersetzt und müssen die übrigen Teile geprüft werden.
 
 ## Was die Seite kann
 
@@ -10,6 +10,7 @@ PC zusammenstellen, Passform prüfen und Preise bei Schweizer Shops vergleichen,
 - **Katalog** (`/teile`): Suche, Filter je Kategorie (Preis, Sockel, Kapazität, Farbe, Beleuchtung), Sortierung, Vergleich von bis zu drei Teilen (`/vergleich`).
 - **Preise:** Angebote je Teil, Gesamtpreis mit Versand, günstigste Mischung und Kauf bei einem Shop, Preisampel mit Vergleichswert.
 - **Kompatibilität:** Jeder Befund sagt, wie man ihn behebt, und bietet, wo es welche gibt, passende Ersatzteile an. Fehlt eine Angabe, lautet er «Nicht geprüft», nie «Passt».
+- **3D-Ansicht** (`/3d`): der Build in den Massen der Teile zusammengesetzt, mit Platzprüfung, hochkanter Grafikkarte und, ohne WebGL, als Seitenansicht.
 
 ## Voraussetzungen
 
@@ -50,6 +51,8 @@ npm test
 
 ### Beispielpreise
 
+Der Katalog hat 41 Teile. Neun davon kamen für die 3D-Ansicht dazu und haben keine Preise.
+
 `data/18-beispielpreise.csv` enthält 32 Teile bei Galaxus, Digitec, Brack, MediaMarkt und Interdiscount: Preis, Versand, Lieferbarkeit, Produktlink und Marktplatzhändler. Daraus entstehen 137 Angebote. Zeilen mit «nicht gelistet», «unbekannt» oder «nicht separat» (Microspot leitet auf Interdiscount) ergeben kein Angebot. Nach Änderungen an der CSV:
 
 ```bash
@@ -64,11 +67,11 @@ Jedes Angebot nennt seine Quelle, jedes geprüfte Teil Adresse und Datum der Her
 | --- | --- |
 | Preise, Versand, Links | Erhoben am 30.12.2026, werden nicht nachgeführt |
 | Preisverlauf | Simuliert um den echten Preis (`src/data/seed/offers.ts`) |
-| Technische Daten und Masse | 21 von 32 Teilen am 31.12.2026 mit Herstellerangaben abgeglichen, 11 sind ungeprüfte Beispiele |
+| Technische Daten und Masse | 34 von 41 Teilen am 31.12.2026 oder 1.1.2027 mit Herstellerangaben abgeglichen, 7 sind ungeprüfte Beispiele |
 
 Adresse und offene Felder jedes geprüften Teils stehen in `VERIFIED` in `src/data/seed/parts.ts`. Werte, die beim Hersteller nicht standen, zeigt die Teilseite als «nicht bestätigt»; die Farbe schwarz stammt dort oft nur aus Name und Herstellernummer. Ungeprüft sind:
 
-- Intel Core Ultra 7 265K, Gigabyte B650 Eagle AX, die vier Kingston-Kits, Crucial T500, Corsair RM850e und RM850x, Noctua NH-D15: Diese Hersteller lehnen automatische Abrufe ab. Das wurde nicht umgangen.
+- Gigabyte B650 Eagle AX und B850 AORUS ELITE WIFI7, Crucial T500, Corsair RM850e und RM850x, Noctua NH-D15: Diese Hersteller lehnen automatische Abrufe ab. Das wurde nicht umgangen.
 - Seasonic Focus GX-850 V4: Das Datenblatt der Serie nennt die Revision V4 nicht.
 
 Im Builder steht bei der Kompatibilität, welche gewählten Teile ungeprüft sind. Bei abgeglichenen Teilen nennt er die unbestätigten Werte, auf die sich eine Prüfung stützt, etwa die Leistungsaufnahme der AMD-Prozessoren.
@@ -84,6 +87,7 @@ Noch ist keine angebunden, und Shops werden nicht ausgelesen. Datenbank und Impo
 | `src/app` | Seiten und API-Routen (`/api/catalog`) |
 | `src/components` | Oberfläche, getrennt nach Builder, Teil, Layout |
 | `src/domain` | Preisampel, Build-Summen, Kompatibilität, Katalogsuche, Tauschvorschläge, Teilen und Export |
+| `src/viewer3d` | 3D-Modelle, Zusammenbau und Seitenansicht |
 | `src/data` | Beispieldaten, Abfragen, Start-Builds |
 | `src/i18n` | Alle Texte |
 | `src/config` | Name, Betreiberangaben, Schwellenwerte |
@@ -112,13 +116,13 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 
 **Technik**
 
-- **Teilen:** Der Build steht versioniert in der Adresse (`?b=1~slug~slug*2`), höchstens 16 Teile. Es gibt keinen Schreib-Endpunkt.
+- **Teilen:** Der Build steht versioniert in der Adresse (`?b=1~slug~slug*2`), höchstens 16 Teile; `_hochkant` am Ende merkt sich die Lage der Grafikkarte. Es gibt keinen Schreib-Endpunkt.
 - **Im Browser:** Build, Budget, Vergleich und bis zu 20 gespeicherte Builds liegen in einem `localStorage`-Eintrag, der beim Lesen geprüft wird.
 - **Laden:** Der Browser bekommt nicht den ganzen Katalog, sondern lädt Teile bei Bedarf über `/api/catalog` (höchstens 32 Teile und 8 Kategorien je Abfrage). Der Server bewertet alle Angebote einmal beim Start, die Teilseiten entstehen schon beim Build.
 - **Keine Routen-Gerüste:** Ein `loading.tsx` verzögerte den ersten Aufbau der Seite. Ladezustände gibt es dort, wo Daten nachkommen.
 - **Schneller Aufbau auf dem Handy:** Im Browser laufen weder Zod noch `Intl`. Gespeicherte Einstellungen, Beträge, Daten und die Sortierung übernimmt eigener, getesteter Code, weil Bibliothek und Sprachdaten beim ersten Aufbau spürbar Zeit kosteten. API-Eingaben und Links mit Build prüft weiterhin Zod auf dem Server. Der Katalog bekommt pro Angebot nur die Felder, die er zeigt. `Suspense`-Grenzen um die Zeilen halfen dabei nicht: Wer schon etwas gespeichert hatte, wartete damit viermal so lange, und ohne JavaScript stand nur eine Zeile da.
 - **Länder:** Erfasst sind nur Schweizer Shops. PLZ, Standort und Filialen gibt es nicht mehr, die Filialen waren erfunden.
-- **3D:** `Build3DView` ist vorbereitet und über `enable3D` ausgeschaltet.
+- **3D:** `src/viewer3d` baut die Teile aus ihren Massen, three.js wird erst auf `/3d` geladen. Modellquelle, Lizenz und Status je Teil stehen in [3D-MODELLE.md](3D-MODELLE.md); eingebaut ist bisher keine fremde Datei.
 
 ## Grenzen
 
@@ -130,7 +134,7 @@ Die Regeln für Preisampel, Sortierung, Kompatibilität und Tauschvorschläge st
 ## Vor einem öffentlichen Start
 
 1. Die Momentaufnahme und den simulierten Verlauf durch erlaubte Quellen ersetzen (Händler-Feeds, Affiliate-Feeds oder Partnerschaften, kein Scraping).
-2. Die 11 ungeprüften Teile von Hand gegen die Datenblätter prüfen, dazu die als «nicht bestätigt» markierten Werte.
+2. Die 7 ungeprüften Teile von Hand gegen die Datenblätter prüfen, dazu die als «nicht bestätigt» markierten Werte.
 3. Versandregeln prüfen.
 4. Klären, ob die erhobenen Preise und Links veröffentlicht werden dürfen. Galaxus und Digitec untersagen systematisches automatisiertes Abrufen.
 5. Betreiber in `src/config/site.ts` eintragen.

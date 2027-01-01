@@ -118,7 +118,7 @@ export const legal = {
       "Bei jedem Problem und jeder fehlenden Angabe steht, was du tun kannst. Nicht abgedeckt sind zum Beispiel die installierte BIOS-Version, der Platz für Kabel, Kühlleistung, Lautstärke und Spieleleistung. Fehlt eine Angabe, lautet das Ergebnis «Nicht geprüft», nie «Passt». Prüfe vor dem Kauf die Datenblätter der Hersteller.",
     view3dTitle: "3D-Ansicht",
     view3d: [
-      "Die Modelle entstehen aus den Massen der Teile, es sind keine Dateien der Hersteller. Die Aussenmasse stimmen auf 2 mm mit den Teiledaten überein, Formen und Details sind vereinfacht. Fehlt ein Mass, wird es geschätzt, und die Ansicht nennt das Teil.",
+      "Die Modelle entstehen aus den Massen der Teile, es sind keine Dateien der Hersteller. Die Aussenmasse stimmen auf 2 mm mit den Teiledaten überein, Formen und Details sind vereinfacht. Fehlt ein Mass, wird es geschätzt, und die Ansicht nennt das Teil. Die Höhe von Mainboard und Prozessor ist immer vereinfacht.",
       "Auch die Einbauplätze im Gehäuse sind vereinfacht. Ob ein Teil passt, entscheidet die Kompatibilitätsprüfung mit den erfassten Angaben, nicht das Bild.",
     ],
     swapTitle: "Tauschvorschläge",
@@ -139,7 +139,7 @@ export const legal = {
     data: [
       "Preise, Versandkosten, Lieferbarkeit und Produktlinks sind eine Momentaufnahme: eine einmalige Erhebung auf den Produktseiten der Shops vom 30.12.2026. Sie werden nicht nachgeführt, ein Preis kann inzwischen anders sein.",
       `Der Preisverlauf ist simuliert, denn die Erhebung enthält keinen. Preisampel und Verlaufswerte zeigen deshalb nur, wie die Bewertung funktioniert. Sie beziehen sich auf den ${formatDay(DEMO_NOW.toISOString())} als festen Zeitpunkt.`,
-      "Bei Teilen mit «Geprüft mit Herstellerangaben» stammen Masse und technische Daten aus Datenblättern und Produktseiten der Hersteller, abgeglichen am 31.12.2026. Der Link steht beim Teil, und was dort nicht zu finden war, ist als «nicht bestätigt» markiert. Alle anderen Angaben sind ungeprüfte Beispiele.",
+      "Bei Teilen mit «Geprüft mit Herstellerangaben» stammen Masse und technische Daten aus Datenblättern und Produktseiten der Hersteller, abgeglichen Ende 2026 und Anfang 2027. Link und Datum stehen beim Teil, und was dort nicht zu finden war, ist als «nicht bestätigt» markiert. Alle anderen Angaben sind ungeprüfte Beispiele.",
       "«Pixelgipfel (Demo)» ist ein erfundener Shop. An ihm ist gezeigt, wie ein auffälliger Rabatt erkannt wird.",
     ],
     sourcesTitle: "Neue Preisquellen",

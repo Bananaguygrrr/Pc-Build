@@ -35,7 +35,7 @@ Stand 1. Januar 2027. Der Builder zeigt für jedes Katalogteil ein eigenes Model
 | 3DW | «General Model License Agreement»: verboten ist «make or distribute any individual Model on a standalone basis» ([Bedingungen](https://3dwarehouse.sketchup.com/tos/)) | unklar, darum nur Link |
 | ohne Lizenz | keine Angabe zur Datei, nur der Urheberrechtsvermerk des Herstellers | nein ohne Erlaubnis |
 
-Masse in mm als Länge × Breite × Höhe, «?» heisst unbekannt. «Masse aus»: «ungeprüft» heisst, die Herstellerseite liess sich nicht lesen. «Sockelmass» sind 40 × 40 mm für AM5 nach dem Suchauszug einer AMD-Mitteilung. Bei Grafikkarten ist die Breite die Dicke, bei RAM die Dicke eines Riegels, bei Wasserkühlungen gelten die Masse für den Radiator. Herstellerlogos in den fremden Modellen sind nicht geprüft. Bei Sketchfab ist «GLB» die Grösse der GLB-Datei laut Suchschnittstelle; dort gibt es die Dateien als glTF und GLB.
+Masse in mm als Länge × Breite × Höhe, «?» heisst unbekannt. «Masse aus»: «ungeprüft» heisst, keine lesbare Herstellerquelle nennt das Mass. Die 40 × 40 mm der AM5-Prozessoren nennt AMD in einer Mitteilung, nicht auf den Produktseiten. Bei Grafikkarten ist die Breite die Dicke, bei RAM die Dicke eines Riegels, bei Wasserkühlungen gelten die Masse für den Radiator. Herstellerlogos in den fremden Modellen sind nicht geprüft. Bei Sketchfab ist «GLB» die Grösse der GLB-Datei laut Suchschnittstelle; dort gibt es die Dateien als glTF und GLB.
 
 ## Teile
 
@@ -63,9 +63,9 @@ Masse in mm als Länge × Breite × Höhe, «?» heisst unbekannt. «Masse aus»
 
 | Teil | Status | Masse (mm) | Masse aus | Modell dieses Teils | Ähnlich, nicht eingebaut |
 |---|---|---|---|---|---|
-| AMD Ryzen 7 9800X3D | parametrisch · nur Link | 40 × 40 × ? | Sockelmass | [PolyDavid, Sketchfab](https://sketchfab.com/3d-models/amd-9800x3d-cpu-super-low-poly-3851621aed404adaa5b11efde67d5dc4) · 1’040 Polygone · GLB 0.2 MB · CC BY; auch als STEP auf Printables (Modell 1552202, CC BY-SA) | – |
-| AMD Ryzen 7 7800X3D | parametrisch · nur Link | 40 × 40 × ? | Sockelmass | [gioguarino12, Sketchfab](https://sketchfab.com/3d-models/amd-ryzen-7-7800x3d-209c4aada00e4b1790d8d274bac98779) · 66’866 Polygone · GLB 4.2 MB · CC BY | – |
-| AMD Ryzen 5 9600X | parametrisch · nur Link | 40 × 40 × ? | Sockelmass | [PolyDavid, Sketchfab](https://sketchfab.com/3d-models/amd-9600x-cpu-low-poly-b433826fb4b1432dbc18a90b89dede71) · 1’312 Polygone · GLB 1.6 MB · CC BY | – |
+| AMD Ryzen 7 9800X3D | parametrisch · nur Link | 40 × 40 × ? | [AMD-Mitteilung](https://www.amd.com/en/newsroom/press-releases/2023-11-14-amd-expands-ryzen-embedded-processor-family-for-h.html) | [PolyDavid, Sketchfab](https://sketchfab.com/3d-models/amd-9800x3d-cpu-super-low-poly-3851621aed404adaa5b11efde67d5dc4) · 1’040 Polygone · GLB 0.2 MB · CC BY; auch als STEP auf Printables (Modell 1552202, CC BY-SA) | – |
+| AMD Ryzen 7 7800X3D | parametrisch · nur Link | 40 × 40 × ? | [AMD-Mitteilung](https://www.amd.com/en/newsroom/press-releases/2023-11-14-amd-expands-ryzen-embedded-processor-family-for-h.html) | [gioguarino12, Sketchfab](https://sketchfab.com/3d-models/amd-ryzen-7-7800x3d-209c4aada00e4b1790d8d274bac98779) · 66’866 Polygone · GLB 4.2 MB · CC BY | – |
+| AMD Ryzen 5 9600X | parametrisch · nur Link | 40 × 40 × ? | [AMD-Mitteilung](https://www.amd.com/en/newsroom/press-releases/2023-11-14-amd-expands-ryzen-embedded-processor-family-for-h.html) | [PolyDavid, Sketchfab](https://sketchfab.com/3d-models/amd-9600x-cpu-low-poly-b433826fb4b1432dbc18a90b89dede71) · 1’312 Polygone · GLB 1.6 MB · CC BY | – |
 | Intel Core Ultra 7 265K | parametrisch · nicht gefunden | 45 × 37.5 × ? | [Hersteller](https://www.intel.com/content/www/us/en/products/sku/241063/intel-core-ultra-7-processor-265k-30m-cache-up-to-5-50-ghz/specifications.html) | keines: Sketchfab, Printables und 3D Warehouse ohne Treffer; Intel nennt keine CAD-Datei | [Core i7-14700K, LGA1700](https://sketchfab.com/3d-models/intel-core-i7-14700k-3d-model-bdb2c7ecb9c747248a6d961795bf0d2e) · 5’478 Polygone · GLB 7.5 MB · CC BY |
 
 ### CPU-Kühler und Wasserkühlungen
