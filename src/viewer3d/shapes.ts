@@ -29,7 +29,7 @@ export const boxGeometry = (x: number, y: number, z: number) =>
   cached(`box:${x}:${y}:${z}`, () => new BoxGeometry(x, y, z));
 
 /** Quader mit gerundeten Kanten. `radius` darf höchstens die halbe kleinste Seite sein. */
-export const roundedGeometry = (x: number, y: number, z: number, radius: number) =>
+const roundedGeometry = (x: number, y: number, z: number, radius: number) =>
   cached(`rounded:${x}:${y}:${z}:${radius}`, () => new RoundedBoxGeometry(x, y, z, 2, Math.min(radius, x / 2, y / 2, z / 2)));
 
 /** Zylinder entlang der Achse y. */

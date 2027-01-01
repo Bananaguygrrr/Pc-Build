@@ -11,7 +11,7 @@ import { BestPrice, PriceRating } from "@/components/part/price";
 import { useSettings } from "@/components/settings";
 import { bestOffer } from "@/components/shared/offers";
 import { keySpecs, partName } from "@/components/shared/specs";
-import { CheckMessage } from "@/components/shared/status";
+import { RowChecks } from "@/components/shared/status";
 import { useCatalog } from "@/components/use-catalog";
 import { useSearch } from "@/components/use-search";
 import { catalogQuery, compareHref, NO_FILTERS, SORT_KEYS, type SortKey } from "@/domain/catalog";
@@ -172,11 +172,9 @@ export function Picker({ category, replaces, items, parts, shops, onSelect, onCl
                   </div>
                 </div>
                 {offer && <PriceRating offer={offer} />}
-                {problems.map((check) => (
-                  <CheckMessage key={check.id} status={check.status} message={check.message} fix={check.fix} />
-                ))}
+                <RowChecks problems={problems} withFix />
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link href={`/teil/${part.slug}`} className="btn px-3!" aria-label={`${t.details}: ${name}`}>
+                  <Link href={`/teil/${part.slug}`} prefetch={false} className="btn px-3!" aria-label={`${t.details}: ${name}`}>
                     {t.details}
                   </Link>
                   <CompareToggle part={part} parts={categoryParts} />

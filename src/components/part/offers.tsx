@@ -24,6 +24,8 @@ export function Offers({ entry, name, shops }: Props) {
   // Gilt ein Stand für alle Angebote, steht er einmal oben.
   const times = new Set(offers.map((offer) => formatDateTime(offer.rating.asOf)));
   const sharedTime = times.size === 1 ? [...times][0] : undefined;
+  // Den üblichen Preis des besten Angebots zeigt schon der Seitenkopf, hier steht er nur, wo er abweicht.
+  const shownAbove = JSON.stringify(best?.rating.reference);
 
   return (
     <section aria-labelledby="offers-title">
@@ -64,7 +66,8 @@ export function Offers({ entry, name, shops }: Props) {
                     </>
                   ) : (
                     <>
-                      <p className="text-sm text-ink-3">{t.itemPrice(formatChf(offer.priceRappen))}</p>
+                      {/* Ohne Versandkosten ist der Gesamtpreis schon der Artikelpreis. */}
+                      {offer.shippingRappen > 0 && <p className="text-sm text-ink-3">{t.itemPrice(formatChf(offer.priceRappen))}</p>}
                       <p className="text-sm text-ink-3">
                         {offer.shippingRappen === 0 ? t.freeShipping : t.shipping(formatChf(offer.shippingRappen))}
                       </p>
@@ -76,7 +79,7 @@ export function Offers({ entry, name, shops }: Props) {
                 <div>
                   <p className="flex flex-wrap items-center gap-x-3">
                     <RatingLabel rating={offer.rating} />
-                    <RatingReference rating={offer.rating} />
+                    {JSON.stringify(offer.rating.reference) !== shownAbove && <RatingReference rating={offer.rating} />}
                   </p>
                   {/* «Nahe am üblichen Preis» wiederholt nur die Ampel und den üblichen Preis. */}
                   {offer.rating.reason !== ratingTexts.usual && (

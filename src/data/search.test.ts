@@ -37,4 +37,15 @@ describe("Suche über alle Teile", () => {
     expect(fitting.total).toBeLessThan(all.total);
     for (const { part } of fitting.entries) expect(part.category === "cpu" && part.specs.socket).toBe("AM5");
   });
+
+  it("merkt sich, was passt, je Build", () => {
+    const sockets = (board: string) => {
+      const fit = { items: [{ slug: board, quantity: 1 }], only: true };
+      return new Set(search({ category: "cpu", fit }).entries.map(({ part }) => part.category === "cpu" && part.specs.socket));
+    };
+    expect(sockets("gigabyte-b850-aorus-elite-wifi7")).toEqual(new Set(["AM5"]));
+    const intel = "asrock-z890-lightning-wifi-ddr5-atx";
+    expect(sockets(intel)).toEqual(new Set(["LGA1851"]));
+    expect(sockets("gigabyte-b850-aorus-elite-wifi7")).toEqual(new Set(["AM5"]));
+  });
 });

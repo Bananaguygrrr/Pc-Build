@@ -86,7 +86,7 @@ export function Summary({ basket, variantLabel, mix, checks, view, actions, clas
             {builder.stillMissing(notChosen.map((category) => categoryNames[category]).join(", "))}
           </p>
         )}
-        <p className="mt-1 text-xs text-ink-3">{builder.vat}</p>
+        {price && <p className="mt-1 text-xs text-ink-3">{builder.vat}</p>}
       </div>
 
       <Budget price={price} />

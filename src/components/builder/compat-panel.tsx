@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { MassLine } from "@/components/shared/mass-line";
 import { partName, specRows } from "@/components/shared/specs";
@@ -29,6 +30,9 @@ interface Props {
 
 export function CompatPanel({ checks, parts, problems, onShow }: Props) {
   const notes = checks.filter((check) => check.status === "info");
+  // Was nicht geprüft werden konnte, steht knapp beisammen, Fehler und Warnungen einzeln darüber.
+  const open = problems.filter(({ check }) => check.status !== "unknown");
+  const unchecked = problems.filter(({ check }) => check.status === "unknown");
   const clearances = checks.filter((check) => check.clearance);
   // «Passt» ist nur so verlässlich wie die Angaben dahinter.
   const unverified = parts.flatMap(({ part }) => {
@@ -58,7 +62,7 @@ export function CompatPanel({ checks, parts, problems, onShow }: Props) {
                   : builder.allValues;
                 return (
                   <li key={part.slug}>
-                    <Link href={`/teil/${part.slug}`} className="link" aria-label={`${categoryNames[part.category]}: ${partName(part)}`}>
+                    <Link href={`/teil/${part.slug}`} prefetch={false} className="link" aria-label={`${categoryNames[part.category]}: ${partName(part)}`}>
                       {twice ? partName(part) : categoryNames[part.category]}
                     </Link>
                     : {values}
@@ -69,9 +73,9 @@ export function CompatPanel({ checks, parts, problems, onShow }: Props) {
           </div>
         )}
       </div>
-      {problems.length > 0 && (
+      {open.length > 0 && (
         <ul className="divide-y divide-line border-y border-line">
-          {problems.map(({ check, solveIn }) => (
+          {open.map(({ check, solveIn }) => (
             <li key={check.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
               <div className="min-w-0 flex-[1_1_16rem]">
                 <CheckMessage status={check.status} message={check.message} />
@@ -79,14 +83,39 @@ export function CompatPanel({ checks, parts, problems, onShow }: Props) {
               <button
                 type="button"
                 className="btn ml-auto"
-                aria-label={(check.status === "unknown" ? builder.lookAt : builder.solveAt)(categoryNames[solveIn])}
+                aria-label={builder.solveAt(categoryNames[solveIn])}
                 onClick={() => onShow(solveIn)}
               >
-                {check.status === "unknown" ? builder.look : builder.solve}
+                {builder.solve}
               </button>
             </li>
           ))}
         </ul>
+      )}
+      {unchecked.length > 0 && (
+        <div>
+          <h3 className="text-sm text-ink-3">{builder.status.unknown}</h3>
+          <ul>
+            {unchecked.map(({ check, solveIn }) => (
+              <li key={check.id}>
+                <button
+                  type="button"
+                  className="flex min-h-11 w-full items-start gap-2 py-1 text-left text-sm leading-5 underline-offset-4 hover:underline"
+                  onClick={() => onShow(solveIn)}
+                >
+                  <span className="flex h-5 items-center">
+                    <StatusIcon status="unknown" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    {check.message}
+                    <span className="sr-only"> {builder.lookAt(categoryNames[solveIn])}</span>
+                  </span>
+                  <ChevronRight aria-hidden size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-ink-3" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {clearances.length > 0 && (
         <div>

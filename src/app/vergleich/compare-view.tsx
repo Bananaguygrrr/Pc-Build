@@ -185,7 +185,7 @@ export function CompareView({ shops }: { shops: Shop[] }) {
               <tr>
                 {columns.map(({ part }) => (
                   <th key={part.slug} scope="col" className="px-1 pb-2 text-left align-top break-words sm:px-3">
-                    <Link href={`/teil/${part.slug}`} className="block min-h-11 text-base font-medium hover:underline">
+                    <Link href={`/teil/${part.slug}`} prefetch={false} className="block min-h-11 text-base font-medium hover:underline">
                       {partName(part)}
                     </Link>
                   </th>

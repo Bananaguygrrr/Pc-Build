@@ -81,7 +81,7 @@ export function AddToBuild({ part, parts, ready = true, primary = false }: Props
         {label}
       </button>
       {replaced && (
-        <p id={replacesId} className={`max-w-56 text-xs text-ink-3 ${primary ? "" : "text-right"}`}>
+        <p id={replacesId} className={`max-w-56 text-xs text-balance text-ink-3 ${primary ? "" : "text-right"}`}>
           {texts.replaces(partName(replaced))}
         </p>
       )}

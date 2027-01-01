@@ -6,7 +6,7 @@ import type { MountPosition } from "./specs";
 import type { PartOf } from "./types";
 
 /** Alle gängigen Lüfter von Wasserkühlungen sind 25 mm dick. */
-export const RADIATOR_FAN_MM = 25;
+const RADIATOR_FAN_MM = 25;
 
 /** Vorne zuletzt: Dort nimmt der Radiator der Grafikkarte Platz weg. */
 const RADIATOR_ORDER: MountPosition[] = ["top", "side", "rear", "bottom", "front"];
@@ -14,13 +14,13 @@ const SMALL_RADIATOR_ORDER: MountPosition[] = ["rear", "top", "side", "bottom", 
 /** Zuerst hinten hinaus, dann von unten an die Grafikkarte. */
 const FAN_ORDER: MountPosition[] = ["rear", "bottom", "side", "front", "top"];
 
-export interface FanGroup {
+interface FanGroup {
   position: MountPosition;
   sizeMm: number;
   count: number;
 }
 
-export type RadiatorFit =
+type RadiatorFit =
   /** Grösse oder Plätze sind nicht erfasst, oder oben ist die Dicke begrenzt, aber unbekannt. */
   | { status: "unknown" }
   /** Kein Platz nimmt diese Grösse auf. */

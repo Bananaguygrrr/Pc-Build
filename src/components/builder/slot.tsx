@@ -61,6 +61,8 @@ export function Slot(props: Props) {
   const name = categoryNames[category];
   const filled = chosen.length > 0;
   const [first] = chosen;
+  // Eine leere Zeile mit «Wählen» ist eine Zeile hoch.
+  const bare = !filled && !guided;
   const summary = !first
     ? builder.notChosen
     : chosen.length > 1
@@ -80,7 +82,7 @@ export function Slot(props: Props) {
 
   return (
     <div>
-      <div className={`relative flex min-h-13 items-center gap-2 ${filled ? "lg:min-h-8" : "lg:min-h-11"}`}>
+      <div className={`relative flex items-center gap-2 ${bare ? "min-h-11" : "min-h-13"} ${filled ? "lg:min-h-8" : "lg:min-h-11"}`}>
         {problemState ? (
           <StatusIcon status={problemState} />
         ) : filled ? (
@@ -94,7 +96,7 @@ export function Slot(props: Props) {
             <h3
               id={`slot-${category}`}
               tabIndex={-1}
-              className="mr-auto scroll-mt-4 text-[13px] text-ink-3 lg:text-sm lg:text-ink-2"
+              className={`mr-auto scroll-mt-4 ${bare ? "text-sm text-ink-2" : "text-[13px] text-ink-3 lg:text-sm lg:text-ink-2"}`}
             >
               {name}
               {problemState && <span className={stateColors[problemState]}> · {builder.status[problemState]}</span>}
@@ -113,9 +115,9 @@ export function Slot(props: Props) {
               />
             )}
           </div>
-          <p className={`truncate text-sm ${filled ? "" : "text-ink-3"} ${headName}`}>{summary}</p>
+          {!bare && <p className={`truncate text-sm ${filled ? "" : "text-ink-3"} ${headName}`}>{summary}</p>}
         </div>
-        {!filled && !guided && (
+        {bare && (
           <span aria-hidden className="flex shrink-0 items-center gap-1 text-sm font-medium">
             <Plus size={16} strokeWidth={1.5} />
             {builder.select}
@@ -151,7 +153,7 @@ export function Slot(props: Props) {
                 <li key={part.slug} className="xl:flex xl:items-start xl:gap-4">
                   <div className="flex items-start justify-between gap-4 xl:min-w-0 xl:flex-1">
                     <div className="min-w-0">
-                      <Link href={`/teil/${part.slug}`} className="font-medium underline-offset-4 hover:underline">
+                      <Link href={`/teil/${part.slug}`} prefetch={false} className="font-medium underline-offset-4 hover:underline">
                         {title}
                       </Link>
                       <p className="text-sm text-ink-3">{keySpecs(part)}</p>

@@ -12,6 +12,9 @@ export function formatChf(rappen: number): string {
   return `CHF${rappen < 0 ? "-" : " "}${grouped(francs)}.${cents}`;
 }
 
+/** Anzahl als «19’707». */
+export const formatCount = (count: number) => grouped(String(count));
+
 /** Rappen als ganze Franken, «1’009», für die Achse des Preisverlaufs. */
 export const formatFrancs = (rappen: number) => grouped(String(Math.round(rappen / 100)));
 

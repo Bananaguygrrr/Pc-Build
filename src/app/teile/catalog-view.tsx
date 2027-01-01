@@ -13,7 +13,7 @@ import { BestPrice, PriceRating } from "@/components/part/price";
 import { useSettings } from "@/components/settings";
 import { bestOffer } from "@/components/shared/offers";
 import { keySpecs, partName } from "@/components/shared/specs";
-import { CheckMessage } from "@/components/shared/status";
+import { RowChecks } from "@/components/shared/status";
 import { useCatalog } from "@/components/use-catalog";
 import {
   catalogQuery,
@@ -95,7 +95,8 @@ function PartRow({ row: { part, offer }, parts, items, shops }: RowProps) {
   return (
     // Ab Tabletbreite stehen Preis und Knöpfe rechts untereinander.
     <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 py-4">
-      <Link href={`/teil/${part.slug}`} className="group min-w-0">
+      {/* Ohne Vorabladen, sonst holt die Liste jede Teilseite, die in Sicht kommt. */}
+      <Link href={`/teil/${part.slug}`} prefetch={false} className="group min-w-0">
         <h2 className="font-medium group-hover:underline">{partName(part)}</h2>
         <p className="text-sm text-ink-3">{keySpecs(part)}</p>
       </Link>
@@ -110,9 +111,7 @@ function PartRow({ row: { part, offer }, parts, items, shops }: RowProps) {
       {problems.length > 0 && (
         <div className="col-span-2 space-y-2">
           {/* Nur die Meldung, sonst wiederholt jede Zeile denselben Lösungsweg. Er steht auf der Teilseite. */}
-          {problems.map((check) => (
-            <CheckMessage key={check.id} status={check.status} message={check.message} />
-          ))}
+          <RowChecks problems={problems} />
         </div>
       )}
     </li>
@@ -148,7 +147,17 @@ export function CatalogView({ rows, total, page, pages, facets, elsewhere, shops
   const { items, compare } = useSettings();
   const filterId = useId();
   const results = useRef<HTMLElement>(null);
+  const chips = useRef<HTMLUListElement>(null);
   const { query, category, filters, sort } = state;
+
+  // Auf dem Handy läge die gewählte Kategorie sonst ausserhalb der Zeile. Nur waagrecht, «Zurück» behält die Höhe.
+  useEffect(() => {
+    const list = chips.current;
+    const active = list?.querySelector("[aria-current]");
+    if (!list || !active) return;
+    const [frame, box] = [list.getBoundingClientRect(), active.getBoundingClientRect()];
+    list.scrollLeft += box.left - frame.left - (frame.width - box.width) / 2;
+  }, [category]);
 
   // Teile aus Build und Vergleich stehen meist nicht auf dieser Seite.
   const known = useCatalog({ slugs: [...new Set([...items.map((item) => item.slug), ...compare])] });
@@ -170,9 +179,10 @@ export function CatalogView({ rows, total, page, pages, facets, elsewhere, shops
       <h1 className="text-[28px] leading-tight font-medium">{title}</h1>
       <p className="mt-1 text-sm text-ink-2">{t.intro}</p>
       <nav aria-label={t.categoriesLabel} className="mt-4">
-        <ul className="flex flex-wrap gap-2">
+        {/* Auf dem Handy eine Zeile zum Wischen statt vier Zeilen. */}
+        <ul ref={chips} className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           {[null, ...CATEGORIES].map((option) => (
-            <li key={option ?? "all"}>
+            <li key={option ?? "all"} className="shrink-0">
               {/* Ohne Vorabladen: In der Adresse stehen Suche und Filter, sie gehen erst beim Antippen an den Server. */}
               <Link
                 href={categoryHref(option)}

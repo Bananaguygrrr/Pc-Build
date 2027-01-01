@@ -111,6 +111,7 @@ export const builder = {
     info: "Hinweis",
     unknown: "Nicht geprüft",
   } satisfies Record<CheckStatus, string>,
+  openChecks: (count: number) => `Bei ${count} Punkten fehlen Angaben.`,
   notes: (count: number) => (count === 1 ? "1 Hinweis" : `${count} Hinweise`),
   clearances: "Platzprüfung",
   clearance: (used: number, available: number) => `${used} mm von ${available} mm`,
@@ -120,7 +121,6 @@ export const builder = {
 
   solve: "Beheben",
   solveAt: (name: string) => `Beheben bei ${name}`,
-  look: "Ansehen",
   lookAt: (name: string) => `${name} ansehen`,
   solutionIn: (name: string) => `Lösung bei ${name}`,
   alternatives: "Passende Alternativen",

@@ -154,7 +154,7 @@ export const legal = {
     ],
     purchaseTitle: "Kauf und Affiliate-Links",
     purchase: [
-      "Gekauft wird beim jeweiligen Shop. Preise und Verfügbarkeit können sich jederzeit ändern. Alle Preise gelten in CHF inkl. 8,1 % MWST, der Versand kommt separat dazu.",
+      "Gekauft wird beim jeweiligen Shop. Preise und Verfügbarkeit können sich jederzeit ändern. Alle Preise gelten in CHF inkl. 8,1 % MWST. Gesamtpreise rechnen den Versand mit, er steht auch einzeln dabei.",
       "Zurzeit gibt es keine Affiliate-Links. Kommen welche dazu, sind sie direkt am Link gekennzeichnet. Eine Provision beeinflusst weder Sortierung noch Preisampel oder Kompatibilität.",
     ],
   },

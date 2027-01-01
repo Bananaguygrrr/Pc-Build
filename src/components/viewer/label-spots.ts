@@ -7,7 +7,7 @@ interface Rect {
   height: number;
 }
 
-export interface LabelSpot {
+interface LabelSpot {
   category: Category;
   text: string;
   x: number;

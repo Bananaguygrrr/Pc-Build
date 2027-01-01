@@ -5,8 +5,6 @@ const noIndex = process.env.NOINDEX === "1";
 
 const config: NextConfig = {
   poweredByHeader: false,
-  // Das CSS ist klein. In der Seite selbst spart es eine Anfrage vor dem ersten Bild.
-  experimental: { inlineCss: true },
   agentRules: false,
   async headers() {
     return [

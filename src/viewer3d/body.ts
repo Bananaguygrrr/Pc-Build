@@ -3,7 +3,7 @@ import { Box3, InstancedMesh, Matrix4, Mesh, Vector3, type Object3D } from "thre
 import type { Part } from "@/domain/types";
 
 /** Ausdehnung in lokalen Koordinaten des Modells (siehe `types.ts`). Fehlende Masse sind frei wählbar. */
-export interface Extent {
+interface Extent {
   x?: number;
   y?: number;
   z?: number;

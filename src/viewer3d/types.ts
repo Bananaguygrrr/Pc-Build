@@ -38,7 +38,7 @@ export interface Mount {
   rotation: Vec3;
 }
 
-export interface BoardAnchors {
+interface BoardAnchors {
   /** Sockelmitte auf der Platine (lokale Koordinaten des Mainboards). */
   cpu: Vec3;
   /** Slotmitten in der Reihenfolge, in der sie bestückt werden (A2, B2, A1, B1). */

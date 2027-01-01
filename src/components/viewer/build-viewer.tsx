@@ -133,7 +133,7 @@ export function BuildViewer({ shared, sharedVertical, invalidLink }: Props) {
                   <li key={part.slug} className="py-2">
                     <span className="block text-ink-3">{categoryNames[part.category]}</span>
                     {quantity > 1 && `${quantity} × `}
-                    <Link href={`/teil/${part.slug}`} className="underline-offset-3 hover:underline">
+                    <Link href={`/teil/${part.slug}`} prefetch={false} className="underline-offset-3 hover:underline">
                       {partName(part)}
                     </Link>
                     {hasUncheckedSize(part) && <span className="block text-ink-3">{text.unverified}</span>}

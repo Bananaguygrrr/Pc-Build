@@ -2,7 +2,15 @@ import "server-only";
 import { fitChecks } from "@/components/part/build-fit";
 import { bestOffer } from "@/components/shared/offers";
 import { DEMO_NOW } from "@/config/pricing";
-import { compareByName, facetsOf, filterListings, sortListings, type PartFilters, type SortKey } from "@/domain/catalog";
+import {
+  compareByName,
+  facetsOf,
+  filterListings,
+  sortListings,
+  type Listing,
+  type PartFilters,
+  type SortKey,
+} from "@/domain/catalog";
 import { rateEntry } from "@/domain/pricing";
 import type { BuildItem, Catalog, CatalogEntry, Category, Part, PartHistory } from "@/domain/types";
 import { importedParts } from "./opendb";
@@ -84,24 +92,58 @@ export interface Search {
   limit: number;
 }
 
+/** Ein Teil als Zeile der Liste. */
+type Row = Listing & { entry: CatalogEntry };
+
+let rows: Row[] | undefined;
+const sortedRows = new Map<string, Row[]>();
+
+/** Die Teile einer Kategorie in der verlangten Reihenfolge, je einmal sortiert. */
+function listed(category: Category | null, sort: SortKey): Row[] {
+  const key = `${category}:${sort}`;
+  let found = sortedRows.get(key);
+  if (!found) {
+    rows ??= all().byName.map((entry) => ({ part: entry.part, offer: bestOffer(entry.offers), entry }));
+    const pool = category ? rows.filter(({ part }) => part.category === category) : rows;
+    sortedRows.set(key, (found = sortListings(pool, sort, true)));
+  }
+  return found;
+}
+
 const facetCache = new Map<Category | null, ReturnType<typeof facetsOf>>();
+
+/** Höchstzahl gemerkter Builds, der älteste fällt heraus. */
+const MAX_BUILDS = 20;
+/** Je Build, ob ein Teil nicht dazu passt. Beim Tippen in der Teileauswahl bleibt der Build gleich. */
+const verdictCache = new Map<string, Map<Row, boolean>>();
+
+function unfitFor({ items, replaces }: NonNullable<Search["fit"]>) {
+  const key = JSON.stringify([items, replaces]);
+  let verdicts = verdictCache.get(key);
+  if (!verdicts) {
+    verdictCache.set(key, (verdicts = new Map()));
+    if (verdictCache.size > MAX_BUILDS) verdictCache.delete(verdictCache.keys().next().value!);
+  }
+  const known = new Map<string, Part>(getEntries({ slugs: items.map((item) => item.slug) }).map(({ part }) => [part.slug, part]));
+  return (row: Row) => {
+    let unfit = verdicts.get(row);
+    if (unfit === undefined) {
+      unfit = fitChecks(items, known, row.part, replaces).problems.some((check) => check.status === "incompatible");
+      verdicts.set(row, unfit);
+    }
+    return unfit;
+  };
+}
 
 /** Suche, Filter und Sortierung über alle Teile, seitenweise. */
 export function searchParts({ category, query, filters, sort, fit, offset, limit }: Search) {
-  const { byName } = all();
-  const pool = category ? byName.filter(({ part }) => part.category === category) : byName;
-  const listings = pool.map((entry) => ({ part: entry.part, offer: bestOffer(entry.offers), entry }));
-  let found = sortListings(filterListings(listings, query, filters), sort, true);
+  const pool = listed(category, sort);
+  let found = filterListings(pool, query, filters);
 
   if (fit) {
-    const known = new Map<string, Part>(getEntries({ slugs: fit.items.map((item) => item.slug) }).map(({ part }) => [part.slug, part]));
-    const unfit = new Set(
-      found.filter(({ part }) =>
-        fitChecks(fit.items, known, part, fit.replaces).problems.some((check) => check.status === "incompatible"),
-      ),
-    );
-    const fitting = found.filter((listing) => !unfit.has(listing));
-    found = fit.only ? fitting : [...fitting, ...unfit];
+    const unfit = unfitFor(fit);
+    const fitting = found.filter((row) => !unfit(row));
+    found = fit.only ? fitting : [...fitting, ...found.filter(unfit)];
   }
 
   let facets = facetCache.get(category);

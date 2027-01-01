@@ -1,5 +1,6 @@
 import type { SortKey } from "@/domain/catalog";
 import type { Category, Color } from "@/domain/types";
+import { formatCount } from "@/i18n/format";
 
 /** Texte für Katalog und Teileauswahl. */
 export const catalog = {
@@ -48,7 +49,7 @@ export const catalog = {
   litKeywords: "RGB beleuchtet",
   unknownExcluded: "Ein Filter zeigt nur Teile, bei denen die Angabe erfasst ist.",
   resetFilters: "Filter zurücksetzen",
-  showResults: (count: number) => (count === 1 ? "1 Teil anzeigen" : `${count} Teile anzeigen`),
+  showResults: (count: number) => (count === 1 ? "1 Teil anzeigen" : `${formatCount(count)} Teile anzeigen`),
 
   sort: "Sortierung",
   sortOptions: {
@@ -57,7 +58,7 @@ export const catalog = {
     rating: "Gute Preise zuerst",
     name: "Name",
   } satisfies Record<SortKey, string>,
-  results: (count: number) => (count === 1 ? "1 Teil" : `${count} Teile`),
+  results: (count: number) => (count === 1 ? "1 Teil" : `${formatCount(count)} Teile`),
   resultsLabel: "Suchergebnisse",
   noResults: "Kein Teil passt zu Suche und Filtern.",
   elsewhere: (count: number) =>

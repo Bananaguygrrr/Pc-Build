@@ -14,9 +14,7 @@ export const layout = {
   methodology: "Methodik",
   imprint: "Impressum",
   privacy: "Datenschutz",
-  affiliateNotice:
-    "Zurzeit gibt es hier keine Affiliate-Links. Kommen später welche dazu, sind sie direkt am Link gekennzeichnet. Eine Provision ändert weder Sortierung noch Preisampel.",
-  priceNotice: "Preise in CHF inkl. 8,1 % MWST, Versand separat. Gekauft wird beim jeweiligen Shop.",
+  priceNotice: "Preise in CHF inkl. 8,1 % MWST. Gekauft wird beim jeweiligen Shop, zurzeit gibt es keine Affiliate-Links.",
   dataNotice: `Teiledaten zum grossen Teil aus ${OPENDB.name} (${OPENDB.license}), Details unter Methodik.`,
   notFound: {
     title: "Seite nicht gefunden",
