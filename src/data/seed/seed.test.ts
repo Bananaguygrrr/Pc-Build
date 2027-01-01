@@ -43,6 +43,7 @@ describe("Seed aus der Preisliste", () => {
   /** Teile ohne Eintrag in der Preisliste. Für sie gibt es keine Angebote, erfunden wird nichts. */
   const unpriced = new Set([
     "gigabyte-b850-aorus-elite-wifi7",
+    "klevv-fit-v-ddr5-6000-2x16gb",
     "be-quiet-light-base-500-black",
     "be-quiet-silent-loop-3-360mm",
     "be-quiet-pure-wings-3-120mm-pwm",

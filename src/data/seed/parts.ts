@@ -7,10 +7,10 @@ const SOURCE = "Stammdaten PC-Build";
 const CHECKED_ON = "2026-12-31";
 
 /**
- * Teile, deren Herstellerangaben vorlagen: Adresse und die Felder, die dort nicht standen. Alle anderen gelten
- * als ungeprüft, meist weil der Hersteller automatische Abrufe ablehnt.
+ * Teile, deren Herstellerangaben vorlagen: Adresse, die Felder, die dort nicht standen, und das Prüfdatum, wenn es
+ * nicht `CHECKED_ON` ist. Alle anderen gelten als ungeprüft, meist weil der Hersteller automatische Abrufe ablehnt.
  */
-const VERIFIED: Record<string, [source: string, unverified: string[]]> = {
+const VERIFIED: Record<string, [source: string, unverified: string[], checkedOn?: string]> = {
   "amd-ryzen-7-9800x3d": [
     "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9800x3d.html",
     ["maxPowerW", "lighting"],
@@ -50,6 +50,31 @@ const VERIFIED: Record<string, [source: string, unverified: string[]]> = {
   "asus-prime-b650-plus-wifi": [
     "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650-plus-wifi/techspec/",
     [],
+  ],
+  "kingston-fury-beast-ddr5-6000-2x16gb": [
+    "https://www.kingston.com/datasheets/KF560C36BBE2K2-32.pdf",
+    [],
+    "2027-01-01",
+  ],
+  "kingston-fury-beast-rgb-ddr5-6000-2x16gb": [
+    "https://www.kingston.com/datasheets/KF560C36BBE2AK2-32.pdf",
+    [],
+    "2027-01-01",
+  ],
+  "kingston-fury-beast-ddr5-5600-2x16gb": [
+    "https://www.kingston.com/datasheets/KF556C36BBEK2-32.pdf",
+    [],
+    "2027-01-01",
+  ],
+  "kingston-fury-beast-ddr5-6000-2x32gb": [
+    "https://www.kingston.com/datasheets/KF560C36BBEK2-64.pdf",
+    [],
+    "2027-01-01",
+  ],
+  "klevv-fit-v-ddr5-6000-2x16gb": [
+    "https://www.klevv.com/ken/products_details/memory/Klevv_FITV",
+    ["lighting"],
+    "2027-01-01",
   ],
   "samsung-990-pro-2tb": [
     "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_NVMe_SSD_990_PRO_Datasheet_Rev.1.0.pdf",
@@ -141,6 +166,7 @@ const COLORS: Record<string, Color> = {
   "kingston-fury-beast-rgb-ddr5-6000-2x16gb": "black",
   "kingston-fury-beast-ddr5-5600-2x16gb": "black",
   "kingston-fury-beast-ddr5-6000-2x32gb": "black",
+  "klevv-fit-v-ddr5-6000-2x16gb": "black",
   "corsair-rm850e-2025-850w": "black",
   "corsair-rm850x-850w": "black",
   "seasonic-focus-gx-850-v4-atx-3-1": "black",
@@ -198,7 +224,7 @@ function part<C extends Category>(
     dimensions: { lengthMm, widthMm, heightMm },
     ...looks(slug, category),
     specsSource: VERIFIED[slug]?.[0] ?? null,
-    specsCheckedOn: VERIFIED[slug] ? CHECKED_ON : null,
+    specsCheckedOn: VERIFIED[slug] ? (VERIFIED[slug][2] ?? CHECKED_ON) : null,
     specsUnverified: VERIFIED[slug]?.[1] ?? [],
     source: SOURCE,
     license: null,
@@ -262,22 +288,22 @@ function board(
   }, ids);
 }
 
+/** Kits mit zwei Modulen. Die Breite ist die Dicke eines Riegels. */
 function ram(
   slug: string,
   manufacturer: string,
   name: string,
   ids: Ids,
-  capacityGb: number,
-  speedMts: number,
-  heightMm: number,
+  [capacityGb, speedMts, casLatency]: [number, number, number],
+  [lengthMm, widthMm, heightMm]: [number, number, number],
 ): Part {
-  return part("ram", slug, manufacturer, name, [133, null, heightMm], {
+  return part("ram", slug, manufacturer, name, [lengthMm, widthMm, heightMm], {
     ramType: "DDR5",
     moduleType: "DIMM",
     modules: 2,
     capacityGb,
     speedMts,
-    casLatency: 36,
+    casLatency,
     heightMm,
   }, ids);
 }
@@ -377,10 +403,11 @@ export const parts: Part[] = [
     maxRamGb: 256, sataPorts: 4, m2: null, videoOutputs: ["DisplayPort"],
   }),
 
-  ram("kingston-fury-beast-ddr5-6000-2x16gb", "Kingston", "FURY Beast DDR5-6000, 2 × 16 GB", ["740617345841", "KF560C36BBE2K2-32"], 32, 6000, 35),
-  ram("kingston-fury-beast-rgb-ddr5-6000-2x16gb", "Kingston", "FURY Beast RGB DDR5-6000, 2 × 16 GB", ["740617345902", "KF560C36BBE2AK2-32"], 32, 6000, 42),
-  ram("kingston-fury-beast-ddr5-5600-2x16gb", "Kingston", "FURY Beast DDR5-5600, 2 × 16 GB", ["740617330793", "KF556C36BBEK2-32"], 32, 5600, 35),
-  ram("kingston-fury-beast-ddr5-6000-2x32gb", "Kingston", "FURY Beast DDR5-6000, 2 × 32 GB", ["740617331707", "KF560C36BBEK2-64"], 64, 6000, 35),
+  ram("kingston-fury-beast-ddr5-6000-2x16gb", "Kingston", "FURY Beast DDR5-6000, 2 × 16 GB", ["740617345841", "KF560C36BBE2K2-32"], [32, 6000, 36], [133.35, 6.62, 34.9]),
+  ram("kingston-fury-beast-rgb-ddr5-6000-2x16gb", "Kingston", "FURY Beast RGB DDR5-6000, 2 × 16 GB", ["740617345902", "KF560C36BBE2AK2-32"], [32, 6000, 36], [133.35, 7.11, 42.23]),
+  ram("kingston-fury-beast-ddr5-5600-2x16gb", "Kingston", "FURY Beast DDR5-5600, 2 × 16 GB", ["740617330793", "KF556C36BBEK2-32"], [32, 5600, 36], [133.35, 6.62, 34.9]),
+  ram("kingston-fury-beast-ddr5-6000-2x32gb", "Kingston", "FURY Beast DDR5-6000, 2 × 32 GB", ["740617331707", "KF560C36BBEK2-64"], [64, 6000, 36], [133.35, 6.62, 34.9]),
+  ram("klevv-fit-v-ddr5-6000-2x16gb", "KLEVV", "FIT V DDR5-6000, 2 × 16 GB", ["4895194968795", "KD5AGU880-60A300L"], [32, 6000, 30], [136.34, 6.2, 33.21]),
 
   ssd("samsung-990-pro-2tb", "Samsung", "990 PRO 2 TB", ["8806094215038", "MZ-V9P2T0BW"], 2000, [80, 22, 2.3]),
   ssd("samsung-990-pro-1tb", "Samsung", "990 PRO 1 TB", ["8806094215021", "MZ-V9P1T0BW"], 1000, [80, 22, 2.3]),

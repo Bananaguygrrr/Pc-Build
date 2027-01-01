@@ -14,7 +14,8 @@ describe("RAM-Riegel", () => {
     expect(triangles(model)).toBeLessThan(MAX_TRIANGLES);
     const { min, max } = new Box3().setFromObject(model);
     expect(min.z).toBeCloseTo(0);
-    expect(max.x - min.x).toBeCloseTo(7);
+    // Ohne Dicke in den Daten wäre die Riegelbreite 7 mm.
+    expect(max.x - min.x).toBeCloseTo(part.dimensions.widthMm ?? 7);
     expect(max.x + min.x).toBeCloseTo(0);
     expect(max.y + min.y).toBeCloseTo(0);
   });
