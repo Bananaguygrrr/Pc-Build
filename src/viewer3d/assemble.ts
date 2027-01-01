@@ -14,7 +14,7 @@ import { boardModel, cpuModel } from "./models/board";
 import { caseLayout, caseModel } from "./models/case";
 import { aioModel, airCoolerModel } from "./models/cooler";
 import { fanModel, genericFan } from "./models/fan";
-import { gpuModel } from "./models/gpu";
+import { gpuModel, riserModel } from "./models/gpu";
 import { ramModel, ssdModel } from "./models/memory";
 import { psuModel } from "./models/psu";
 import { ATX, CPU_TOP_MM, type CaseLayout, type Mount, type Vec3 } from "./types";
@@ -23,6 +23,8 @@ import { ATX, CPU_TOP_MM, type CaseLayout, type Mount, type Vec3 } from "./types
 export interface PartData {
   category: Category;
   label: string;
+  /** Halterung: bleibt sichtbar, wenn das Gehäuse ausgeblendet ist. */
+  mount?: boolean;
 }
 
 /** Ohne Gehäuse steht alles offen nebeneinander, wie auf einem Teststand. */
@@ -39,13 +41,13 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
   const layout = pcCase ? caseLayout(pcCase) : NO_CASE;
   const scene = new Group();
 
-  const add = (category: Category, label: string, object: Object3D, at: Mount | Vec3 = [0, 0, 0]) => {
+  const add = (category: Category, label: string, object: Object3D, at: Mount | Vec3 = [0, 0, 0], mount = false) => {
     const wrapper = new Group();
     wrapper.add(object);
     const { position, rotation } = Array.isArray(at) ? { position: at, rotation: [0, 0, 0] as Vec3 } : at;
     wrapper.position.set(...position);
     wrapper.rotation.set(...rotation);
-    wrapper.userData = { category, label } satisfies PartData;
+    wrapper.userData = { category, label, mount } satisfies PartData;
     scene.add(wrapper);
   };
   const addPart = (part: Part, object: Object3D, at?: Mount | Vec3) => add(part.category, partName(part), object, at);
@@ -78,6 +80,7 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
   if (gpu) {
     const upright = gpuVertical ? layout.verticalGpu : null;
     addPart(gpu, gpuModel(gpu), upright ? { position: upright, rotation: [-Math.PI / 2, 0, 0] } : onBoard(ATX.gpu));
+    if (upright) add("case", viewer.riser, riserModel(upright, onBoard(ATX.gpu)), undefined, true);
   }
   if (psu) addPart(psu, psuModel(psu), layout.psu);
 

@@ -185,7 +185,8 @@ export function createViewer(canvas: HTMLCanvasElement, { onPick, onLost }: Even
 
   function applyCaseVisibility() {
     for (const part of content?.children ?? []) {
-      if ((part.userData as PartData).category === "case") part.visible = caseVisible;
+      const { category, mount } = part.userData as PartData;
+      if (category === "case" && !mount) part.visible = caseVisible;
     }
     request();
   }

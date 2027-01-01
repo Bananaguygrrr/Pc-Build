@@ -135,6 +135,25 @@ function fins([ax, ay, az]: Vec3, [bx, by, bz]: Vec3): InstancedMesh {
   );
 }
 
+/**
+ * Halterung für die hochkante Karte: Blech, Steckplatz und Flachbandkabel zum Mainboard, in Weltmassen.
+ * `card` ist der Ursprung der Karte, `slot` der Steckplatz auf der Platine.
+ */
+export function riserModel([x, y, z]: Vec3, [, slotY, surface]: Vec3): Group {
+  const cable = surface + 9;
+  const plate = material("darkMetal");
+  const slot = material("slot");
+  const ribbon = material("rubber");
+  return group(
+    // Das Blech bleibt über den Lüftern am Boden.
+    span([x - 2, y - 1, z - 2], [x + 180, y, z + 24], plate),
+    span([x + 40, y, z + 0.5], [x + 139, y + 7.5, z + 8], slot),
+    span([x + 48, y + 1, cable], [x + 131, y + 2.5, z + 0.5], ribbon),
+    span([x + 48, y + 1, cable], [x + 131, slotY - 4, cable + 1.5], ribbon),
+    span([x + 45, slotY - 8, surface], [x + 134, slotY - 1, cable + 1.5], slot),
+  );
+}
+
 export function gpuModel(part: PartOf<"gpu">): Group {
   const length = part.dimensions.lengthMm ?? NOMINAL.length;
   const thickness = part.dimensions.widthMm ?? NOMINAL.thickness;

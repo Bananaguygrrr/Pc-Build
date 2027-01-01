@@ -4,6 +4,7 @@ export const viewer = {
   navLabel: "3D",
   description: "Dein PC in 3D, in den Massen deiner Teile, mit Platzprüfung im Gehäuse.",
   includedFan: "Gehäuselüfter (mitgeliefert)",
+  riser: "Riser-Halterung",
   loading: "Die 3D-Ansicht wird geladen …",
   loadFailed: "Die 3D-Ansicht liess sich nicht laden. Lade die Seite neu.",
   empty: "Noch keine Teile gewählt.",

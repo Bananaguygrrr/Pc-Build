@@ -1,6 +1,7 @@
 import { Box3, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { parts } from "@/data/seed/parts";
+import { viewer } from "@/i18n/de/viewer";
 import { assemble, type PartData } from "./assemble";
 import { sideView } from "./side-view";
 import { TOLERANCE_MM } from "./testing";
@@ -73,5 +74,15 @@ describe("Testbuild in 3D", () => {
     expect(size(upright!.box).y).toBeCloseTo(size(flat).z, 0);
     expect(size(upright!.box).z).toBeCloseTo(size(flat).y, 0);
     expect(center(upright!.box).z).toBeGreaterThan(center(flat).z);
+  });
+
+  it("hält die hochkante Karte mit einer Riser-Halterung, liegend braucht es keine", () => {
+    const riser = all.find((part) => part.label === viewer.riser);
+    const [card] = of("gpu");
+    // Die Kontakte der Karte stecken in der Halterung, darunter bleibt sie über dem Boden.
+    expect(riser!.box.max.y).toBeGreaterThan(card!.box.min.y + 5);
+    expect(riser!.box.min.y).toBeGreaterThan(pcCase!.box.min.y);
+    const flat = assemble(TESTBUILD, { gpuVertical: false });
+    expect(flat.children.some((child) => child.userData.label === viewer.riser)).toBe(false);
   });
 });
