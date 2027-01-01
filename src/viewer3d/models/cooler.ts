@@ -23,16 +23,16 @@ interface Pump {
   corner?: number;
   /** Anschlüsse als [x ab Mitte, Länge]. */
   fitting?: [from: number, length: number];
-  /** Wo das Original leuchtet, wenn nicht an Pumpe und Lüftern. */
-  lit?: "pump" | "fans";
+  /** Nur die Pumpe leuchtet, die Lüfter am Radiator nicht. */
+  darkFans?: boolean;
 }
 
 /** Je Wasserkühlung, was der Hersteller zu Pumpe und Beleuchtung nennt. */
 const PUMPS: Record<string, Pump> = {
   // ARGB hat nur der Kühlblock, die Silent Wings 4 am Radiator leuchten nicht.
-  "be-quiet-silent-loop-3-360mm": { size: [93.5, 80, 56], lit: "pump" },
-  // Rund mit 91 mm, samt Anschlüssen 108,5 mm breit, ARGB nur an den Lüftern (Datenblatt S. 3).
-  "arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz": { size: [91, 91, 68.5], corner: 45, fitting: [43, 20], lit: "fans" },
+  "be-quiet-silent-loop-3-360mm": { size: [93.5, 80, 56], darkFans: true },
+  // Rund mit 91 mm, samt Anschlüssen 108,5 mm breit (Datenblatt S. 3). ARGB an Pumpe und Lüftern (S. 2).
+  "arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz": { size: [91, 91, 68.5], corner: 45, fitting: [43, 20] },
 };
 
 /** Mitten von `count` gleichmässig verteilten Teilen der Dicke `thickness` zwischen `from` und `to`. */
@@ -144,7 +144,7 @@ function fittings(roots: [Vec3, Vec3], axis: "x" | "y", length: number): { model
 }
 
 function pumpModel(part: Cooler) {
-  const { size, corner = 12, fitting, lit } = PUMPS[part.slug] ?? { size: [80, 80, 55] as Vec3 };
+  const { size, corner = 12, fitting } = PUMPS[part.slug] ?? { size: [80, 80, 55] as Vec3 };
   const [x, y, height] = size;
   const [from, length] = fitting ?? [x / 2, FITTING_MM];
   const block = cached(`pump-block:${x}:${y}:${corner}`, () => prism(roundedOutline(x, y, corner), 1));
@@ -167,7 +167,7 @@ function pumpModel(part: Cooler) {
     ends,
   );
   // Lichtring um die Scheibe auf dem Deckel.
-  if (part.lighting && lit !== "fans") pump.add(cylinder(28, 1, [0, 0, height - 0.8], material("light"), "z", 40));
+  if (part.lighting) pump.add(cylinder(28, 1, [0, 0, height - 0.8], material("light"), "z", 40));
   return { pump, pumpPorts: ports };
 }
 
@@ -214,7 +214,7 @@ function radiatorModel(part: Cooler) {
     radiator.add(below);
   }
   for (const x of fanXs) {
-    const lit = part.lighting === true && PUMPS[part.slug]?.lit !== "pump";
+    const lit = part.lighting === true && !PUMPS[part.slug]?.darkFans;
     const fan = genericFan(fanSize, { lit, color: part.color });
     fan.position.set(x, -thickness - FAN_DEPTH_MM / 2, 0);
     fan.userData.extra = true;

@@ -1,5 +1,5 @@
 /** Keine Teile stecken im Bild ineinander. Geprüft werden Bauten, bei denen es eng wird. */
-import { Box3, InstancedMesh, Matrix4, Mesh, Triangle, Vector3, type Object3D } from "three";
+import { Box3, InstancedMesh, Matrix4, Mesh, Triangle, TubeGeometry, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { parts } from "@/data/seed/parts";
 import type { Category } from "@/domain/types";
@@ -148,6 +148,14 @@ describe("Durchdringungen", () => {
       gpuVertical: true,
     },
     {
+      name: "H5 hochkant mit Turmkühler, hoher Karte und Lüftern unten",
+      lines: [
+        ...build([...COMMON, "nzxt-h5-flow-schwarz", "be-quiet-dark-rock-pro-6", TALL_CARD]),
+        ...fans("be-quiet-pure-wings-3-120mm-pwm"),
+      ],
+      gpuVertical: true,
+    },
+    {
       name: "Pure Base mit Turmkühler",
       lines: build([...COMMON, "be-quiet-pure-base-501-airflow-schwarz", "noctua-nh-d15", SHORT_CARD]),
       gpuVertical: false,
@@ -159,5 +167,29 @@ describe("Durchdringungen", () => {
     },
   ])("$name: nichts steckt ineinander", ({ lines, gpuVertical }) => {
     expect(penetrations(assemble(lines, { gpuVertical }))).toEqual([]);
+  });
+});
+
+describe("Schläuche", () => {
+  it("laufen in jedem Gehäuse nebeneinander, nicht ineinander", () => {
+    const of = (category: string) => parts.filter((part) => part.category === category);
+    const close = of("case").flatMap((pcCase) =>
+      of("cooler")
+        .filter((cooler) => cooler.category === "cooler" && cooler.specs.kind === "aio")
+        .flatMap((cooler) => {
+          const scene = assemble(build([...COMMON, pcCase.slug, cooler.slug]));
+          scene.updateMatrixWorld(true);
+          const axes: Vector3[][] = [];
+          scene.traverse((node) => {
+            if (!node.userData.tube) return;
+            const { geometry, matrixWorld } = node as Mesh<TubeGeometry>;
+            axes.push(geometry.parameters.path.getPoints(200).map((point) => point.applyMatrix4(matrixWorld)));
+          });
+          const gap = Math.min(...axes[0]!.flatMap((a) => axes[1]!.map((b) => a.distanceTo(b))));
+          // Zwei Schlauchradien, also ohne Berührung.
+          return gap < 12 ? [`${pcCase.slug} ${cooler.slug}: ${gap.toFixed(1)} mm`] : [];
+        }),
+    );
+    expect(close).toEqual([]);
   });
 });

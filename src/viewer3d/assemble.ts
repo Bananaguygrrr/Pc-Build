@@ -19,6 +19,9 @@ import { ramModel, ssdModel } from "./models/memory";
 import { psuModel } from "./models/psu";
 import { ATX, CPU_TOP_MM, type CaseLayout, type Mount, type Vec3 } from "./types";
 
+/** Warum die Karte trotz «hochkant» liegend gezeigt wird, abgelegt in `userData.stillFlat` der Szene. */
+export type StillFlat = keyof typeof viewer.stillFlat;
+
 /** Was an einem Teil der Szene hängt. */
 export interface PartData {
   category: Category;
@@ -65,13 +68,14 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
 
   const fit = pcCase && cooler?.specs.kind === "aio" ? radiatorFit(pcCase, cooler) : undefined;
   const radiatorAt = fit?.status === "ok" ? fit.position : null;
+  let tower: Object3D | undefined;
   if (cooler) {
     const socket = onBoard(ATX.cpu, CPU_TOP_MM);
     if (cooler.specs.kind === "aio") {
       const cardEnd = radiatorAt === "front" ? layout.cardEnd : null;
       add("cooler", partName(cooler), aio(cooler, socket, radiatorMount(layout, radiatorAt), limit, cardEnd));
     } else {
-      addPart(cooler, airCoolerModel(cooler), socket);
+      tower = addPart(cooler, airCoolerModel(cooler), socket);
     }
   }
 
@@ -120,16 +124,27 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
 
   // Nach den Lüftern: Hochkant steht die Karte über denen am Boden, falls dort welche sitzen.
   if (gpu) {
+    const card = addPart(gpu, gpuModel(gpu), onBoard(ATX.gpu));
     const mount = gpuVertical ? layout.verticalGpu : null;
-    const lift = used.has("bottom:120") || used.has("bottom:140") ? FAN_DEPTH_MM : 0;
-    const upright: Vec3 | null = mount && [mount[0], Math.max(mount[1], layout.floor + lift + 1), mount[2]];
-    const place: Mount | Vec3 = upright ? { position: upright, rotation: [-Math.PI / 2, 0, 0] } : onBoard(ATX.gpu);
-    const card = addPart(gpu, gpuModel(gpu), place);
-    if (upright) {
-      add("case", viewer.riser, riserModel(upright, onBoard(ATX.gpu)), undefined, true);
-      // Lüfter hinten sitzen in Langlöchern: Ragt die Karte in einen, rückt er darüber.
-      const top = new Box3().setFromObject(card).max.y + 1;
-      for (const fan of rearFans) fan.position.y += Math.max(0, top - new Box3().setFromObject(fan).min.y);
+    if (mount) {
+      const lift = used.has("bottom:120") || used.has("bottom:140") ? FAN_DEPTH_MM : 0;
+      const upright: Vec3 = [mount[0], Math.max(mount[1], layout.floor + lift + 1), mount[2]];
+      card.position.set(...upright);
+      card.rotation.set(-Math.PI / 2, 0, 0);
+      const bounds = new Box3().setFromObject(card);
+      if (tower && bounds.intersectsBox(new Box3().setFromObject(tower))) {
+        // Lieber liegend zeigen als in den Kühler gezeichnet.
+        card.position.set(...onBoard(ATX.gpu));
+        card.rotation.set(0, 0, 0);
+        scene.userData.stillFlat = "noRoom" satisfies StillFlat;
+      } else {
+        add("case", viewer.riser, riserModel(upright, onBoard(ATX.gpu)), undefined, true);
+        // Lüfter hinten sitzen in Langlöchern: Ragt die Karte in einen, rückt er darüber.
+        for (const fan of rearFans)
+          fan.position.y += Math.max(0, bounds.max.y + 1 - new Box3().setFromObject(fan).min.y);
+      }
+    } else if (gpuVertical && pcCase) {
+      scene.userData.stillFlat = "noMount" satisfies StillFlat;
     }
   }
   return scene;
@@ -175,13 +190,16 @@ function aio(cooler: PartOf<"cooler">, socket: Vec3, mount: Mount, limit: Vector
 
   // Die Anschlüsse des Radiators zeigen zur Lüfterseite.
   const fromRadiator = new Vector3(0, -1, 0).applyQuaternion(turn);
-  const tubes = ends(turn).map(({ from, to }) => {
+  const paired = ends(turn);
+  const between = paired[0]!.from.clone().lerp(paired[1]!.from, 0.5);
+  const tubes = paired.map(({ from, to }) => {
     // Ab der Pumpe leicht ansteigend, so taucht der Schlauch nie unter den Anschluss in den Arbeitsspeicher.
     const a = from.clone().addScaledVector(fromPump, 40);
     a.z += 12;
     // Erst jenseits der Lüfter abbiegen, sonst liefe der Schlauch durch den letzten hindurch.
     const b = to.clone().addScaledVector(fromRadiator, 30);
-    const middle = a.clone().lerp(b, 0.5);
+    // Den Abstand der Anschlüsse bis zur Mitte halten, sonst laufen die beiden Schläuche ineinander.
+    const middle = a.clone().lerp(b, 0.5).add(from.clone().sub(between).multiplyScalar(0.5));
     middle.z += 35;
     let curve = new CatmullRomCurve3([from, a, middle, b, to]);
     // Braucht der Radiator fast die ganze Länge, biegen die Schläuche vor der Gehäusewand ab.

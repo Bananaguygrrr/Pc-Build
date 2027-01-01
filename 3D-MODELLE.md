@@ -26,6 +26,7 @@ Stand 1. Januar 2027. Der Builder zeigt für jedes Katalogteil ein eigenes Model
 - **GrabCAD** erlaubt nur nicht kommerzielle Nutzung. Die Bedingungsseite selbst liess sich nicht abrufen, TraceParts und Thingiverse auch nicht.
 - **Prozessoren** verdeckt im Builder der Kühler. Ein detaillierteres Modell würde man nicht sehen.
 - **Ähnliche Modelle** zeigen ein anderes Teil. Das eigene Modell hat dafür die richtigen Masse.
+- **Produktfotos als Textur** hat kein Modell. Dafür bräuchte jedes Foto ein Nutzungsrecht, und keines liegt vor.
 
 ## Lizenzen im Wortlaut
 

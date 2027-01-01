@@ -59,7 +59,7 @@ describe("AIO", () => {
 
   it.each([
     ["be-quiet-silent-loop-3-360mm", true, false],
-    ["arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz", false, true],
+    ["arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz", true, true],
   ] as const)("%s: leuchtet nur dort, wo das Original leuchtet", (slug, pumpLit, fansLit) => {
     const { pump, radiator } = aioModel(aios.find((part) => part.slug === slug)!);
     const lit = [pump, radiator].map((model) => {

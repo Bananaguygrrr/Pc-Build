@@ -14,7 +14,11 @@ export const viewer = {
   views: { angle: "Schräg", side: "Seite", front: "Vorne", top: "Oben" },
   hideCase: "Gehäuse ausblenden",
   gpuVertical: "Grafikkarte hochkant",
-  verticalNotShown: "Das Bild zeigt die Grafikkarte weiterhin liegend.",
+  stillFlat: {
+    noMount: "Das Bild zeigt die Grafikkarte weiterhin liegend.",
+    noRoom:
+      "Im Bild wäre hochkant kein Platz zwischen Kühler und Lüftern unten, darum liegt die Grafikkarte. Ob es in deinem Gehäuse passt, geben die Hersteller nicht an.",
+  },
   canvasLabel: (parts: string) => `3D-Modell mit ${parts}`,
   hint: "Ziehen dreht, Mausrad oder zwei Finger zoomen. Ein Klick auf ein Teil zeigt seinen Namen.",
   estimated: "Aussenmasse aus den Teiledaten. Formen, Details und Einbauplätze sind vereinfacht.",

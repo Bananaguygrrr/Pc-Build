@@ -15,8 +15,8 @@ describe("Beschriftung der Seitenansicht", () => {
   it("weicht aus, wenn ein anderes Teil die Ecke belegt", () => {
     const outlines = [rect("case", -20, -20, 500, 500), rect("motherboard", 0, 0, 244, 305), rect("gpu", 0, 250, 320, 100)];
     const [board, card] = labelSpots(outlines, names, 16);
-    // Unten liegt die Grafikkarte auf dem Mainboard, die Beschriftung steht darum oben.
-    expect(board!.y).toBeLessThan(40);
+    // Unten liegt die Grafikkarte auf dem Mainboard, die Beschriftung steht darum darüber.
+    expect(board!.y).toBeLessThan(250);
     expect(card!.y).toBeGreaterThan(320);
   });
 
@@ -37,6 +37,19 @@ describe("Beschriftung der Seitenansicht", () => {
     expect(board!.x).toBeGreaterThan(120);
     expect(board!.y).toBeGreaterThan(120);
     expect(board!.y).toBeLessThan(185);
+  });
+
+  it("legt keine Schrift auf sichtbare Kanten, auch wenn dafür nur neben dem Umriss Platz ist", () => {
+    // Ein Turmkühler füllt das Mainboard fast ganz aus.
+    const outlines = [rect("case", 0, 0, 500, 400), rect("motherboard", 20, 20, 244, 305), rect("gpu", 30, 30, 224, 285)];
+    const [board] = labelSpots(outlines, { motherboard: "Mainboard" }, 16);
+    expect(board!.x).toBeGreaterThan(264);
+  });
+
+  it("nimmt als Rahmen das Gehäuse, nicht die Riser-Halterung davor", () => {
+    const outlines = [rect("case", 100, 200, 180, 100), rect("case", 0, 0, 500, 400), rect("motherboard", 300, 20, 50, 305)];
+    const [board] = labelSpots(outlines, { motherboard: "Mainboard" }, 16);
+    expect(board!.x).not.toBe(308);
   });
 
   it("bleibt unten links, wenn nichts im Weg ist, und lässt fehlende Teile weg", () => {

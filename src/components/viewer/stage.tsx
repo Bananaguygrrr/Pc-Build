@@ -75,6 +75,7 @@ export function Stage({ lines, gpuVertical, problems, label, children }: Props) 
     handle.current?.showCase(!caseHidden);
   }, [caseHidden, three]);
 
+  const stillFlat = scene?.userData.stillFlat as Runtime.StillFlat | undefined;
   const note = lost ? text.lost : support === "unsupported" ? text.unsupported : flat ? text.slow : null;
 
   return (
@@ -124,6 +125,8 @@ export function Stage({ lines, gpuVertical, problems, label, children }: Props) 
           </p>
         )}
       </div>
+
+      {stillFlat && <p className="text-sm text-fair">{text.stillFlat[stillFlat]}</p>}
 
       {note ? (
         <div className="flex flex-wrap items-center justify-between gap-2">

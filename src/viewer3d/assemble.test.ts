@@ -140,6 +140,25 @@ describe("Testbuild in 3D", () => {
     expect(bounds(radiator).min.x - bounds(child(aio, "gpu")).min.x).toBeCloseTo(300, 0);
   });
 
+  it.each([
+    ["fractal-design-north-charcoal-black", "be-quiet-silent-loop-3-360mm", "noMount"],
+    ["nzxt-h5-flow-schwarz", "be-quiet-dark-rock-pro-6", "noRoom"],
+    ["nzxt-h5-flow-schwarz", "be-quiet-silent-loop-3-360mm", undefined],
+  ])("sagt, warum die Karte trotz «hochkant» liegt: %s mit %s", (pcCase, cooler, reason) => {
+    const built = assemble(
+      [
+        line(pcCase),
+        line(cooler),
+        line("asus-tuf-gaming-radeon-rx-9070-xt-oc-16gb"),
+        line("be-quiet-pure-wings-3-120mm-pwm", 3),
+      ],
+      { gpuVertical: true },
+    );
+    expect(built.userData.stillFlat).toBe(reason);
+    const riser = built.children.some((child) => child.userData.label === viewer.riser);
+    expect(riser).toBe(reason === undefined);
+  });
+
   it("hält die hochkante Karte mit einer Riser-Halterung, liegend braucht es keine", () => {
     const riser = all.find((part) => part.label === viewer.riser);
     const [card] = of("gpu");
