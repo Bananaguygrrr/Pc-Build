@@ -1,6 +1,7 @@
-import { placeFans, radiatorFit, radiatorSizes, RADIATOR_FAN_MM } from "@/domain/mounts";
+import { placeFans, radiatorFit, radiatorSizes, radiatorWithFansMm } from "@/domain/mounts";
 import type { Category, CheckResult, CheckStatus } from "@/domain/types";
 import { compatText as text } from "@/i18n/de/compat";
+import { tenths } from "@/i18n/format";
 import { lacking, result, type Build } from "./build";
 
 interface Fit {
@@ -28,12 +29,12 @@ function fit({ id, categories, label, usedMm, availableMm, ...check }: Fit): Che
   }
   const clearance = { label, usedMm, availableMm };
   return usedMm > availableMm
-    ? result(id, check.overStatus ?? "incompatible", categories, check.over(usedMm - availableMm), {
+    ? result(id, check.overStatus ?? "incompatible", categories, check.over(tenths(usedMm - availableMm)), {
         clearance,
         fix: check.overFix(usedMm, availableMm),
         swap: check.overSwap,
       })
-    : result(id, "compatible", categories, check.ok(availableMm - usedMm), { clearance });
+    : result(id, "compatible", categories, check.ok(tenths(availableMm - usedMm)), { clearance });
 }
 
 interface Option {
@@ -305,12 +306,12 @@ function radiator({ cooler, case: pcCase }: Build): CheckResult[] {
     ];
   }
   const max = pcCase.specs.topRadiatorMaxMm;
-  const thickness = cooler.dimensions.heightMm;
+  const thickness = radiatorWithFansMm(cooler);
   return [
     result("radiator", "compatible", categories, text.radiatorOk(size!, fit.position), {
       clearance:
         fit.position === "top" && max !== undefined && thickness !== null
-          ? { label: text.labels.radiatorTop, usedMm: thickness + RADIATOR_FAN_MM, availableMm: max }
+          ? { label: text.labels.radiatorTop, usedMm: thickness, availableMm: max }
           : undefined,
     }),
   ];
@@ -326,24 +327,20 @@ function fanMounts({ fan, cooler, case: pcCase }: Build): CheckResult[] {
   if (wanted.length < fan.length) {
     return [result("fan-mounts", "unknown", categories, text.fanSizeUnknown, { swap: ["fan"] })];
   }
-  if (pcCase.specs.fanMounts === null || pcCase.specs.includedFans === null) {
-    return [
-      result("fan-mounts", "unknown", categories, text.fanMountsUnknown, {
-        fix: text.fanMountsUnknownFix,
-        swap: ["case"],
-      }),
-    ];
-  }
+  const unknown = result("fan-mounts", "unknown", categories, text.fanMountsUnknown, {
+    fix: text.fanMountsUnknownFix,
+    swap: ["case"],
+  });
+  if (pcCase.specs.fanMounts === null) return [unknown];
   const radiatorAt = cooler?.specs.kind === "aio" ? radiatorFit(pcCase, cooler) : undefined;
   const { left } = placeFans(pcCase, radiatorAt?.status === "ok" ? radiatorAt.position : null, wanted);
-  return [
-    left > 0
-      ? result("fan-mounts", "warning", categories, text.fansTooMany(left), {
-          fix: text.fansTooManyFix,
-          swap: ["case"],
-        })
-      : result("fan-mounts", "compatible", categories, text.fanMountsOk),
-  ];
+  // Finden die Lüfter nicht einmal im leeren Gehäuse Platz, steht das fest, auch ohne Angabe zu den mitgelieferten.
+  if (left > 0) {
+    const solution = { fix: text.fansTooManyFix, swap: ["case" as const] };
+    return [result("fan-mounts", "warning", categories, text.fansTooMany(left), solution)];
+  }
+  if (pcCase.specs.includedFans === null) return [unknown];
+  return [result("fan-mounts", "compatible", categories, text.fanMountsOk)];
 }
 
 function verticalGpu({ gpu, case: pcCase, cooler, gpuVertical }: Build): CheckResult[] {

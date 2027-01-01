@@ -17,7 +17,7 @@ const INPUTS: Record<Category, string[]> = {
     "psuLengthWithTwoTraysMm", "radiatorMounts", "radiatorsWithExtraBracketMm", "topRadiatorMaxMm", "fanMounts",
     "includedFans", "verticalGpu", "maxVerticalGpuSlots", "driveBays25",
   ],
-  cooler: ["kind", "sockets", "heightMm", "radiatorMm", "ramClearanceMm", "coversRam"],
+  cooler: ["kind", "sockets", "heightMm", "radiatorMm", "radiatorWithFansMm", "ramClearanceMm", "coversRam"],
   fan: ["sizeMm"],
 };
 

@@ -408,6 +408,14 @@ describe("Radiator, Lüfter und Grafikkarte hochkant", () => {
       message: "Für 1 Lüfter bleibt kein freier Platz. Radiator und mitgelieferte Lüfter sind eingerechnet.",
     });
     expect(check([...lines(part("case", { includedFans: null })), fans(1)], "fan-mounts")?.status).toBe("unknown");
+    // Reicht nicht einmal das leere Gehäuse, steht das auch ohne Angabe zu den mitgelieferten Lüftern fest.
+    const small = part("case", { includedFans: null, fanMounts: { rear: { "120": 1 } } });
+    expect(check([...lines(small), fans(2)], "fan-mounts")?.status).toBe("warning");
+  });
+
+  it("nennt Unterschiede auf Zehntel Millimeter", () => {
+    const tall = part("ram", { heightMm: 34.9 });
+    expect(find("ram-clearance", tall, part("cooler", { ramClearanceMm: 32 }))?.message).toContain(" 2.9 mm ");
   });
 
   it("legt bei gemischten Grössen die grossen Lüfter zuerst", () => {

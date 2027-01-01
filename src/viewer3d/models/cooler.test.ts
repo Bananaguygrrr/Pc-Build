@@ -1,7 +1,9 @@
-import { Box3, Vector3, type Object3D } from "three";
+import { Box3, Mesh, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { parts } from "@/data/seed/parts";
+import { radiatorWithFansMm } from "@/domain/mounts";
 import { bodySize } from "../body";
+import { material } from "../materials";
 import { expectDatasheetSize, MAX_TRIANGLES, triangles } from "../testing";
 import { CPU_TOP_MM } from "../types";
 import { airCoolerModel, aioModel } from "./cooler";
@@ -39,24 +41,50 @@ describe("AIO", () => {
     expect(triangles(radiator)).toBeLessThan(MAX_TRIANGLES);
     const { min, max } = bounds(radiator);
     expect(max.y).toBeCloseTo(0, 3);
-    expect(min.y).toBeCloseTo(-part.dimensions.heightMm! - 25, 3);
+    expect(min.y).toBeCloseTo(-radiatorWithFansMm(part)!, 3);
   });
 
-  it.each(aios)("$slug: Pumpe steht auf dem Prozessor, Anschlüsse liegen aussen", (part) => {
+  it.each([
+    // Gehäuse der Pumpe (x, y, z) und Breite samt Anschlüssen.
+    ["arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz", [91, 91, 68.5], 108.5],
+    ["be-quiet-silent-loop-3-360mm", [93.5, 80, 56], 105.5],
+  ] as const)("%s: Pumpe steht in den Massen des Herstellers auf dem Prozessor", (slug, size, withFittings) => {
+    const { pump } = aioModel(aios.find((part) => part.slug === slug)!);
+    const body = bodySize(pump);
+    expect([body.x, body.y, body.z].map((mm) => Math.round(mm * 10) / 10)).toEqual(size);
+    expect(bounds(pump).getSize(new Vector3()).x).toBeCloseTo(withFittings, 1);
+    expect(bounds(pump).min.z).toBeCloseTo(0, 3);
+    expect(triangles(pump)).toBeLessThan(MAX_TRIANGLES);
+  });
+
+  it.each([
+    ["be-quiet-silent-loop-3-360mm", true, false],
+    ["arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz", false, true],
+  ] as const)("%s: leuchtet nur dort, wo das Original leuchtet", (slug, pumpLit, fansLit) => {
+    const { pump, radiator } = aioModel(aios.find((part) => part.slug === slug)!);
+    const lit = [pump, radiator].map((model) => {
+      let found = false;
+      model.traverse((node) => (found ||= node instanceof Mesh && node.material === material("light")));
+      return found;
+    });
+    expect(lit).toEqual([pumpLit, fansLit]);
+  });
+
+  it.each(aios)("$slug: Anschlüsse liegen aussen an der Pumpe und am Endtank des Radiators", (part) => {
     const { pump, pumpPorts, radiatorPorts } = aioModel(part);
     const size = bodySize(pump);
-    expect(bounds(pump).min.z).toBeCloseTo(0, 3);
-    expect(size.y).toBeCloseTo(80, 3);
-    expect(triangles(pump)).toBeLessThan(MAX_TRIANGLES);
     for (const port of pumpPorts) {
       expect(port[0]).toBeGreaterThan(size.x / 2);
       expect(port[2]).toBeGreaterThan(0);
       expect(port[2]).toBeLessThan(size.z);
     }
-    for (const port of radiatorPorts) {
-      expect(port[0]).toBeLessThan(-part.dimensions.lengthMm! / 2);
-      expect(port[1]).toBeCloseTo(-part.dimensions.heightMm! / 2, 3);
-      expect(Math.abs(port[2])).toBeLessThan(part.dimensions.widthMm! / 2);
+    const { lengthMm, widthMm, heightMm } = part.dimensions;
+    for (const [x, y, z] of radiatorPorts) {
+      // Neben den Lüftern, zur Lüfterseite heraus und innerhalb der Länge aus dem Datenblatt.
+      expect(x).toBeLessThan(-part.specs.radiatorMm! / 2);
+      expect(x).toBeGreaterThan(-lengthMm! / 2);
+      expect(y).toBeLessThan(-heightMm!);
+      expect(Math.abs(z)).toBeLessThan(widthMm! / 2);
     }
     for (const [a, b] of [pumpPorts, radiatorPorts]) expect(new Vector3(...a).distanceTo(new Vector3(...b))).toBeGreaterThan(20);
   });

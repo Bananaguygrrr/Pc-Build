@@ -101,6 +101,10 @@ const DIMENSION_LABELS = [
 
 /** Bedingungen, die der Hersteller zu einem Mass nennt. Sie stehen beim Mass, nicht in eigener Zeile. */
 function conditions(part: Part): Record<string, string | undefined> {
+  if (part.category === "cooler") {
+    const { radiatorWithFansMm: stack } = part.specs;
+    return { radiatorMm: stack === undefined ? undefined : t.radiatorWithFans(stack) };
+  }
   if (part.category !== "case") return {};
   const {
     eAtxMaxWidthMm: eAtx,
@@ -129,6 +133,7 @@ const hidden = (part: Part, key: string) =>
   key === "eAtxMaxWidthMm" ||
   key === "radiatorsWithExtraBracketMm" ||
   key === "topRadiatorMaxMm" ||
+  key === "radiatorWithFansMm" ||
   key === "maxVerticalGpuSlots" ||
   key === "coolerHeightWithSideBracketMm" ||
   key === "psuLengthWithTwoTraysMm" ||

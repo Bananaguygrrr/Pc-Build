@@ -1,6 +1,7 @@
 /** Luftkühler und AIO-Wasserkühlungen. Koordinaten siehe `../types.ts`. */
-import { CylinderGeometry, QuadraticBezierCurve3, TubeGeometry, Vector3, type BufferGeometry, type Group } from "three";
+import { CubicBezierCurve3, CylinderGeometry, TubeGeometry, Vector3, type BufferGeometry, type Group } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { radiatorWithFansMm } from "@/domain/mounts";
 import type { PartOf } from "@/domain/types";
 import { material, type Finish } from "../materials";
 import { box, boxGeometry, cached, cylinder, cylinderGeometry, group, mesh, repeated, span } from "../shapes";
@@ -8,7 +9,6 @@ import { CPU_TOP_MM, type Vec3 } from "../types";
 import { FAN_DEPTH_MM, genericFan, mountingHoles, prism, roundedOutline } from "./fan";
 
 type Cooler = PartOf<"cooler">;
-type YZ = [y: number, z: number];
 
 const PIPE_RADIUS = 3;
 /** Höhe der Heatpipes im Kühlerboden. */
@@ -18,8 +18,22 @@ const FITTING_MM = 12;
 /** Breite der Seitenleisten am Radiator, an denen die Lüfter verschraubt sind. */
 const RAIL_MM = 11;
 
-/** Pumpenmasse (x, y, z), wo der Hersteller sie nennt. */
-const PUMP_SIZES: Record<string, Vec3> = { "be-quiet-silent-loop-3-360mm": [93.5, 80, 56] };
+interface Pump {
+  size: Vec3;
+  corner?: number;
+  /** Anschlüsse als [x ab Mitte, Länge]. */
+  fitting?: [from: number, length: number];
+  /** Wo das Original leuchtet, wenn nicht an Pumpe und Lüftern. */
+  lit?: "pump" | "fans";
+}
+
+/** Je Wasserkühlung, was der Hersteller zu Pumpe und Beleuchtung nennt. */
+const PUMPS: Record<string, Pump> = {
+  // ARGB hat nur der Kühlblock, die Silent Wings 4 am Radiator leuchten nicht.
+  "be-quiet-silent-loop-3-360mm": { size: [93.5, 80, 56], lit: "pump" },
+  // Rund mit 91 mm, samt Anschlüssen 108,5 mm breit, ARGB nur an den Lüftern (Datenblatt S. 3).
+  "arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz": { size: [91, 91, 68.5], corner: 45, fitting: [43, 20], lit: "fans" },
+};
 
 /** Mitten von `count` gleichmässig verteilten Teilen der Dicke `thickness` zwischen `from` und `to`. */
 function evenly(from: number, to: number, thickness: number, count: number): number[] {
@@ -27,17 +41,21 @@ function evenly(from: number, to: number, thickness: number, count: number): num
   return Array.from({ length: count }, (_, i) => from + thickness / 2 + i * step);
 }
 
-/** Heatpipe-Schenkel: aus dem Boden heraus, gebogen und senkrecht durch die Rippen. */
-function pipeGeometry([x, y]: [number, number], [toX, toY]: [number, number], bendTop: number, top: number): BufferGeometry {
-  const bend = new QuadraticBezierCurve3(
+/**
+ * Heatpipe-Schenkel: oben aus dem Boden, früh hoch über die Kühlkörper neben dem Sockel, dann senkrecht durch die
+ * Rippen. `rise` ist die Höhe, in der er zur Seite geht.
+ */
+function pipeGeometry([x, y]: [number, number], [toX, toY]: [number, number], rise: number, top: number): BufferGeometry {
+  const bend = new CubicBezierCurve3(
     new Vector3(x, y, PIPE_Z),
-    new Vector3(toX, toY, PIPE_Z),
-    new Vector3(toX, toY, bendTop),
+    new Vector3(x, y, rise),
+    new Vector3(toX, toY, rise - 8),
+    new Vector3(toX, toY, rise + 8),
   );
-  const straight = new CylinderGeometry(PIPE_RADIUS, PIPE_RADIUS, top - bendTop, 10)
+  const straight = new CylinderGeometry(PIPE_RADIUS, PIPE_RADIUS, top - rise - 8, 10)
     .rotateX(Math.PI / 2)
-    .translate(toX, toY, (top + bendTop) / 2);
-  return mergeGeometries([new TubeGeometry(bend, 8, PIPE_RADIUS, 10), straight]);
+    .translate(toX, toY, (top + rise + 8) / 2);
+  return mergeGeometries([new TubeGeometry(bend, 12, PIPE_RADIUS, 10), straight]);
 }
 
 export function airCoolerModel(part: Cooler): Group {
@@ -73,14 +91,20 @@ export function airCoolerModel(part: Cooler): Group {
   const fin = cached(`cooler-fin:${depth}:${width}`, () => prism(roundedOutline(depth - 1, width, 5), 0.6));
   cooler.add(repeated(fin, material(dark ? "darkMetal" : "fins"), towers.flatMap((x) => finAt.map((z): Vec3 => [x, 0, z]))));
 
+  const rise = Math.max(bottom, 26);
   const pipes = cached(`cooler-pipes:${part.slug}`, () => {
     const count = dual ? 6 : 4;
     const legs = Array.from({ length: count }, (_, i) => i - (count - 1) / 2).flatMap((offset, i) => {
       const stagger = i % 2 ? 1 : -1;
       return [-1, 1].map((side) =>
         dual
-          ? pipeGeometry([side * 14, offset * 7], [towers[side < 0 ? 1 : 0]! + stagger * depth * 0.17, offset * width * 0.14], bottom, pipeTop)
-          : pipeGeometry([offset * 8, side * 14], [offset * depth * 0.2, side * (width * 0.26 + stagger * 9)], bottom, pipeTop),
+          ? pipeGeometry(
+              [side * 14, offset * 7],
+              [towers[side < 0 ? 1 : 0]! + stagger * depth * 0.17, offset * width * 0.14],
+              rise,
+              pipeTop,
+            )
+          : pipeGeometry([offset * 8, side * 14], [offset * depth * 0.2, side * (width * 0.26 + stagger * 9)], rise, pipeTop),
       );
     });
     return mergeGeometries(legs);
@@ -101,31 +125,37 @@ export function airCoolerModel(part: Cooler): Group {
   return cooler;
 }
 
-/** Zwei Schlauchanschlüsse in Richtung x (`side` = 1 oder -1) und ihre äusseren Enden. */
-function fittings(x: number, side: 1 | -1, roots: [YZ, YZ]): { model: Group; ports: [Vec3, Vec3] } {
+/** Zwei Schlauchanschlüsse, die von `roots` aus `length` mm entlang `axis` ragen, und ihre äusseren Enden. */
+function fittings(roots: [Vec3, Vec3], axis: "x" | "y", length: number): { model: Group; ports: [Vec3, Vec3] } {
   const model = group();
-  const end = ([y, z]: YZ): Vec3 => [x + side * FITTING_MM, y, z];
-  for (const [y, z] of roots) {
+  const out = (root: Vec3, mm: number): Vec3 => {
+    const point: Vec3 = [...root];
+    point[axis === "x" ? 0 : 1] += mm;
+    return point;
+  };
+  for (const root of roots) {
     model.add(
-      cylinder(7, 5, [x + side * 2, y, z], material("darkMetal"), "x", 16),
-      cylinder(5, FITTING_MM, [x + (side * FITTING_MM) / 2, y, z], material("steel"), "x", 16),
+      cylinder(7, 5, out(root, 2 * Math.sign(length)), material("darkMetal"), axis, 16),
+      cylinder(5, Math.abs(length), out(root, length / 2), material("steel"), axis, 16),
     );
   }
   model.userData.extra = true;
-  return { model, ports: [end(roots[0]), end(roots[1])] };
+  return { model, ports: [out(roots[0], length), out(roots[1], length)] };
 }
 
 function pumpModel(part: Cooler) {
-  const [x, y, height] = PUMP_SIZES[part.slug] ?? [80, 80, 55];
-  const block = cached(`pump-block:${x}:${y}`, () => prism(roundedOutline(x, y, 12), 1));
-  const cover = cached(`pump-cover:${x}:${y}`, () => prism(roundedOutline(x - 6, y - 6, 10), 1));
+  const { size, corner = 12, fitting, lit } = PUMPS[part.slug] ?? { size: [80, 80, 55] as Vec3 };
+  const [x, y, height] = size;
+  const [from, length] = fitting ?? [x / 2, FITTING_MM];
+  const block = cached(`pump-block:${x}:${y}:${corner}`, () => prism(roundedOutline(x, y, corner), 1));
+  const cover = cached(`pump-cover:${x}:${y}:${corner}`, () => prism(roundedOutline(x - 6, y - 6, corner - 2), 1));
   const slab = (geometry: BufferGeometry, from: number, to: number, finish: Finish) => {
     const result = mesh(geometry, material(finish, part.color), [0, 0, (from + to) / 2]);
     result.scale.z = to - from;
     return result;
   };
   // Hoch am Gehäuse, damit die Schläuche über hohem Arbeitsspeicher abgehen.
-  const { model: ends, ports } = fittings(x / 2, 1, [[14, height - 14], [-14, height - 14]]);
+  const { model: ends, ports } = fittings([[from, 14, height - 14], [from, -14, height - 14]], "x", length);
   const pump = group(
     box([44, 44, 4], [0, 0, 2], material("copper")),
     slab(cover, 4, 10, "darkMetal"),
@@ -137,7 +167,7 @@ function pumpModel(part: Cooler) {
     ends,
   );
   // Lichtring um die Scheibe auf dem Deckel.
-  if (part.lighting) pump.add(cylinder(28, 1, [0, 0, height - 0.8], material("light"), "z", 40));
+  if (part.lighting && lit !== "fans") pump.add(cylinder(28, 1, [0, 0, height - 0.8], material("light"), "z", 40));
   return { pump, pumpPorts: ports };
 }
 
@@ -154,7 +184,9 @@ function radiatorModel(part: Cooler) {
   const middle = -thickness / 2;
   const core = radiatorMm / 2;
   const railInner = width / 2 - RAIL_MM;
-  const { model: ends, ports } = fittings(-length / 2, -1, [[middle, 18], [middle, -18]]);
+  // Anschlüsse am Endtank neben den Lüftern, zur Lüfterseite: So bleibt der Radiator so lang wie im Datenblatt.
+  const tank = -length / 2 + (length - radiatorMm) / 4;
+  const { model: ends, ports } = fittings([[tank, -thickness, 18], [tank, -thickness, -18]], "y", -FITTING_MM);
   const radiator = group(ends);
   for (const side of [-1, 1]) {
     radiator.add(
@@ -169,10 +201,21 @@ function radiatorModel(part: Cooler) {
   );
 
   const fanXs = evenly(-core, core, fanSize, fanCount);
-  const screws = fanXs.flatMap((x) => mountingHoles(fanSize).map(([dx, z]): Vec3 => [x + dx, -0.5, z]));
-  radiator.add(repeated(cylinderGeometry(3, 1, 10), material("steel"), screws));
+  const screws = (y: number, height: number) => {
+    const at = fanXs.flatMap((x) => mountingHoles(fanSize).map(([dx, z]): Vec3 => [x + dx, y, z]));
+    return repeated(cylinderGeometry(3, height, 10), material("steel"), at);
+  };
+  radiator.add(screws(-0.5, 1));
+  // Die Schraubenköpfe unter den Lüftern machen das Mass samt Lüftern aus, wenn der Hersteller mehr als 25 mm nennt.
+  const heads = (radiatorWithFansMm(part) ?? thickness + FAN_DEPTH_MM) - thickness - FAN_DEPTH_MM;
+  if (heads > 0) {
+    const below = screws(-thickness - FAN_DEPTH_MM - heads / 2, heads);
+    below.userData.extra = true;
+    radiator.add(below);
+  }
   for (const x of fanXs) {
-    const fan = genericFan(fanSize, { lit: part.lighting === true, color: part.color });
+    const lit = part.lighting === true && PUMPS[part.slug]?.lit !== "pump";
+    const fan = genericFan(fanSize, { lit, color: part.color });
     fan.position.set(x, -thickness - FAN_DEPTH_MM / 2, 0);
     fan.userData.extra = true;
     radiator.add(fan);

@@ -487,7 +487,8 @@ export const parts: Part[] = [
     kind: "air", sockets: SOCKETS, heightMm: 165, radiatorMm: null, ramClearanceMm: 32, coversRam: true,
   }, [161, 150]),
   cooler("arctic-liquid-freezer-iii-pro-360-a-rgb-schwarz", "Arctic", "Liquid Freezer III Pro 360 A-RGB", ["4895265000256", "ACFRE00184A"], {
-    kind: "aio", sockets: SOCKETS, heightMm: null, radiatorMm: 360, ramClearanceMm: null, coversRam: null,
+    kind: "aio", sockets: SOCKETS, heightMm: null, radiatorMm: 360, radiatorWithFansMm: 66, ramClearanceMm: null,
+    coversRam: null,
   }, [398, 120, 38]),
   cooler("arctic-freezer-36", "Arctic", "Freezer 36", ["4895213704120", "ACFRE00121A"], {
     kind: "air", sockets: SOCKETS, heightMm: 159, radiatorMm: null, ramClearanceMm: null, coversRam: null,

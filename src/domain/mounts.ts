@@ -29,6 +29,11 @@ export type RadiatorFit =
   | { status: "thick"; thicknessMm: number; maxMm: number }
   | { status: "ok"; position: MountPosition; positions: MountPosition[] };
 
+/** Radiator samt Lüftern, wie ihn der Hersteller nennt, sonst mit 25 mm Lüftern. `null`, wenn die Dicke fehlt. */
+export function radiatorWithFansMm({ specs, dimensions }: PartOf<"cooler">): number | null {
+  return specs.radiatorWithFansMm ?? (dimensions.heightMm === null ? null : dimensions.heightMm + RADIATOR_FAN_MM);
+}
+
 export function radiatorSizes(pcCase: PartOf<"case">): number[] | null {
   const mounts = pcCase.specs.radiatorMounts;
   if (mounts === null) return null;
@@ -44,8 +49,7 @@ export function radiatorFit(pcCase: PartOf<"case">, cooler: PartOf<"cooler">): R
   if (supporting.length === 0) return { status: "size" };
 
   const max = pcCase.specs.topRadiatorMaxMm;
-  const radiator = cooler.dimensions.heightMm;
-  const thickness = radiator === null ? null : radiator + RADIATOR_FAN_MM;
+  const thickness = radiatorWithFansMm(cooler);
   const tooThick = max !== undefined && thickness !== null && thickness > max;
   const usable = supporting.filter(
     (position) => position !== "top" || max === undefined || (thickness !== null && !tooThick),
@@ -76,7 +80,7 @@ function freeMounts(pcCase: PartOf<"case">, radiator: MountPosition | null) {
 
 /**
  * Verteilt die gewählten Lüfter auf freie Plätze, grosse zuerst. `left` sind Lüfter, für die kein Platz bleibt.
- * Voraussetzung: `fanMounts` und `includedFans` des Gehäuses sind erfasst.
+ * Voraussetzung: `fanMounts` ist erfasst. Sind die mitgelieferten Lüfter unbekannt, zählt jeder Platz als frei.
  */
 export function placeFans(
   pcCase: PartOf<"case">,

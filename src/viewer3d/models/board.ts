@@ -77,8 +77,9 @@ function rearIo(finish: Material): Object3D[] {
 function vrm(finish: Material): Object3D[] {
   const chokes: Vec3[] = [...rowY(7, 67, -46, 10.5, PCB_MM + 3), ...rowX(7, 78, 10.5, -36, PCB_MM + 3)];
   return [
-    span([37, -22, PCB_MM], [60, -132, 14], finish),
-    repeated(boxGeometry(23, 3.5, 14), finish, rowY(18, 48.5, -24.5, 6.2, 20)),
+    // Schmal genug, dass Pumpen bis 93,5 mm daneben passen.
+    span([37, -22, PCB_MM], [57, -132, 14], finish),
+    repeated(boxGeometry(20, 3.5, 14), finish, rowY(18, 47, -24.5, 6.2, 20)),
     span([70, -8, PCB_MM], [150, -30, 14], finish),
     repeated(boxGeometry(3.5, 22, 14), finish, rowX(13, 72.8, 6.2, -19, 20)),
     repeated(boxGeometry(8, 8, 6), material("darkMetal"), chokes),

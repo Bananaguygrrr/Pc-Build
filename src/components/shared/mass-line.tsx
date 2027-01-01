@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { CheckResult } from "@/domain/types";
 import { builder } from "@/i18n/de/builder";
-import { formatChf } from "@/i18n/format";
+import { formatChf, tenths } from "@/i18n/format";
 
 interface LineProps {
   label: ReactNode;
@@ -43,7 +43,9 @@ export function MassLine({ label, usedMm, availableMm }: NonNullable<CheckResult
       used={usedMm}
       available={availableMm}
       value={builder.clearance(usedMm, availableMm)}
-      rest={usedMm <= availableMm ? builder.spare(availableMm - usedMm) : builder.over(usedMm - availableMm)}
+      rest={
+        usedMm <= availableMm ? builder.spare(tenths(availableMm - usedMm)) : builder.over(tenths(usedMm - availableMm))
+      }
     />
   );
 }

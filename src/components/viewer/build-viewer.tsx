@@ -61,6 +61,10 @@ export function BuildViewer({ shared, sharedVertical, invalidLink }: Props) {
   );
 
   const has = (category: Part["category"]) => lines.some(({ part }) => part.category === category);
+  // Ohne bekannte Halterung gibt es keinen Platz, an dem die Karte hochkant gezeichnet werden könnte.
+  const pcCase = lines.find(({ part }) => part.category === "case")?.part;
+  const stillFlat =
+    gpuVertical && has("gpu") && pcCase?.category === "case" && [null, "none"].includes(pcCase.specs.verticalGpu);
   const names = lines.map(({ part }) => partName(part)).join(", ");
   const guessed = lines.filter(({ part }) => hasGuessedSize(part));
   const gone = (shared ?? []).filter(({ slug }) => !catalog.entries.some(({ part }) => part.slug === slug)).length;
@@ -94,18 +98,21 @@ export function BuildViewer({ shared, sharedVertical, invalidLink }: Props) {
         <p className="mt-6 text-fair">{builderTexts.sharedNothing}</p>
       ) : (
         <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-          <Stage lines={lines} gpuVertical={gpuVertical} problems={problems} label={text.canvasLabel(names)}>
-            {has("gpu") && has("case") && (
-              <button
-                type="button"
-                aria-pressed={gpuVertical}
-                className="btn aria-pressed:border-accent aria-pressed:bg-raised"
-                onClick={toggleVertical}
-              >
-                {text.gpuVertical}
-              </button>
-            )}
-          </Stage>
+          <div className="min-w-0 space-y-2">
+            <Stage lines={lines} gpuVertical={gpuVertical} problems={problems} label={text.canvasLabel(names)}>
+              {has("gpu") && has("case") && (
+                <button
+                  type="button"
+                  aria-pressed={gpuVertical}
+                  className="btn aria-pressed:border-accent aria-pressed:bg-raised"
+                  onClick={toggleVertical}
+                >
+                  {text.gpuVertical}
+                </button>
+              )}
+            </Stage>
+            {stillFlat && <p className="text-sm text-fair">{text.verticalNotShown}</p>}
+          </div>
 
           <div className="space-y-6">
             <section aria-labelledby="checks-title" className="space-y-3">

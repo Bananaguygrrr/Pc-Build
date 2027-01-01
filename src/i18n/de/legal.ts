@@ -38,7 +38,7 @@ export const legal = {
     title: "Datenschutz",
     description: `Welche Daten ${site.name} bearbeitet: lokale Einstellungen, geteilte Links und Server-Protokolle.`,
     intro: "Kurz gesagt: kein Konto, keine Cookies, kein Tracking, keine externen Schriften.",
-    updated: "Stand: 31. Dezember 2026",
+    updated: "Stand: 1. Januar 2027",
     controllerTitle: "Verantwortlich",
     storageTitle: "Speicherung im Browser",
     storage:
@@ -56,7 +56,7 @@ export const legal = {
     deleted: "Die gespeicherten Daten wurden gelöscht",
     sharingTitle: "Geteilte Links und Exporte",
     sharing: [
-      "Ein geteilter Link enthält nur die Teile und ihre Mengen, keine Einstellungen. Wird er geöffnet, erhält der Server diese Teileliste als Teil der Adresse.",
+      "Ein geteilter Link enthält die Teile, ihre Mengen und, falls gewählt, den Einbau der Grafikkarte hochkant. Weitere Einstellungen enthält er nicht. Wird er geöffnet, erhält der Server diese Angaben als Teil der Adresse.",
       "Text- und CSV-Exporte entstehen im Browser.",
     ],
     logsTitle: "Server-Protokolle",

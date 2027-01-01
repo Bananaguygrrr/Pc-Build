@@ -80,4 +80,8 @@ export interface CaseLayout {
   radiators: Partial<Record<import("@/domain/specs").MountPosition, Mount>>;
   /** Ursprung der hochkant gestellten Grafikkarte. `null`, wenn das Gehäuse das nicht vorsieht. */
   verticalGpu: Vec3 | null;
+  /** Oberkante von Boden oder Netzteilabdeckung. Tiefer kann die hochkante Karte nicht. */
+  floor: number;
+  /** Bis hierhin reicht die Karte laut Datenblatt, wenn ein Radiator vorne sitzt. */
+  cardEnd: number | null;
 }

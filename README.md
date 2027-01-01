@@ -2,7 +2,7 @@
 
 PC zusammenstellen, Passform prüfen und Preise bei Schweizer Shops vergleichen, ohne Konto.
 
-**Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. der Preisverlauf ist ein Beispiel, technische Daten erst bei 34 von 41 Teilen mit dem Hersteller abgeglichen.** Die Seite sagt das im Banner, beim Teil und auf `/methodik`. Vor einem öffentlichen Start muss der Verlauf ersetzt und müssen die übrigen Teile geprüft werden.
+**Die Preise sind eine einmalige Momentaufnahme vom 30.12.2026. Der Preisverlauf ist ein Beispiel, technische Daten erst bei 34 von 41 Teilen mit dem Hersteller abgeglichen.** Die Seite sagt das im Banner, beim Teil und auf `/methodik`. Vor einem öffentlichen Start muss der Verlauf ersetzt und müssen die übrigen Teile geprüft werden.
 
 ## Was die Seite kann
 

@@ -9,6 +9,7 @@ type NoRow =
   | "coolerHeightWithSideBracketMm"
   | "psuLengthWithTwoTraysMm"
   | "topRadiatorMaxMm"
+  | "radiatorWithFansMm"
   | "maxVerticalGpuSlots";
 
 /** Alle angezeigten Felder. Ein neues Feld im Schema verlangt hier eine Bezeichnung. */
@@ -95,6 +96,7 @@ export const part = {
   coolerWithSideBracket: (mm: number) => `${mm} mm mit seitlicher Lüfterhalterung`,
   psuWithTwoTrays: (mm: number) => `${mm} mm mit zwei Festplattenschlitten`,
   topRadiatorMax: (mm: number) => `oben samt Lüftern höchstens ${mm} mm dick`,
+  radiatorWithFans: (mm: number) => `samt Lüftern ${mm} mm dick`,
   verticalGpuSlots: (slots: number) => `bis ${slots} Steckplätze`,
   verticalModes: { "built-in": "ja", kit: "mit Zubehör", none: "nein" },
   /** Ein Platz nimmt eine der Grössen auf: «3 × 120 oder 2 × 140 mm». */

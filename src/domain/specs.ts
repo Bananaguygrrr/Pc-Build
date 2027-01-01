@@ -120,6 +120,8 @@ export const specSchemas = {
     sockets: z.array(z.string()).nullable(),
     heightMm: int,
     radiatorMm: int,
+    /** Nur wenn der Hersteller es nennt: Radiator samt Lüftern, sonst zählen 25 mm Lüfter dazu. */
+    radiatorWithFansMm: z.number().positive().optional(),
     /** Maximale Höhe der RAM-Module unter dem Kühler. */
     ramClearanceMm: int,
     /** Ragt der Kühler über die Speichersteckplätze? `false` = keine Höhengrenze. */

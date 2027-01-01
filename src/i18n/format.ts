@@ -3,6 +3,9 @@
 const HOUR = 3_600_000;
 const grouped = (digits: string) => digits.replace(/\B(?=(\d{3})+$)/g, "’");
 
+/** Auf Zehntel Millimeter. Differenzen von Massen ergeben sonst Zahlen wie 2.8999999999999986. */
+export const tenths = (mm: number) => Math.round(mm * 10) / 10;
+
 /** Rappen als «CHF 1’009.00». */
 export function formatChf(rappen: number): string {
   const [francs, cents] = (Math.abs(rappen) / 100).toFixed(2).split(".") as [string, string];

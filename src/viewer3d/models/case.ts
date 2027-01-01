@@ -33,8 +33,8 @@ const BOARD = { x: 244, y: 305 };
 const PSU = { width: 150, height: 86 };
 const SHROUD_TOP = FLOOR + PSU.height + 2;
 const FAN = 25;
-/** Dickster Radiator samt Lüftern. */
-const RADIATOR = 38 + FAN;
+/** Dickster Radiator samt Lüftern im Katalog. */
+const RADIATOR = 66;
 /** Dickste und höchste Grafikkarte. */
 const GPU = { thickness: 62.5, height: 140 };
 const SLOT_PITCH = 20.32;
@@ -55,7 +55,9 @@ function interior(part: Case) {
   const card = part.specs.maxGpuLengthMm;
   const front =
     card === null ? wall : Math.min(wall, board[0] + ATX.gpu[0] + card + (part.specs.fanMounts?.front ? FAN : 0));
-  return { style, x, z, height, top, rear, front, window: z - 4, board };
+  const room = part.specs.maxGpuLengthWithFrontRadiatorMm;
+  const cardEnd = room ? board[0] + ATX.gpu[0] + room : null;
+  return { style, x, z, height, top, rear, front, window: z - 4, board, cardEnd };
 }
 
 const UP: Vec3 = [0, 1, 0];
@@ -144,7 +146,7 @@ function psuMount(part: Case): Mount {
 }
 
 export function caseLayout(part: Case): CaseLayout {
-  const { style, window, board } = interior(part);
+  const { style, window, board, cardEnd } = interior(part);
   const { fanMounts, radiatorMounts, verticalGpu } = part.specs;
   const wallOf = walls(part);
   const fans: CaseLayout["fans"] = {};
@@ -167,19 +169,16 @@ export function caseLayout(part: Case): CaseLayout {
     }
   }
 
-  // Unter dem Prozessorkühler, aber über den Lüftern am Boden.
-  const bottom = (style.dual ? FLOOR : SHROUD_TOP) + (fanMounts?.bottom ? FAN : 0);
-  const upright: Vec3 = [
-    board[0] + ATX.gpu[0],
-    Math.max(board[1] + ATX.cpu[1] - 72 - GPU.height, bottom + 1),
-    window - 8 - GPU.thickness,
-  ];
+  // Unter dem Prozessorkühler, auch unter breiten Doppeltürmen. Über Lüfter am Boden hebt sie erst `assemble`.
+  const upright: Vec3 = [board[0] + ATX.gpu[0], board[1] + ATX.cpu[1] - 78 - GPU.height, window - 8 - GPU.thickness];
   return {
     board,
     psu: psuMount(part),
     fans,
     radiators,
     verticalGpu: verticalGpu === null || verticalGpu === "none" ? null : upright,
+    floor: style.dual ? FLOOR : SHROUD_TOP,
+    cardEnd,
   };
 }
 
@@ -222,8 +221,8 @@ function frontPanel(part: Case, trayZ: number): Object3D[] {
   if (style.front === "glass") {
     return [
       span([front, FOOT, -z], [x, top, trayZ], body),
-      span([front, FOOT, trayZ], [x, FOOT + 6, z], body),
-      span([front, top - 4, trayZ], [x, top, z], body),
+      span([x - 4, FOOT, trayZ], [x, FOOT + 6, z], body),
+      span([x - 4, top - 4, trayZ], [x, top, z], body),
       span([x - 3, FOOT + 6, trayZ], [x - 1, top - 4, z - 1], material("glass")),
     ];
   }
@@ -290,7 +289,7 @@ function sideFrame(rows: Partial<Record<120 | 140, Mount[]>>, body: Material): G
 }
 
 export function caseModel(part: Case): Group {
-  const { style, x, z, height, top, rear, front, window, board } = interior(part);
+  const { style, x, z, height, top, rear, front, window, board, cardEnd } = interior(part);
   const body = material("body", part.color);
   const boardFront = board[0] + BOARD.x;
   const boardBottom = board[1] - BOARD.y;
@@ -300,6 +299,8 @@ export function caseModel(part: Case): Group {
     [boardFront + 6, boardBottom + 20, boardFront + 18, boardBottom + 130],
     [boardFront + 6, boardBottom + 160, boardFront + 18, board[1] - 20],
   ];
+  // Bei Glas vorne reicht das Seitenfenster bis zur Frontscheibe.
+  const pane = style.front === "glass" ? x - 4 : front;
   const result = group(
     ...[-1, 1].flatMap((sx) =>
       [-1, 1].map((sz) => box([50, FOOT, 22], [sx * (x - 45), FOOT / 2, sz * (z - 20)], material("rubber"))),
@@ -310,10 +311,10 @@ export function caseModel(part: Case): Group {
     ...rearPanel(part),
     ...frontPanel(part, tray),
     // Schmaler Rahmen und Glas auf der Fensterseite.
-    span([rear, FOOT, window], [front, FOOT + 6, z], body),
-    span([rear, top - 4, window], [front, top, z], body),
+    span([rear, FOOT, window], [pane, FOOT + 6, z], body),
+    span([rear, top - 4, window], [pane, top, z], body),
     span([rear, FOOT + 6, window], [rear + 6, top - 4, z], body),
-    span([rear + 6, FOOT + 6, z - 3], [front, top - 4, z - 1], material(style.window)),
+    span([rear + 6, FOOT + 6, z - 3], [pane, top - 4, z - 1], material(style.window)),
   );
 
   const rightPanel: Rect = [rear, FOOT, front, top];
@@ -334,7 +335,7 @@ export function caseModel(part: Case): Group {
     }
   } else {
     // Ein Radiator vorne reicht vor der Netzteilabdeckung bis zum Boden.
-    const end = front - RADIATOR - 7;
+    const end = Math.min(front - RADIATOR, cardEnd ?? front) - 7;
     const psuWindow: Rect = [rear + 14, FLOOR + 10, rear + 170, SHROUD_TOP - 12];
     result.add(
       span([rear, FOOT, -z], [front, top, -z + 2], body),
@@ -348,7 +349,8 @@ export function caseModel(part: Case): Group {
     // Leuchtstreifen in L-Form oben und unten, entlang von Fenster und Front.
     const light = material("light");
     for (const y of [FOOT + 6, top - 6]) {
-      result.add(span([rear + 6, y, window], [x, y + 2, z], light), span([front, y, tray], [x, y + 2, window], light));
+      const along = span([x - 6, y, tray], [x - 4, y + 2, window], light);
+      result.add(span([rear + 6, y, window], [pane, y + 2, z], light), along);
     }
   }
   return result;

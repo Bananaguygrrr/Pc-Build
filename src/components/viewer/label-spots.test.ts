@@ -25,6 +25,20 @@ describe("Beschriftung der Seitenansicht", () => {
     expect(board!.x).toBeLessThan(400 - "Mainboard".length * 8);
   });
 
+  it("nimmt die Stelle mit der kleinsten Überdeckung, wenn keine frei ist", () => {
+    // Die Lüfter belegen links die ganze Höhe und rechts alles bis auf die Mitte.
+    const outlines = [
+      rect("motherboard", 0, 0, 244, 305),
+      rect("gpu", 0, 0, 120, 305),
+      rect("gpu", 120, 0, 124, 120),
+      rect("gpu", 120, 185, 124, 120),
+    ];
+    const [board] = labelSpots(outlines, { motherboard: "Mainboard" }, 16);
+    expect(board!.x).toBeGreaterThan(120);
+    expect(board!.y).toBeGreaterThan(120);
+    expect(board!.y).toBeLessThan(185);
+  });
+
   it("bleibt unten links, wenn nichts im Weg ist, und lässt fehlende Teile weg", () => {
     const spots = labelSpots([rect("motherboard", 0, 0, 244, 305)], names, 16);
     expect(spots).toEqual([{ category: "motherboard", text: "Mainboard", x: 8, y: expect.closeTo(293.8, 0) }]);
