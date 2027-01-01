@@ -105,6 +105,9 @@ export function Stage({ lines, gpuVertical, problems, label, children }: Props) 
         </div>
       </div>
 
+      {/* Über dem Bild, sonst sieht man auf dem Handy nach dem Tippen nicht, warum die Karte liegen bleibt. */}
+      {stillFlat && <p className="text-sm text-fair">{text.stillFlat[stillFlat]}</p>}
+
       <div className="relative h-[60svh] min-h-80 overflow-hidden rounded-panel border border-line bg-surface lg:h-[72svh]">
         {failed ? (
           <p role="alert" className="p-4 text-sm">
@@ -125,8 +128,6 @@ export function Stage({ lines, gpuVertical, problems, label, children }: Props) 
           </p>
         )}
       </div>
-
-      {stillFlat && <p className="text-sm text-fair">{text.stillFlat[stillFlat]}</p>}
 
       {note ? (
         <div className="flex flex-wrap items-center justify-between gap-2">

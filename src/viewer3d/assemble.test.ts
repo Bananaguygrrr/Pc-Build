@@ -144,10 +144,11 @@ describe("Testbuild in 3D", () => {
     ["fractal-design-north-charcoal-black", "be-quiet-silent-loop-3-360mm", "noMount"],
     ["nzxt-h5-flow-schwarz", "be-quiet-dark-rock-pro-6", "noRoom"],
     ["nzxt-h5-flow-schwarz", "be-quiet-silent-loop-3-360mm", undefined],
+    [null, "be-quiet-silent-loop-3-360mm", "noCase"],
   ])("sagt, warum die Karte trotz «hochkant» liegt: %s mit %s", (pcCase, cooler, reason) => {
     const built = assemble(
       [
-        line(pcCase),
+        ...(pcCase ? [line(pcCase)] : []),
         line(cooler),
         line("asus-tuf-gaming-radeon-rx-9070-xt-oc-16gb"),
         line("be-quiet-pure-wings-3-120mm-pwm", 3),

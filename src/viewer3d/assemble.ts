@@ -143,8 +143,8 @@ export function assemble(items: BuildLine[], options?: BuildOptions): Group {
         for (const fan of rearFans)
           fan.position.y += Math.max(0, bounds.max.y + 1 - new Box3().setFromObject(fan).min.y);
       }
-    } else if (gpuVertical && pcCase) {
-      scene.userData.stillFlat = "noMount" satisfies StillFlat;
+    } else if (gpuVertical) {
+      scene.userData.stillFlat = (pcCase ? "noMount" : "noCase") satisfies StillFlat;
     }
   }
   return scene;

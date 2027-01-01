@@ -98,7 +98,7 @@ export function BuildViewer({ shared, sharedVertical, invalidLink }: Props) {
       ) : (
         <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
           <Stage lines={lines} gpuVertical={gpuVertical} problems={problems} label={text.canvasLabel(names)}>
-            {has("gpu") && has("case") && (
+            {has("gpu") && (
               <button
                 type="button"
                 aria-pressed={gpuVertical}

@@ -30,6 +30,8 @@ interface Props {
   open: boolean;
   notice: ReactNode;
   problems: ReactNode;
+  /** Einstellung, die nur zu dieser Kategorie gehört. */
+  option: ReactNode;
   stepNav: ReactNode;
   onToggle: () => void;
   onPick: (replaces?: string) => void;
@@ -49,6 +51,7 @@ export function Slot(props: Props) {
     open,
     notice,
     problems,
+    option,
     stepNav,
     onToggle,
     onPick,
@@ -224,6 +227,7 @@ export function Slot(props: Props) {
           </ul>
         )}
 
+        {option}
         {filled && problems}
 
         {filled && MULTI_CATEGORIES.has(category) && (

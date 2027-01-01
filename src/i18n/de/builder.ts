@@ -46,6 +46,7 @@ export const builder = {
   quantity: "Menge",
   less: "Weniger",
   more: "Mehr",
+  gpuVertical: "Grafikkarte hochkant einbauen",
 
   notDeliverable: "Derzeit nicht lieferbar",
   notAtShop: (shop: string) => `Nicht bei ${shop}`,

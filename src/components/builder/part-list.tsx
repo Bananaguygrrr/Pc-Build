@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { updateSettings, useSettings } from "@/components/settings";
 import {
   CATEGORIES,
   type Basket,
@@ -35,6 +36,22 @@ interface Props {
   onApply: (swap: SwapSuggestion, category: Category) => void;
   onRemove: (category: Category, slug: string) => void;
   onQuantity: (slug: string, quantity: number) => void;
+}
+
+/** Gilt für die Platzprüfung und die 3D-Ansicht. */
+function VerticalOption() {
+  const { gpuVertical } = useSettings();
+  return (
+    <label className="flex min-h-11 w-fit items-center gap-3 text-sm">
+      <input
+        type="checkbox"
+        className="size-5 accent-accent"
+        checked={gpuVertical}
+        onChange={() => updateSettings((current) => ({ gpuVertical: !current.gpuVertical }))}
+      />
+      {builder.gpuVertical}
+    </label>
+  );
 }
 
 /** Alle Kategorien mit ihren Teilen und Befunden, in «Schritt für Schritt» mit Weiter und Zurück. */
@@ -105,6 +122,7 @@ export function PartList(props: Props) {
                   />
                 )
               }
+              option={category === "gpu" && chosen.length > 0 ? <VerticalOption /> : null}
               stepNav={guided && category === step ? stepNav(category) : null}
               onToggle={() => props.onToggle(category)}
               onPick={(replaces) => props.onPick(category, replaces)}

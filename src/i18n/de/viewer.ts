@@ -15,7 +15,8 @@ export const viewer = {
   hideCase: "Gehäuse ausblenden",
   gpuVertical: "Grafikkarte hochkant",
   stillFlat: {
-    noMount: "Das Bild zeigt die Grafikkarte weiterhin liegend.",
+    noMount: "Für dieses Gehäuse ist keine Halterung für hochkant erfasst, darum liegt die Grafikkarte.",
+    noCase: "Wähle ein Gehäuse, dann steht die Grafikkarte hochkant.",
     noRoom:
       "Im Bild wäre hochkant kein Platz zwischen Kühler und Lüftern unten, darum liegt die Grafikkarte. Ob es in deinem Gehäuse passt, geben die Hersteller nicht an.",
   },
