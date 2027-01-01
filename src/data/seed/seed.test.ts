@@ -44,6 +44,7 @@ describe("Seed aus der Preisliste", () => {
   const unpriced = new Set([
     "gigabyte-b850-aorus-elite-wifi7",
     "klevv-fit-v-ddr5-6000-2x16gb",
+    "sapphire-pulse-radeon-rx-9070-xt-16gb",
     "be-quiet-light-base-500-black",
     "be-quiet-silent-loop-3-360mm",
     "be-quiet-pure-wings-3-120mm-pwm",

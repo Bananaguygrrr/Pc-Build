@@ -12,8 +12,8 @@ const TESTBUILD = [
   line("gigabyte-b850-aorus-elite-wifi7"),
   line("amd-ryzen-7-9800x3d"),
   line("be-quiet-silent-loop-3-360mm"),
-  line("kingston-fury-beast-ddr5-6000-2x16gb"),
-  line("asus-tuf-gaming-radeon-rx-9070-xt-oc-16gb"),
+  line("klevv-fit-v-ddr5-6000-2x16gb"),
+  line("sapphire-pulse-radeon-rx-9070-xt-16gb"),
   line("be-quiet-pure-power-13-m-850w"),
   line("be-quiet-pure-wings-3-120mm-pwm", 3),
   line("samsung-990-pro-2tb"),
@@ -34,6 +34,15 @@ describe("Testbuild in 3D", () => {
     const counts = Object.fromEntries(["motherboard", "cpu", "cooler", "ram", "ssd", "gpu", "psu", "fan"].map((c) => [c, of(c as PartData["category"]).length]));
     // Drei Lüfter an der Seite und einer hinten liegen dem Gehäuse bei, drei unten sind gewählt.
     expect(counts).toEqual({ motherboard: 1, cpu: 1, cooler: 1, ram: 2, ssd: 1, gpu: 1, psu: 1, fan: 7 });
+  });
+
+  it("setzt Prozessor, Speicher und SSD auf das Mainboard", () => {
+    const [board] = of("motherboard");
+    for (const part of [...of("cpu"), ...of("ram"), ...of("ssd")]) {
+      const at = center(part.box);
+      expect([part.label, board!.box.containsPoint(at.clone().setZ(board!.box.min.z))]).toEqual([part.label, true]);
+      expect(part.box.min.z).toBeGreaterThan(board!.box.min.z);
+    }
   });
 
   it("lässt nichts aus dem Gehäuse ragen", () => {

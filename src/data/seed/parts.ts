@@ -39,6 +39,11 @@ const VERIFIED: Record<string, [source: string, unverified: string[], checkedOn?
     "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rx9070xt-o16g-gaming/techspec/",
     ["tdpW", "color"],
   ],
+  "sapphire-pulse-radeon-rx-9070-xt-16gb": [
+    "https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-xt-16g-gddr6",
+    ["color", "lighting"],
+    "2027-01-01",
+  ],
   "asus-tuf-gaming-b850-plus-wifi": [
     "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b850-plus-wifi/techspec/",
     ["color"],
@@ -160,6 +165,7 @@ const COLORS: Record<string, Color> = {
   "msi-geforce-rtx-5070-ventus-2x-oc-12gb": "black",
   "msi-geforce-rtx-5070-ti-ventus-3x-oc-16gb": "black",
   "asus-tuf-gaming-radeon-rx-9070-xt-oc-16gb": "black",
+  "sapphire-pulse-radeon-rx-9070-xt-16gb": "black",
   "asus-tuf-gaming-b850-plus-wifi": "black",
   "msi-mag-b850-tomahawk-max-wifi": "black",
   "kingston-fury-beast-ddr5-6000-2x16gb": "black",
@@ -384,6 +390,10 @@ export const parts: Part[] = [
   }),
   gpu("asus-tuf-gaming-radeon-rx-9070-xt-oc-16gb", "ASUS", "TUF Gaming Radeon RX 9070 XT OC 16 GB", ["4711387829578", "90YV0L70-M0NA00"], [330, 62.5, 140], {
     chip: "Radeon RX 9070 XT", vramGb: 16, tdpW: 330, recommendedPsuW: 850, slots: 3.125, pcie8Pin: 3, pcie12v2x6: 0,
+  }),
+  // Sapphire nennt die Kartenhöhe «W» und die Dicke «H».
+  gpu("sapphire-pulse-radeon-rx-9070-xt-16gb", "Sapphire", "Pulse Radeon RX 9070 XT 16 GB", [null, "11348-03-20G"], [320, 61.6, 120.25], {
+    chip: "Radeon RX 9070 XT", vramGb: 16, tdpW: 304, recommendedPsuW: 750, slots: 3, pcie8Pin: 2, pcie12v2x6: 0,
   }),
 
   board("asus-tuf-gaming-b850-plus-wifi", "ASUS", "TUF Gaming B850-Plus WiFi", ["4711387781609", "90MB1J30-M0EAY0"], "B850", {
